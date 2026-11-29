@@ -10,14 +10,14 @@ requirements. Map existing tasks to the IDs below rather than duplicate issues.
 
 ## 1. Product thesis and strategic boundary
 
-Build an independent, Python-first quantum software engineering framework:
+Build an independent quantum software engineering SDK written for ordinary Python:
 specify mathematical intent, author a program, type-check, lower, verify,
 compile, execute and retain evidence. The primary differentiator is a
 contract-driven lifecycle, not a new gate catalog or claim of universal
 formal verification. Users should be able to start without Qiskit and migrate
 existing Qiskit circuits without rewriting their workflow. Qiskit becomes an
 optional adapter and execution route, not the authoritative model for new
-QContract programs. This changes the prior Alpha architecture deliberately;
+QContract programs. Python is the only user-facing programming language, now and in the product direction: no new language, embedded DSL, parser, custom grammar, or syntax. Use ordinary Python classes, functions, type hints, dataclasses and standard control flow. JSON is a serialization format for data and evidence, not a programming language. Rust may remain an internal implementation detail of existing mathematical kernels; no developer needs to write Rust. This changes the prior Alpha architecture deliberately;
 approve an ADR before migration. Never create two authoritative representations.
 
 Initial audiences: quantum developers writing reusable subroutines, research
@@ -49,7 +49,7 @@ Main after #556 (1d0d0cbdadf7ae88c63fd5241f7571aa6195bdc8):
 - Legacy Ketary has Circuit/Result/Observable, fluent gates, numerical
   checks, sweeps and optional dynamic Aer execution. It also relies on
   Qiskit as circuit source. Inventory reusable pure algorithms, mathematical
-  helpers, tests and execution adapters; do not merge two public DSLs or
+  helpers, tests and execution adapters; do not merge two overlapping public Python APIs or
   copy legacy semantics into the exact core without differential evidence.
 - #35 release, #258 integration, #507 comparison, #100 dedicated host,
   #165/#462 independent study remain canonical. #460 atlas and #510/#511
@@ -104,11 +104,11 @@ exact scoped contracts, verified transformations, reproducible evidence and
 safe agent repair across backends. Competitors can also implement parts of
 this workflow. Measure the combined value before claiming differentiation.
 
-## 4. Target architecture and language
+## 4. Target architecture and Python API
 
 Logical package boundaries (names provisional):
 ```
-Python embedded DSL / declarative contract file / CLI
+Ordinary Python API / serialized contract data / CLI
                       |
           typed ProgramIR + ContractIR
                       |
@@ -150,22 +150,28 @@ reference program digests, not file paths alone. No implicit coercion from
 sampled estimates to exact claims. Existing tuple masks receive compatibility
 adapter/deprecation policy; do not silently reinterpret legacy masks.
 
-Language V0: Python embedded DSL and machine-readable contract schema,
-not a second general-purpose textual language. Typed wire registers,
-operation definitions, explicit composition, bounded repetition at authoring,
-explicit compute/uncompute, adjoint and controlled operations only where
-lowering is exact and qualified. Source-map diagnostics, autocomplete and
-one primary syntax. Preserve mathematical clarity rather than hiding
-quantum mechanics. Optional textual DSL, symbolic quantifier logic and
-automatic uncomputation after evidence and user demand.
+Python API V0: ordinary Python classes and functions, with native type hints,
+explicit typed wire registers, reusable Python functions for subroutines,
+composition, normal Python loops at construction time, explicit compute/uncompute,
+adjoint and controlled operations only where lowering is exact and qualified.
+Use standard exceptions, IDE autocomplete and a single idiomatic public API.
+No custom syntax, embedded DSL, source-language parser, or separate programming
+language, including after V0. Internal typed models validate quantum semantics;
+they are not a new Python type system. Serialized JSON supports persistence and
+interoperability only. Symbolic quantifier logic and automatic uncomputation
+are separate mathematical research questions, not language projects.
 
-Illustrative target syntax (NOT current API or committed grammar):
+Illustrative ordinary Python API (NOT implemented or frozen):
 ```python
 # requirements file, independently reviewed
-intent = Plan.requirements(width=2, phase="modulo_global")
-intent.stabilizes("XX").stabilizes("ZZ")  # zero-input scope explicit
+intent = Plan((
+    zero_input("X correlation", stabilizes="XX"),
+    zero_input("Z correlation", stabilizes="ZZ"),
+))  # existing named-contract pattern; width-safe model proposed
 # implementation file
-program = Program(2).h(0).cx(0, 1)
+program = Program(2)
+program.h(0)
+program.cx(0, 1)
 # verifier/runner
 report = verify(program, intent)
 report.require()
@@ -189,7 +195,7 @@ by owner-reviewed change control before RC. No ad hoc feature expansion.
 ### W01 — baseline and product decision (P0)
 - [ ] W01.01 Reconcile #557–559 and #556 with exact CI and raw artifacts; qualify combined tree; close only superseded verified candidates.
 - [ ] W01.02 Reconcile old 121-delivery register and audit's 20 IDs against these 60 items, preserving pending gates.
-- [ ] W01.03 ADR: own authoritative ProgramIR, optional Qiskit, no second DSL; inventory legacy Ketary reuse and risks.
+- [ ] W01.03 ADR: own authoritative ProgramIR, optional Qiskit, ordinary Python API only; inventory legacy Ketary reuse and risks.
 - [ ] W01.04 Define capability profiles, public API allowlist, supported Python/OS matrix, compatibility policy and explicit non-goals.
 - [ ] W01.05 Baseline reproducible correctness, performance, coverage and onboarding metrics; freeze reference fixtures before changes.
 Exit: owner-approved ADR, evidence ledger and scope freeze; no product rewrite until parity plan.
@@ -202,7 +208,7 @@ Exit: owner-approved ADR, evidence ledger and scope freeze; no product rewrite u
 - [ ] W02.05 Differential wheel parity for all ten families and existing 25 applications through migration; no silent semantic changes.
 Exit: install/import/author/verify Bell with core-only wheel in clean environment without Qiskit installed; matched legacy regression suite green.
 
-### W03 — ProgramIR and authoring language (P0)
+### W03 — ProgramIR and Python circuit API (P0)
 - [ ] W03.01 Formalize ideal static unitary semantics, wire order, phase, domain limits, exact gate definitions and ProgramIR version.
 - [ ] W03.02 Implement immutable program/builder with width-safe typed qubits/registers and validation of arity, aliasing and resource bounds.
 - [ ] W03.03 Typed module/subroutine parameters, explicit wire mapping, composition and bounded repetition; provenance/source locations.
@@ -210,9 +216,9 @@ Exit: install/import/author/verify Bell with core-only wheel in clean environmen
 - [ ] W03.05 Canonical serialization, digest, deterministic ordering and migration tests; construction, import and deserialization parity.
 Exit: small independent dense/analytic references, round trips, adversarial inputs and module composition with no external SDK required.
 
-### W04 — contract language and type system (P0)
+### W04 — Python contract API and typed models (P0)
 - [ ] W04.01 Fix width-erasure risk in Pauli labels and indexed terms; preserve declared widths in new typed observables; explicit migration.
-- [ ] W04.02 Define ContractIR grammar and semantic domains for all ten existing families, exact rational constants and stable IDs.
+- [ ] W04.02 Define ContractIR data schema and semantic domains for all ten existing families, exact rational constants and stable IDs.
 - [ ] W04.03 Versioned bounded JSON read/write/validate (no code eval), schema docs, canonical hashing, duplicate/unknown/type rejection.
 - [ ] W04.04 Separate requirements/guarantees, program/reference binding and resource policy; independently freeze intent.
 - [ ] W04.05 Named plans, type hints, IDE help, readable structured errors and safe unsupported/inconclusive semantics; compatibility shims.
@@ -267,7 +273,7 @@ Exit: independent user can install and reach first verified program using docs, 
 Exit: no wrong determinate results in external corpus, public manifest/raw artifacts and reproducible methodology; dedicated-host unavailable => no comparative speed claim; owner reviews residual performance risk before RC.
 
 ### W11 — adoption and agents (P1)
-- [ ] W11.01 Read-only agent schema/interface for describe/validate/verify/explain, frozen intent ID and typed results; reuse CLI/ContractIR, no separate DSL.
+- [ ] W11.01 Read-only agent schema/interface for describe/validate/verify/explain, frozen intent ID and typed results; reuse CLI/ContractIR, no separate language or DSL.
 - [ ] W11.02 Integrate #559 audit; independent reviewer freezes held-out tasks, equal tools and budgets, separate A/B/C agent arms (#165/#462).
 - [ ] W11.03 Run actual formative pilot: proposed 10 matched agent task blocks (30 trials) and 5 external developers, retain failures and timing; no synthetic results.
 - [ ] W11.04 Onboard pilots via migration guide, docs, issue templates, contributing guide and example repositories; invite quantum research/software communities.
@@ -279,7 +285,7 @@ Exit: actual independent pilot, at least 4/5 users complete installation/first v
 - [ ] W12.02 Clean supported wheel install with one command (no manual dependency hunting), native portability matrix, dependency audit, SBOM and artifact provenance.
 - [ ] W12.03 Freeze RC; exact-head CI all required jobs, installed tests, independent negative controls, no unresolved P0 defects; verify merged tree and release artifacts.
 - [ ] W12.04 Release dry-run (local or test index only with authorization), docs/version parity, rollback/yank plan; publish publicly only after explicit owner approval.
-- [ ] W12.05 Record decision/limits and post-V0 research backlog: arbitrary symbolic rotations, dynamic mid-circuit measurement/control, general CPTP, autodiff/QML, QIR lowering, full hardware targets, general proof calculus, text DSL.
+- [ ] W12.05 Record decision/limits and post-V0 research backlog: arbitrary symbolic rotations, dynamic mid-circuit measurement/control, general CPTP, autodiff/QML, QIR lowering, full hardware targets, general proof calculus. No custom language or DSL is planned.
 Exit: signed-off release checklist, reproducible artifacts and documentation; no tag/upload/marketing claims without approval.
 
 ## 6. Dependencies and parallel implementation waves
@@ -330,7 +336,7 @@ No universal Qiskit parity, provider cloud platform, proprietary QPU,
 full compiler stack, general symbolic theorem prover, dynamic quantum
 channels or autonomous arbitrary code execution in V0. No arbitrary
 rotation approximations advertised as exact; finite parameter binding is
-not universal proof. No extra 50 demo algorithms, new syntax variants,
+not universal proof. No extra 50 demo algorithms, custom language or syntax variants,
 standalone IDE or MCP server before core quality. No general speed claims
 from shared CI. Treat additional research as post-V0 unless a concrete
 release-blocking defect demands change.
