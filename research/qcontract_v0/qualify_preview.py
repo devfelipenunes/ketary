@@ -37,5 +37,22 @@ def main():
     z=Observable.from_label("Z")
     assert verify(noncliff,ContractIR(1,(transition("z",before=z,after=z),)))[0].status=="UNSUPPORTED"
     assert not any(k.startswith("qiskit") for k in sys.modules)
+    import subprocess,tempfile
+    with tempfile.TemporaryDirectory() as d:
+        target=pathlib.Path(d)/"bell"
+        def cli(*args):
+            return subprocess.run([sys.executable,"-I","-m","qcontract_v0_preview.preview_cli",*map(str,args)],capture_output=True,text=True)
+        assert cli("init",target).returncode==0
+        files=(target/"program.json",target/"contract.json")
+        for cmd in ("check","verify","export"):
+            result=cli(cmd,*files)
+            assert result.returncode==0,result.stderr
+            json.loads(result.stdout)
+        result=cli("run",*files,"--shots","64","--seed","7")
+        assert result.returncode==0,result.stderr
+        assert set(json.loads(result.stdout)["counts"])=={"00","11"}
+        bad=cli("verify",*files,"--max-work","1")
+        assert bad.returncode==1,bad.stderr
+        assert cli("init",target).returncode==2
     print(json.dumps({"scope":"core-only Clifford checked workflow; numeric execution not proof","cases":rows},indent=2))
 if __name__=="__main__":main()
