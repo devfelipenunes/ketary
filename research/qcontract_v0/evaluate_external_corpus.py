@@ -11,7 +11,7 @@ import time
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import HGate, SGate, SdgGate, XGate, ZGate, CXGate, TGate, TdgGate, CZGate, SwapGate
-from qiskit.quantum_info import Statevector
+from qiskit.quantum_info import Statevector, Operator
 from mqt.bench import BenchmarkLevel, get_benchmark
 
 ROOT=pathlib.Path(__file__).resolve().parents[2]
@@ -120,7 +120,20 @@ def main():
                 row.update(sparse_ns=sparse_ns,sparse_error=sparse_error,sparse_status="pass" if sparse_error<=1e-10 else "mismatch")
             except ResourceLimit as exc:
                 row.update(sparse_status="exhausted",sparse_reason=str(exc))
-            row.update(status="pass" if error<=1e-10 and row["sparse_status"]!="mismatch" else "mismatch",
+            # For newly expanded definitions, compare all basis columns,
+            # not only the zero-input result. This is a numerical oracle,
+            # not formal proof of a custom gate's semantics.
+            column_error=0.0
+            columns=0
+            if expansions:
+                matrix=Operator(native).data
+                for j in range(1<<p.width):
+                    prefix=ProgramIR(p.width,tuple(Operation("x",(k,)) for k in range(p.width) if j&(1<<k)))
+                    actual=np.asarray(run(prefix.then(p)).amplitudes)
+                    column_error=max(column_error,float(np.max(np.abs(actual-matrix[:,j]))))
+                    columns+=1
+            row.update(status="pass" if max(error,column_error)<=1e-10 and row["sparse_status"]!="mismatch" else "mismatch",
+                       strict_column_error=column_error if columns else None,strict_columns=columns,
                        program_digest=p.digest,terminal_measurements_removed=m,barriers_removed=b,
                        dense_error=error,dense_ns=dense_ns,definition_expansions=expansions)
             rows.append(row)
