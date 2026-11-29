@@ -21,6 +21,8 @@ execution, exact verification and hardware profiles. No general qubit-count
 claim or production status follows from a structured demonstration.
 Python remains the only user-facing programming language.
 
+See [Lean 4 feasibility](v0-lean-feasibility.md) for a five-item, optional research pilot on formal mathematical assurance, scoped certificate-checker soundness, and direct prior art (QEDIA, DeepMind QuantumComputation, Physlib and Lean-QEC). It refines existing FND02/03/05/06/08 and W04–W07/W10; no language or mandatory runtime dependency is introduced and no theorem has yet been checked in QContract.
+
 ## 1. Product thesis and strategic boundary
 
 Build an independent quantum software engineering SDK written for ordinary Python:
