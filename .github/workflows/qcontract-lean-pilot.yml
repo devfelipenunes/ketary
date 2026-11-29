@@ -1,0 +1,47 @@
+name: QContract Lean composition pilot
+on:
+  pull_request:
+    paths:
+      - 'research/qcontract_lean/**'
+      - '.github/workflows/qcontract-lean-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  formal:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
+        with:
+          lake-package-directory: research/qcontract_lean
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: false
+          test: false
+          lint: false
+      - name: Check proof terms and inspect axioms
+        working-directory: research/qcontract_lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lean QContractPilot.lean 2>&1 | tee proof-audit.txt
+          python - <<'PY'
+          from pathlib import Path
+          text=Path("proof-audit.txt").read_text()
+          assert "sorryAx" not in text
+          for theorem in ("transition_compose", "trace_sound"):
+              lines=[line for line in text.splitlines() if theorem in line and ("axioms" in line or "axiom" in line)]
+              assert len(lines)==1, (theorem,lines)
+              line=lines[0]
+              assert ("does not depend on any axioms" in line or "depends on axioms:" in line), line
+              if "depends on axioms:" in line:
+                  items=line.split("depends on axioms:",1)[1].strip().strip("[]").split(",")
+                  assert all(x.strip() in {"propext","Classical.choice","Quot.sound"} for x in items), line
+          PY
