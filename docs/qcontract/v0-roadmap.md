@@ -25,6 +25,8 @@ See [Lean 4 feasibility](v0-lean-feasibility.md) for a five-item, optional resea
 
 The [second scientific gap review](v0-scientific-gap-review.md) adds G01–G09 as acceptance refinements to existing W/FND work: guarantee taxonomy, contract-guided compilation, specification quality, hierarchical resource summaries, abstract interpretation, diagnostics, trust chain, logical fault tolerance and independent external evaluation. Research feasibility does not silently expand the closed V0 release scope.
 
+The [research and API improvement register](v0-research-register.md) tracks P01–P12, experiment acceptance, iterative stop criteria and candidate evidence, synchronized with the Notion project. It refines the closed V0 scope rather than creating competing release requirements.
+
 ## 1. Product thesis and strategic boundary
 
 Build an independent quantum software engineering SDK written for ordinary Python:
