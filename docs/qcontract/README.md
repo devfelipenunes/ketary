@@ -1,5 +1,10 @@
 # QContract — contract-first quantum software
 
+## Proposed V0 release roadmap
+
+See [V0 product, architecture and adoption roadmap](v0-roadmap.md) for the proposed independent SDK direction, 60 scoped deliverables, evidence gates and release boundary. Current Alpha remains Qiskit-authoritative until the architectural migration is qualified. All user-facing programming remains ordinary Python; no new language or DSL is planned.
+
+
 Experimental local Alpha 0.1.0a3 candidate; not a public release.
 QContract is a bounded contract and evidence layer for Qiskit source
 circuits, not a replacement for execution, compilation or hardware.
