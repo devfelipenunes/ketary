@@ -8,6 +8,19 @@ This document governs the proposed new release scope; it does not erase
 the historical Alpha master roadmap, 121-delivery register or open evidence
 requirements. Map existing tasks to the IDs below rather than duplicate issues.
 
+## Scientific foundation and scalability qualification
+
+The owner has requested scientific contribution and production-oriented
+scalability. Read the [scientific foundations and research-to-engineering
+crosswalk](v0-scientific-foundations.md) for the historical/primary references,
+formal semantic requirements, scoped composition theorems, falsifiable
+research questions, external comparison methods and production gates.
+Its FND01–FND10 entries refine W01–W12; they are not duplicate work packages.
+The scalability work proposed in #566 separates representation, sparse
+execution, exact verification and hardware profiles. No general qubit-count
+claim or production status follows from a structured demonstration.
+Python remains the only user-facing programming language.
+
 ## 1. Product thesis and strategic boundary
 
 Build an independent quantum software engineering SDK written for ordinary Python:
