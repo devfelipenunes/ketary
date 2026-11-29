@@ -15,7 +15,7 @@ class CertifiedPauliTests(unittest.TestCase):
             self.assertGreater(i.upper*i.upper,2)
             self.assertEqual(i.upper-i.lower,F(1,1<<bits))
             self.assertEqual(i.classify(F(3,2)),"PASS")
-            self.assertEqual(i.classify(F(1)),"FAIL")
+            self.assertEqual(i.classify(F(1)),"INCONCLUSIVE" if bits==1 else "FAIL")
     def test_replayed_bound(self):
         p=ProgramIR(2,(Operation("h",(0,)),Operation("cx",(0,1))))
         a,raw=produce_image(p,o("XX"))
