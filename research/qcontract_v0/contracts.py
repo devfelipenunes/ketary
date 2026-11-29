@@ -1,4 +1,4 @@
-"""Typed contract data prototype for the first two exact domains.
+"""Typed contract data prototype for the ten admitted domains.
 
 This is a bounded serialization model, not a theorem prover or new language.
 Legacy tuple masks are produced only at the explicit width-checked boundary.
@@ -90,7 +90,7 @@ class ContractIR:
 
     @classmethod
     def from_json(cls, raw):
-        if type(raw) is not bytes or len(raw) > 2_000_000:
+        if type(raw) is not bytes or len(raw) > 12_000_000:
             raise ValueError("bounded contract JSON bytes")
         try:
             data = json.loads(raw, object_pairs_hook=unique_object)
