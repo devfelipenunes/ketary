@@ -12,6 +12,8 @@ CODES = {"h":0, "s":1, "sdg":2, "x":3, "z":4, "cx":5, "t":6, "tdg":7}
 def pack(program):
     if type(program) is not ProgramIR:
         raise TypeError("ProgramIR required")
+    if program.width > 64:
+        raise ValueError("current exact packed verifier supports at most 64 wires")
     return bytes(v for op in program.operations
                  for v in (CODES[op.gate], op.wires[0],
                            op.wires[1] if op.gate == "cx" else 0))
