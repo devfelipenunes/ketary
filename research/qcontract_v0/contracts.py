@@ -8,6 +8,8 @@ import hashlib
 import json
 from .models import Observable, canonical, unique_object, width_check
 
+from .domains import NamedDomain
+
 SCHEMA = "qcontract.contract-plan/v1"
 DOMAINS = ("transition", "state-eigen")
 
@@ -56,7 +58,7 @@ class Claim:
 @dataclass(frozen=True, slots=True)
 class ContractIR:
     width: int
-    claims: tuple[Claim, ...]
+    claims: tuple[Claim | NamedDomain, ...]
 
     def __post_init__(self):
         width_check(self.width)
@@ -64,9 +66,12 @@ class ContractIR:
             raise ValueError("1–64 claims required")
         names = set()
         for claim in self.claims:
-            if type(claim) is not Claim:
-                raise TypeError("Claim required")
-            claim.legacy_masks(self.width)
+            if type(claim) is Claim:
+                claim.legacy_masks(self.width)
+            elif type(claim) is NamedDomain:
+                claim.validate(self.width)
+            else:
+                raise TypeError("typed claim required")
             if claim.name in names:
                 raise ValueError("duplicate claim name")
             names.add(claim.name)
@@ -85,7 +90,7 @@ class ContractIR:
 
     @classmethod
     def from_json(cls, raw):
-        if type(raw) is not bytes or len(raw) > 256_000:
+        if type(raw) is not bytes or len(raw) > 2_000_000:
             raise ValueError("bounded contract JSON bytes")
         try:
             data = json.loads(raw, object_pairs_hook=unique_object)
@@ -101,6 +106,9 @@ class ContractIR:
             raise ValueError("claims")
         claims = []
         for row in rows:
+            if type(row) is dict and "specification" in row:
+                claims.append(NamedDomain.from_data(row))
+                continue
             if type(row) is not dict or set(row) != {"name", "domain", "before", "after"}:
                 raise ValueError("claim fields")
             before = None if row["before"] is None else read_observable(row["before"])
