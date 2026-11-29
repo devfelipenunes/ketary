@@ -45,3 +45,10 @@ jobs:
                   items=line.split("depends on axioms:",1)[1].strip().strip("[]").split(",")
                   assert all(x.strip() in {"propext","Classical.choice","Quot.sound"} for x in items), line
           PY
+      - name: Check concrete local Pauli table theorem and compare exported fixtures
+        working-directory: research/qcontract_lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean LocalPauli.lean 2>&1 | tee local-pauli-audit.txt
+          python ../qcontract_v0/qualify_lean_pauli.py local-pauli-audit.txt
