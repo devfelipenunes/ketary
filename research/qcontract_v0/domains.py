@@ -250,12 +250,12 @@ def bounded_list(value,cap):
 
 
 def pairs(value,cap):
-    return [(p[0],p[1]) for p in bounded_list(value,cap)
-            if type(p) is list and len(p)==2] if all(type(p) is list and len(p)==2 for p in bounded_list(value,cap)) else _bad_pair()
-
-
-def _bad_pair():
-    raise ValueError("pair")
+    result=[]
+    for p in bounded_list(value,cap):
+        if type(p) is not list or len(p)!=2:
+            raise ValueError("pair")
+        result.append((p[0],p[1]))
+    return result
 
 
 def decode(domain,data):
