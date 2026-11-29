@@ -1,0 +1,41 @@
+"""Run in a clean isolated virtual environment, outside the source import path."""
+import sys
+import pathlib
+import json
+import importlib.util
+from dataclasses import replace
+from qcontract_v0_preview import Circuit,Observable,ContractIR,transition,state_eigen,verify,compile_checked,run_checked
+
+def main():
+    assert sys.flags.isolated
+    assert importlib.util.find_spec("qiskit") is None
+    assert importlib.util.find_spec("qcontract") is None
+    import qcontract_v0_preview as sdk
+    assert pathlib.Path(sdk.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
+    rows=[]
+    for n in (2,16,1024):
+        b=Circuit(n).h(0)
+        for i in range(1,n):b.cx(0,i)
+        b.x(0).x(0)
+        p=b.snapshot()
+        allx=Observable(n,(1<<n)-1,0)
+        zz=Observable(n,0,1|(1<<(n-1)))
+        plan=ContractIR(n,(state_eigen("X correlation",observable=allx),state_eigen("Z correlation",observable=zz)))
+        a=compile_checked(p,plan)
+        assert len(a.program.operations)==len(p.operations)-2
+        r=run_checked(a,plan)
+        assert abs(r.expectation(allx)-1)<1e-10
+        assert set(r.sample(64,seed=7))=={"0"*n,"1"*n}
+        bad=ContractIR(n,(state_eigen("wrong",observable=Observable(n,allx.x,allx.z,1)),))
+        for fn in (lambda:compile_checked(p,bad),lambda:run_checked(a,bad),
+                   lambda:run_checked(replace(a,program=p),plan)):
+            try:fn()
+            except ValueError:pass
+            else:raise AssertionError("unsafe acceptance")
+        rows.append({"width":n,"source":p.digest,"target":a.program.digest,"plan":plan.digest})
+    noncliff=Circuit(1).t(0).snapshot()
+    z=Observable.from_label("Z")
+    assert verify(noncliff,ContractIR(1,(transition("z",before=z,after=z),)))[0].status=="UNSUPPORTED"
+    assert not any(k.startswith("qiskit") for k in sys.modules)
+    print(json.dumps({"scope":"core-only Clifford checked workflow; numeric execution not proof","cases":rows},indent=2))
+if __name__=="__main__":main()
