@@ -15,6 +15,12 @@ circuits, not a replacement for execution, compilation or hardware.
 2. [Tutorial](tutorial.md) and [practice tasks](practice.md): learn scope and diagnosis.
 3. [Method v1.0 candidate](method-v1.md): the complete contract-first workflow.
 
+## Scientific foundations
+
+[Scientific foundations and research-to-engineering roadmap](v0-scientific-foundations.md)
+connects the mathematical semantics, historical SDK research, scalability,
+verification, evaluation and community goals to the existing V0 deliveries.
+
 ## Find what you need
 
 | Goal | Documentation |
