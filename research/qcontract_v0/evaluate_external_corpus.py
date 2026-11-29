@@ -11,7 +11,7 @@ import time
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import HGate, SGate, SdgGate, XGate, ZGate, CXGate, TGate, TdgGate, CZGate, SwapGate
-from qiskit.quantum_info import Statevector
+from qiskit.quantum_info import Statevector, Operator
 from mqt.bench import BenchmarkLevel, get_benchmark
 
 ROOT=pathlib.Path(__file__).resolve().parents[2]
@@ -28,10 +28,52 @@ GATE_TYPES={t:cls for cls in (HGate,SGate,SdgGate,XGate,ZGate,CXGate,TGate,TdgGa
 class Excluded(ValueError):pass
 
 def admit(qc):
+    """Trusted generated benchmark circuits only, not a production importer."""
+    from qiskit.circuit import Gate, Instruction
     if type(qc) is not QuantumCircuit or qc.num_parameters or qc.global_phase!=0:
         raise Excluded("source type/parameters/global phase")
     seen_measure=False
     ops=[]; measurements=barriers=0
+    expansions=[]
+    visits=0
+
+    def emit(gate,w,depth,active):
+        nonlocal visits
+        visits+=1
+        if visits>100_000 or depth>8 or len(ops)>100_000:
+            raise Excluded("decomposition budget")
+        if len(w)!=gate.num_qubits or len(set(w))!=len(w) or gate.num_clbits or gate.params:
+            raise Excluded("gate signature")
+        cls=GATE_TYPES.get(type(gate))
+        if cls is not None and gate.base_class is cls:
+            if gate.mutable and gate.definition!=cls().definition:
+                raise Excluded("modified gate definition")
+            if gate.name=="cz":
+                a,b=w
+                ops.extend((Operation("h",(b,)),Operation("cx",(a,b)),Operation("h",(b,))))
+            elif gate.name=="swap":
+                a,b=w
+                ops.extend((Operation("cx",(a,b)),Operation("cx",(b,a)),Operation("cx",(a,b))))
+            else:
+                ops.append(Operation(gate.name,w))
+            return
+        # Only generic Oracle definitions produced by the pinned benchmark.
+        # Admit recursive canonical gate children; don't approximate angles.
+        if type(gate) not in (Gate,Instruction) or gate.name!="Oracle":
+            raise Excluded("unsupported gate: "+gate.name)
+        if id(gate) in active:
+            raise Excluded("cyclic definition")
+        definition=gate.definition
+        if (type(definition) is not QuantumCircuit or definition.num_qubits!=len(w)
+                or definition.num_clbits or definition.num_parameters or definition.global_phase!=0):
+            raise Excluded("inadmissible Oracle definition")
+        expansions.append({"gate":gate.name,"width":len(w),"children":dict(definition.count_ops())})
+        for child in definition.data:
+            if child.clbits:
+                raise Excluded("classical Oracle child")
+            emit(child.operation,tuple(w[definition.find_bit(q).index] for q in child.qubits),
+                 depth+1,active|{id(gate)})
+
     for inst in qc.data:
         gate=inst.operation
         if gate.name=="barrier":
@@ -40,21 +82,8 @@ def admit(qc):
             seen_measure=True;measurements+=1;continue
         if seen_measure or inst.clbits:
             raise Excluded("nonterminal measurement/classical control")
-        cls=GATE_TYPES.get(type(gate))
-        if cls is None or gate.base_class is not cls or gate.params:
-            raise Excluded("unsupported gate: "+gate.name)
-        if gate.mutable and gate.definition!=cls().definition:
-            raise Excluded("modified gate definition")
-        w=tuple(qc.find_bit(b).index for b in inst.qubits)
-        if gate.name=="cz":
-            a,b=w
-            ops.extend((Operation("h",(b,)),Operation("cx",(a,b)),Operation("h",(b,))))
-        elif gate.name=="swap":
-            a,b=w
-            ops.extend((Operation("cx",(a,b)),Operation("cx",(b,a)),Operation("cx",(a,b))))
-        else:
-            ops.append(Operation(gate.name,w))
-    return ProgramIR(qc.num_qubits,tuple(ops)),measurements,barriers
+        emit(gate,tuple(qc.find_bit(b).index for b in inst.qubits),0,set())
+    return ProgramIR(qc.num_qubits,tuple(ops)),measurements,barriers,expansions
 
 def main():
     rows=[]
@@ -68,7 +97,7 @@ def main():
                 rows.append(row);continue
             row.update(source_width=qc.num_qubits,source_ops=dict(qc.count_ops()))
             try:
-                p,m,b=admit(qc)
+                p,m,b,expansions=admit(qc)
             except Excluded as exc:
                 row.update(status="excluded",reason=str(exc));rows.append(row);continue
             # Compare only the ideal unitary prefix. Rebuild independently
@@ -91,9 +120,22 @@ def main():
                 row.update(sparse_ns=sparse_ns,sparse_error=sparse_error,sparse_status="pass" if sparse_error<=1e-10 else "mismatch")
             except ResourceLimit as exc:
                 row.update(sparse_status="exhausted",sparse_reason=str(exc))
-            row.update(status="pass" if error<=1e-10 and row["sparse_status"]!="mismatch" else "mismatch",
+            # For newly expanded definitions, compare all basis columns,
+            # not only the zero-input result. This is a numerical oracle,
+            # not formal proof of a custom gate's semantics.
+            column_error=0.0
+            columns=0
+            if expansions:
+                matrix=Operator(native).data
+                for j in range(1<<p.width):
+                    prefix=ProgramIR(p.width,tuple(Operation("x",(k,)) for k in range(p.width) if j&(1<<k)))
+                    actual=np.asarray(run(prefix.then(p)).amplitudes)
+                    column_error=max(column_error,float(np.max(np.abs(actual-matrix[:,j]))))
+                    columns+=1
+            row.update(status="pass" if max(error,column_error)<=1e-10 and row["sparse_status"]!="mismatch" else "mismatch",
+                       strict_column_error=column_error if columns else None,strict_columns=columns,
                        program_digest=p.digest,terminal_measurements_removed=m,barriers_removed=b,
-                       dense_error=error,dense_ns=dense_ns)
+                       dense_error=error,dense_ns=dense_ns,definition_expansions=expansions)
             rows.append(row)
     report={"scope":"matched numerical ideal prefix, not proof or speed ranking",
             "versions":{x:md.version(x) for x in ("mqt.bench","qiskit","numpy")},
