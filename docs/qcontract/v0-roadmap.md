@@ -8,6 +8,25 @@ This document governs the proposed new release scope; it does not erase
 the historical Alpha master roadmap, 121-delivery register or open evidence
 requirements. Map existing tasks to the IDs below rather than duplicate issues.
 
+## Scientific foundation and scalability qualification
+
+The owner has requested scientific contribution and production-oriented
+scalability. Read the [scientific foundations and research-to-engineering
+crosswalk](v0-scientific-foundations.md) for the historical/primary references,
+formal semantic requirements, scoped composition theorems, falsifiable
+research questions, external comparison methods and production gates.
+Its FND01–FND10 entries refine W01–W12; they are not duplicate work packages.
+The scalability work proposed in #566 separates representation, sparse
+execution, exact verification and hardware profiles. No general qubit-count
+claim or production status follows from a structured demonstration.
+Python remains the only user-facing programming language.
+
+See [Lean 4 feasibility](v0-lean-feasibility.md) for a five-item, optional research pilot on formal mathematical assurance, scoped certificate-checker soundness, and direct prior art (QEDIA, DeepMind QuantumComputation, Physlib and Lean-QEC). It refines existing FND02/03/05/06/08 and W04–W07/W10; no language or mandatory runtime dependency is introduced and no theorem has yet been checked in QContract.
+
+The [second scientific gap review](v0-scientific-gap-review.md) adds G01–G09 as acceptance refinements to existing W/FND work: guarantee taxonomy, contract-guided compilation, specification quality, hierarchical resource summaries, abstract interpretation, diagnostics, trust chain, logical fault tolerance and independent external evaluation. Research feasibility does not silently expand the closed V0 release scope.
+
+The [research and API improvement register](v0-research-register.md) tracks P01–P12, experiment acceptance, iterative stop criteria and candidate evidence, synchronized with the Notion project. It refines the closed V0 scope rather than creating competing release requirements.
+
 ## 1. Product thesis and strategic boundary
 
 Build an independent quantum software engineering SDK written for ordinary Python:
