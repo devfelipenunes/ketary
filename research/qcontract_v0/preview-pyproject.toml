@@ -10,6 +10,9 @@ requires-python = ">=3.12,<3.13"
 dependencies = []
 license = "Apache-2.0"
 
+[project.scripts]
+qcontract-preview = "qcontract_v0_preview.preview_cli:main"
+
 [tool.setuptools.packages.find]
 include = ["qcontract_v0_preview"]
 
