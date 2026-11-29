@@ -90,7 +90,7 @@ class ContractIR:
 
     @classmethod
     def from_json(cls, raw):
-        if type(raw) is not bytes or len(raw) > 256_000:
+        if type(raw) is not bytes or len(raw) > 2_000_000:
             raise ValueError("bounded contract JSON bytes")
         try:
             data = json.loads(raw, object_pairs_hook=unique_object)
