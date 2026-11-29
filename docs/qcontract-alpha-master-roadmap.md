@@ -1,6 +1,6 @@
 # QContract Alpha master roadmap — contract-first engineering
 
-> New product direction proposal: [QContract V0 release roadmap](qcontract/v0-roadmap.md) consolidates the prior audit into a closed independent SDK release plan. Historical acceptance criteria remain auditable and must be reconciled; no current capability or completion is implied.
+> New product direction proposal: [QContract V0 release roadmap](qcontract/v0-roadmap.md) consolidates the prior audit into a closed independent SDK release plan. The product remains an ordinary Python SDK; no custom language or DSL. Historical acceptance criteria remain auditable and must be reconciled; no current capability or completion is implied.
 
 
 Owner decision: aim for a usable community Alpha, not a general Qiskit
