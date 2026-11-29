@@ -2,10 +2,13 @@
 from dataclasses import dataclass,field,asdict
 import hashlib,struct
 import ketary_native_research as rn
-from round3 import CODES,CLASSES
-# Qiskit canonical gates may be singleton subclasses of their public class.
-# Do not trust a user-defined base_class property as an admission credential.
-CANONICAL_TYPES={t:i for i,cls in enumerate(CLASSES) for t in (cls,type(cls()))}
+from functools import lru_cache
+
+@lru_cache(maxsize=1)
+def _qiskit_gate_types():
+    # Only the external adapter needs Qiskit. Preserve concrete-type checks.
+    from round3 import CLASSES
+    return CLASSES, {t:i for i,cls in enumerate(CLASSES) for t in (cls,type(cls()))}
 from engine import Obligation,Report,Witness,SCOPE,valid_pauli,digest
 from sparse import Propagation,BudgetExceeded
 # Keep verification independent of benchmark-only platform modules.
@@ -49,6 +52,7 @@ class RustSession:
         # Packed conjugation semantics intentionally ignore global phase.
         width=qc.num_qubits
         if not 1<=width<=64 or qc.num_clbits or qc.num_parameters or len(qc.data)>100_000:raise ValueError("circuit")
+        CLASSES,CANONICAL_TYPES=_qiskit_gate_types()
         instructions=tuple(qc.data)
         if len(instructions)>100_000:raise ValueError("circuit")
         w={b:i for i,b in enumerate(qc.qubits)};buf=bytearray()
