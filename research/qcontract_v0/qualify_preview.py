@@ -44,7 +44,8 @@ def main():
             return subprocess.run([sys.executable,"-I","-m","qcontract_v0_preview.preview_cli",*map(str,args)],capture_output=True,text=True)
         assert cli("init",target).returncode==0
         files=(target/"program.json",target/"contract.json")
-        for cmd in ("check","verify","export"):
+        assert json.loads(cli("describe").stdout)["profile"]=="core-only-clifford"
+        for cmd in ("check","verify","explain","export"):
             result=cli(cmd,*files)
             assert result.returncode==0,result.stderr
             json.loads(result.stdout)
