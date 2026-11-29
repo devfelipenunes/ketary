@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools==80.9.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qcontract-v0-preview-local"
+version = "0.1.0a0"
+description = "Local experimental QContract core-only qualification"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+license = "Apache-2.0"
+
+[tool.setuptools.packages.find]
+include = ["qcontract_v0_preview"]
+
+[tool.setuptools.package-data]
+qcontract_v0_preview = ["py.typed"]
