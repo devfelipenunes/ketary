@@ -1,0 +1,6 @@
+name = "QContractPilot"
+version = "0.1.0"
+defaultTargets = ["QContractPilot"]
+
+[[lean_lib]]
+name = "QContractPilot"
