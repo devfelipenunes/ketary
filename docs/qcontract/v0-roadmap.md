@@ -23,6 +23,8 @@ Python remains the only user-facing programming language.
 
 See [Lean 4 feasibility](v0-lean-feasibility.md) for a five-item, optional research pilot on formal mathematical assurance, scoped certificate-checker soundness, and direct prior art (QEDIA, DeepMind QuantumComputation, Physlib and Lean-QEC). It refines existing FND02/03/05/06/08 and W04–W07/W10; no language or mandatory runtime dependency is introduced and no theorem has yet been checked in QContract.
 
+The [second scientific gap review](v0-scientific-gap-review.md) adds G01–G09 as acceptance refinements to existing W/FND work: guarantee taxonomy, contract-guided compilation, specification quality, hierarchical resource summaries, abstract interpretation, diagnostics, trust chain, logical fault tolerance and independent external evaluation. Research feasibility does not silently expand the closed V0 release scope.
+
 ## 1. Product thesis and strategic boundary
 
 Build an independent quantum software engineering SDK written for ordinary Python:
