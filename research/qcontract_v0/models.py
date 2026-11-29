@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 
-MAX_WIRES = 64
+MAX_WIRES = 1024
 MAX_GATES = 100_000
 GATES = {"h": 1, "s": 1, "sdg": 1, "x": 1, "z": 1, "cx": 2, "t": 1, "tdg": 1}
 SCHEMA = "qcontract.program/v1"
@@ -15,7 +15,7 @@ SCHEMA = "qcontract.program/v1"
 
 def width_check(width):
     if type(width) is not int or not 1 <= width <= MAX_WIRES:
-        raise ValueError("width must be an integer from 1 to 64")
+        raise ValueError("width must be an integer from 1 to 1024")
 
 
 def wire_check(wire, width):
