@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from .models import ProgramIR
 from .contracts import Claim,ContractIR
-from .wide_clifford import transition,state_eigen
+from .wide_clifford import _image_admitted
 from .bridge import verify_program
 
 @dataclass(frozen=True,slots=True)
@@ -48,6 +48,12 @@ def verify(program,plan,*,max_work=2_000_000,engine="auto",references=None):
         if quota==0:
             results.append(Verdict(c.name,"INCONCLUSIVE",route.engine,digest,0,0))
             continue
-        r=transition(program,c.before,c.after,max_work=quota) if c.domain=="transition" else state_eigen(program,c.after,max_work=quota)
+        # select() and the immutable ContractIR have already admitted every
+        # gate and observable. Share the one canonical program identity.
+        r=_image_admitted(program,c.after,quota,False,digest)
+        if r.status=="PASS":
+            from .wide_clifford import Report
+            ok=(r.image==c.before if c.domain=="transition" else r.image.x==0 and r.image.sign==0)
+            r=Report("PASS" if ok else "FAIL",r.program_digest,r.image,r.work,r.trace)
         results.append(Verdict(c.name,r.status,route.engine,digest,quota,r.work,r))
     return tuple(results)

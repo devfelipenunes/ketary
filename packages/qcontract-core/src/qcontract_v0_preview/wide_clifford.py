@@ -56,8 +56,12 @@ def image(program,after,*,max_work=MAX_WORK,certificate=False):
         raise ValueError("certificate flag")
     if not admit(program,after,max_work):
         return Report("UNSUPPORTED",program.digest,None,0,None)
+    return _image_admitted(program,after,max_work,certificate,program.digest)
+
+def _image_admitted(program,after,max_work,certificate,digest):
+    """Internal: caller has already admitted the Clifford program and observable."""
     if len(program.operations)>max_work:
-        return Report("INCONCLUSIVE",program.digest,None,0,None)
+        return Report("INCONCLUSIVE",digest,None,0,None)
     if certificate and len(program.operations)>MAX_TRACE:
         raise ValueError("trace cap")
     o=after.mask_for(program.width)
@@ -65,7 +69,7 @@ def image(program,after,*,max_work=MAX_WORK,certificate=False):
     for op in reversed(program.operations):
         o=step(o,op)
         if certificate:trace.append(Observable(program.width,*o))
-    return Report("PASS",program.digest,Observable(program.width,*o),len(program.operations),tuple(trace) if certificate else None)
+    return Report("PASS",digest,Observable(program.width,*o),len(program.operations),tuple(trace) if certificate else None)
 
 def transition(program,before,after,*,max_work=MAX_WORK,certificate=False):
     if type(before) is not Observable:raise TypeError("Observable")

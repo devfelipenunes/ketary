@@ -30,4 +30,27 @@ class SelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):verify(ProgramIR(2),plan(3))
         with self.assertRaises(ValueError):verify(ProgramIR(2),plan(2),max_work=True)
         with self.assertRaises(ValueError):verify(ProgramIR(2),plan(2),engine="mystery")
+
+class SharedAdmissionTests(unittest.TestCase):
+    def test_shared_digest_preserves_reports(self):
+        from unittest.mock import PropertyMock, patch
+        from research.qcontract_v0.models import ProgramIR,Operation,Observable
+        from research.qcontract_v0.contracts import Claim,ContractIR
+        from research.qcontract_v0.engine_selection import verify
+        from research.qcontract_v0.wide_clifford import transition,state_eigen
+        p=ProgramIR(2,(Operation("h",(0,)),Operation("cx",(0,1))))
+        z=Observable.from_label("IZ"); x=Observable.from_label("XX")
+        claims=(Claim("all","transition",x,z),Claim("state","state-eigen",x),
+                Claim("negative","state-eigen",Observable(2,x.x,x.z,1)))
+        plan=ContractIR(2,claims)
+        for budget in (1,3,6,2_000_000):
+            want=tuple(transition(p,c.before,c.after,max_work=budget//3) if c.domain=="transition"
+                       else state_eigen(p,c.after,max_work=budget//3) for c in claims) if budget>=3 else ()
+            digest=p.digest
+            with patch.object(ProgramIR,"digest",new_callable=PropertyMock,return_value=digest) as get:
+                rows=verify(p,plan,max_work=budget,engine="wide-clifford")
+                self.assertEqual(get.call_count,1)
+            if want:self.assertEqual(tuple(r.detail for r in rows),want)
+            else:self.assertTrue(all(r.status=="INCONCLUSIVE" for r in rows))
+
 if __name__=="__main__":unittest.main()
