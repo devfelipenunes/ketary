@@ -94,7 +94,10 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-dependencies = ["qiskit==2.6.2", "numpy>=1.26,<3", "qcontract-native-alpha-local==0.1.0"]
+dependencies = ["numpy>=1.26,<3", "qcontract-native-alpha-local==0.1.0"]
+
+[project.optional-dependencies]
+qiskit = ["qiskit==2.6.2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
