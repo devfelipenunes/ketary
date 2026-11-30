@@ -117,6 +117,9 @@ def main():
         run([python,"-I",installer,bundle,"--constraints",ROOT/"constraints/linux-py312.txt"],stdout=f,env=env)
     with (OUT/"v0-native-no-qiskit.json").open("w",encoding="utf-8") as f:
         run([python,"-I",ROOT/"research/qcontract_v0/qualify_native_preview.py"],cwd=OUT,stdout=f,env=env)
+    if sys.platform=="linux":
+        with (OUT/"v0-native-bounded-process.json").open("w",encoding="utf-8") as f:
+            run([python,"-I",ROOT/"research/qcontract_v0/qualify_native_process.py"],cwd=OUT,stdout=f,env=env)
     # Record installed Python component metadata before adding legacy extras.
     with (OUT/"v0-core-components.json").open("w",encoding="utf-8") as f:
         run([python,"-I",ROOT/"research/qcontract_v0/inventory_bundle.py"],stdout=f,env=env)
