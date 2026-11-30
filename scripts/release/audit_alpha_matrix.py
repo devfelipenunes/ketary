@@ -61,6 +61,69 @@ def wheel_record(raw):
         return len(rows)
 
 
+LOCAL_PYTHON = {"qcontract-alpha-local", "qcontract-native-alpha-local", "qcontract-v0-preview-local"}
+
+def package_key(row, ecosystem):
+    name = row["name"]
+    if ecosystem == "PyPI":
+        name = re.sub(r"[-_.]+", "-", name).lower()
+    return (ecosystem, name, row["version"])
+
+def keys(rows, ecosystem):
+    result = {package_key(row, ecosystem) for row in rows}
+    require(len(result) == len(rows), "duplicate inventory component")
+    return result
+
+def advisory_keys(report):
+    result = {package_key(row, row["ecosystem"]) for row in report["rows"]}
+    require(len(result) == len(report["rows"]), "duplicate advisory query")
+    return result
+
+def component_evidence(load, commit, wheels, notices):
+    inv = load("component-inventory.json")
+    core = load("osv-audit.json")
+    extra = load("optional-osv-audit.json")
+    installed = load("v0-core-components.json")
+    require(inv["schema"] == "qcontract.component-inventory/v1" and inv["commit"] == commit
+            and inv["wheel_hashes"] == wheels, "component inventory identity")
+    require(installed["schema"] == "qcontract.python-components/v1" and
+            installed["components"] == inv["python"], "installed core inventory mismatch")
+    py = keys(inv["python"], "PyPI")
+    ex = keys(extra["components"], "PyPI")
+    require(py <= ex, "optional install lost core component")
+    local = {x for x in py if x[1] in LOCAL_PYTHON}
+    require({x[1] for x in local} == LOCAL_PYTHON, "local Python component closure")
+    rust = keys(inv["rust"], "crates.io")
+    public = keys([r for r in inv["rust"] if r["source"] ==
+                   "registry+https://github.com/rust-lang/crates.io-index"], "crates.io")
+    root = inv["cargo_resolution"]["root"]
+    local_rust = [r for r in inv["rust"] if r["source"] is None]
+    require(len(local_rust) == 1 and local_rust[0]["id"] == root and
+            len(rust - public) == 1 and local_rust[0]["name"] == "qcontract-native-alpha-local",
+            "unknown Cargo component or root")
+    nodes = inv["cargo_resolution"]["nodes"]
+    ids = {r["id"] for r in inv["rust"]}
+    require(len(ids) == len(inv["rust"]) == len(nodes) and {n["id"] for n in nodes} == ids
+            and all(set(n["dependencies"]) <= ids for n in nodes), "Cargo graph coverage")
+    require(advisory_keys(core) == (py - local) | public, "core OSV component coverage")
+    require(advisory_keys(extra) == ex - local, "optional OSV component coverage")
+    require({tuple(r) for r in core["local_not_queried"]} == local | (rust - public),
+            "local exclusions mismatch")
+    require(notices["schema"] == "qcontract.cargo-notices/v1" and
+            keys(notices["packages"], "crates.io") == public, "Cargo notices coverage")
+    require(all(row["license"] and row["files"] and
+                all(re.fullmatch(r"[0-9a-f]{64}", f["sha256"]) for f in row["files"])
+                for row in notices["packages"]), "Cargo notice metadata")
+    license_gaps = sorted(r["name"] for r in extra["components"]
+                          if not (r["license_expression"] or r["license"]))
+    no_declared_files = sorted(r["name"] for r in extra["components"] if not r["license_files"])
+    return {"core_python_components": len(py), "optional_python_components": len(ex),
+            "locked_cargo_components": len(rust), "public_cargo_notices": len(public),
+            "core_osv_query_coverage": "exact", "optional_osv_query_coverage": "exact",
+            "missing_python_license_declarations": license_gaps,
+            "python_without_declared_license_files": no_declared_files,
+            "scope": "reconciled metadata and locked resolution; not target-linked SBOM, license clearance or provenance signature"}
+
 def inspect(path, commit):
     path = Path(path)
     require(path.stat().st_size <= 128 * 1024 * 1024, "artifact size cap")
@@ -99,6 +162,7 @@ def inspect(path, commit):
             require(d["commit"] == commit and d["wheel_hashes"] == wheels, "advisory identity")
             require(d["status"] == "no-known-advisories-in-scope" and not d["unknown_not_queried"] and d["rows"] and not any(r["advisories"] for r in d["rows"]), "advisory gate")
             advisory_counts[report] = len(d["rows"])
+        components = component_evidence(load, commit, wheels, notices)
         parity = load("v0-application-bridge-parity.json")
         rows = parity["results"]
         require(parity["applications"] == parity["matched"] == len(rows) == 25 and parity["expected_cases"] == 157, "application counts")
@@ -106,7 +170,7 @@ def inspect(path, commit):
         native = load("v0-native-no-qiskit.json")
         require(native["families"] == 10 and native["qiskit_installed"] is False and native["zero_quota"] == 10 and native["invalid_reference"] == 2, "native qualification")
         require(len(native["identity"]) == 10 and all(r["status"] == "PASS" for r in native["identity"]), "native identity verdicts")
-        return {"platform": os_name, "artifact_sha256": digest(path.read_bytes()), "wheel_hashes": hashes, "record_rows": records, "advisory_counts": advisory_counts, "application_cases": 157, "applications": rows}
+        return {"platform": os_name, "artifact_sha256": digest(path.read_bytes()), "wheel_hashes": hashes, "record_rows": records, "advisory_counts": advisory_counts, "component_evidence": components, "application_cases": 157, "applications": rows}
 
 
 def audit(paths, commit):
