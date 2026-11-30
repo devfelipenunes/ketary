@@ -32,3 +32,40 @@ jobs:
           name: qcontract-public-core-rehearsal-${{ matrix.os }}
           path: public-core-rehearsal/
           if-no-files-found: error
+
+  matrix-evidence:
+    needs: candidate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: qcontract-public-core-rehearsal-*
+          path: public-matrix
+      - name: Require one exact universal wheel tested on all three platforms
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, os
+          root = pathlib.Path("public-matrix")
+          expected = {"qcontract-public-core-rehearsal-" + name for name in ("ubuntu-22.04", "windows-latest", "macos-15")}
+          assert {p.name for p in root.iterdir()} == expected
+          rows = []
+          for folder in sorted(root.iterdir()):
+              report = json.loads((folder / "identity.json").read_text(encoding="utf-8"))
+              wheel, = folder.glob("*.whl")
+              sdist, = folder.glob("*.tar.gz")
+              assert report["status"] == "passed" and report["public_release_authorized"] is False
+              assert report["commit"] == os.environ["EXPECTED_SHA"]
+              assert report["wheel_sha256"] == hashlib.sha256(wheel.read_bytes()).hexdigest()
+              assert report["sdist_sha256"] == hashlib.sha256(sdist.read_bytes()).hexdigest()
+              rows.append(dict(platform=folder.name, **report))
+          assert len({r["wheel_sha256"] for r in rows}) == 1, "universal wheel differs"
+          pathlib.Path("public-matrix-evidence.json").write_text(json.dumps({"status": "passed", "wheel_identity": "exact across three OS", "source_archive_hashes": {r["platform"]: r["sdist_sha256"] for r in rows}, "rows": rows, "public_release_authorized": False}, indent=2), encoding="utf-8")
+          PY
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qcontract-public-matrix-evidence
+          path: public-matrix-evidence.json
+          if-no-files-found: error

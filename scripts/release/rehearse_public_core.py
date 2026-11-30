@@ -64,8 +64,13 @@ def main():
         sdist, = output.glob("*.tar.gz")
         assert wheel.name == "qcontract-0.1.0a0-py3-none-any.whl"
         assert sdist.name == "qcontract-0.1.0a0.tar.gz"
+        original_record_rows = AUDIT["wheel_record"](wheel.read_bytes())
+        # Reuse the qualified canonical pure-wheel normalization. Only ZIP
+        # metadata and METADATA line endings may change; RECORD is recomputed.
+        run(sys.executable, ROOT / "research/native_contract_engine/alpha/wheel_normalization.py", wheel)
         run(sys.executable, "-m", "twine", "check", "--strict", wheel, sdist)
         record_rows = AUDIT["wheel_record"](wheel.read_bytes())
+        assert original_record_rows == record_rows
         with zipfile.ZipFile(wheel) as z:
             assert z.testzip() is None
             names = z.namelist()
