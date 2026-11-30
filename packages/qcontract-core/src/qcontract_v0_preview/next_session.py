@@ -1,0 +1,94 @@
+"""Next-version candidate, explicit opt-in. Not a stable public interface.
+
+An operational block is not a mathematical verdict. No implicit native
+fallback. Portable replay covers only the admitted Clifford subset.
+All cache state is local to a trusted process, not a security boundary.
+"""
+from dataclasses import dataclass
+from importlib.util import find_spec
+from collections import defaultdict
+from .models import ProgramIR,canonical
+from .contracts import ContractIR,Claim
+from .preview import verify
+from .portable_report import make_report,check_report
+from ._next_prepared import Prepared,prepared_verify
+from ._next_composition import CompositionSession,linear
+
+@dataclass(frozen=True,slots=True)
+class Outcome:
+    name:str
+    route:str
+    verdict:str|None
+    quota:int
+    logical_work:int|None
+    reason:str|None=None
+
+@dataclass(frozen=True,slots=True)
+class SessionReport:
+    program_digest:str
+    contract_digest:str
+    max_work:int
+    rows:tuple[Outcome,...]
+    wide_evidence:bytes|None=None
+    wide_evidence_status:str="unavailable"
+    @property
+    def accepted(self):
+        return bool(self.rows) and all(r.verdict=="PASS" for r in self.rows)
+    def summary(self):
+        return canonical({"schema":"qcontract.next-session-summary/v1","program":self.program_digest,
+            "contract":self.contract_digest,"max_work":self.max_work,"accepted":self.accepted,
+            "rows":[{"name":r.name,"route":r.route,"verdict":r.verdict,"quota":r.quota,
+                     "logical_work":r.logical_work,"reason":r.reason} for r in self.rows],
+            "wide_evidence_status":self.wide_evidence_status,
+            "scope":"summary only; native decisions have no portable certificate here"})
+
+class VerificationSession:
+    def __init__(self,*,allow_native=False,cache_entries=256,cache_bytes=16_000_000):
+        if type(allow_native) is not bool:raise TypeError("explicit native opt-in")
+        self._allow_native=allow_native
+        self._composition=CompositionSession(cap=cache_entries,byte_cap=cache_bytes)
+        self._prepared=None
+    def clear(self):
+        self._prepared=None;self._composition.clear()
+    def compose(self,leaves,*,max_work=2_000_000,incremental=True):
+        if type(incremental) is not bool:raise TypeError("incremental flag")
+        return self._composition.check(leaves,max_work=max_work) if incremental else linear(leaves,max_work=max_work)
+    def evaluate(self,program,plan,*,max_work=2_000_000,references=None,evidence=False):
+        if type(program) is not ProgramIR or type(plan) is not ContractIR or program.width!=plan.width:
+            raise ValueError("matching program and contract")
+        if type(max_work) is not int or not 1<=max_work<=2_000_000:raise ValueError("logical work")
+        if type(evidence) is not bool:raise TypeError("evidence flag")
+        q=max_work//len(plan.claims)
+        clifford=all(o.gate not in ("t","tdg") for o in program.operations)
+        groups=defaultdict(list);rows={}
+        for c in plan.claims:
+            route="wide-clifford" if clifford and type(c) is Claim else ("native" if program.width<=64 else "unsupported")
+            groups[route].append(c)
+        raw=None;replay_status="unavailable"
+        for route,claims in groups.items():
+            reason=None;status=None
+            if route=="unsupported":status="UNSUPPORTED";reason="outside admitted profile"
+            elif route=="native" and not self._allow_native:reason="native not authorized"
+            elif route=="native" and find_spec("qcontract") is None:reason="native dependency absent"
+            elif q==0:status="INCONCLUSIVE";reason="zero quota"
+            if reason is not None:
+                for c in claims:rows[c.name]=Outcome(c.name,route,status,q,0 if status else None,reason)
+                continue
+            batch=ContractIR(plan.width,tuple(claims));budget=q*len(claims)
+            if route=="wide-clifford":
+                if self._prepared is None or self._prepared.program!=program:
+                    self._prepared=Prepared(program)
+                result=prepared_verify(self._prepared,batch,max_work=budget)
+                if evidence:
+                    raw=make_report(program,batch,max_work=budget)
+                    checked=check_report(program,batch,raw)
+                    if checked.status=="invalid":raise RuntimeError("invalid generated evidence")
+                    for v,r in zip(result,checked.rows,strict=True):
+                        if r.status=="valid" and r.verdict!=v.status:raise RuntimeError("replay mismatch")
+                    replay_status=checked.status
+            else:
+                result=verify(program,batch,engine="native",max_work=budget,references=references)
+            for c,v in zip(claims,result,strict=True):
+                if c.name!=v.name or v.quota!=q:raise RuntimeError("route result mismatch")
+                rows[c.name]=Outcome(c.name,route,v.status,q,v.logical_work)
+        return SessionReport(program.digest,plan.digest,max_work,tuple(rows[c.name] for c in plan.claims),raw,replay_status)
