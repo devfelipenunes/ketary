@@ -19,6 +19,8 @@ def main():
     import qcontract,qcontract_v0_preview
     assert pathlib.Path(qcontract_v0_preview.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
     assert pathlib.Path(qcontract.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
+    import runpy
+    compatibility=runpy.run_path(str(pathlib.Path(__file__).with_name("check_api_baseline.py")))["check"]()
     p=ProgramIR(2)
     x,z,i=map(Observable.from_label,("IX","IZ","II"))
     ref=d.Reference(2,p.digest)
@@ -51,7 +53,7 @@ def main():
     assert all(r.status=="INCONCLUSIVE" for _,r in zero.results)
     assert not any(k=="qiskit" or k.startswith("qiskit.") for k in sys.modules)
     print(json.dumps({"qiskit_installed":False,"families":10,"identity":result.explain(),"mutant":mutant.explain(),
-                      "zero_quota":10,"invalid_reference":2},default=str))
+                      "zero_quota":10,"invalid_reference":2,"api_compatibility":compatibility},default=str))
 
 if __name__=="__main__":
     main()
