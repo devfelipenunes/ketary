@@ -18,9 +18,10 @@ def summarize(program,plan,*,engine="wide-clifford",references=None,max_work=2_0
         raise TypeError("typed program and contract")
     results=verify(program,plan,engine=engine,references=references,max_work=max_work)
     if len(results)!=len(plan.claims):raise RuntimeError("result cardinality mismatch")
+    digest=program.digest
     rows=[]
     for c,r in zip(plan.claims,results):
-        if c.name!=r.name or r.program_digest!=program.digest:
+        if c.name!=r.name or r.program_digest!=digest:
             raise RuntimeError("result binding mismatch")
         refs=[]
         if type(c) is NamedDomain and type(c.specification) in (Equivalent,RelativeAction):
@@ -32,7 +33,7 @@ def summarize(program,plan,*,engine="wide-clifford",references=None,max_work=2_0
                                   "unit":"gate-visits" if r.route=="wide-clifford" else
                                          ("native-policy-units" if r.route=="native" else "not-applicable"),
                                   "preparation":"not-reported" if r.route=="native" else "not-separately-metered"}})
-    return {"schema":SCHEMA,"program":program.digest,"contract":plan.digest,
+    return {"schema":SCHEMA,"program":digest,"contract":plan.digest,
             "width":program.width,"requested_engine":engine,"requested_query_budget":max_work,
             "scope":"ideal admitted semantics; summary not an independently replayed certificate",
             "rows":rows}
