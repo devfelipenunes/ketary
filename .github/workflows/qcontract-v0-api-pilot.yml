@@ -2,6 +2,7 @@ name: QContract research API and specification quality
 on:
   pull_request:
     paths:
+      - 'packages/qcontract-core/**'
       - 'research/qcontract_v0/authoring_pilot.py'
       - 'research/qcontract_v0/quality_pilot.py'
       - 'research/qcontract_v0/test_api_quality_pilot.py'

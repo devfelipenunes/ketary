@@ -2,6 +2,7 @@ name: QContract standalone preview qualification
 on:
   pull_request:
     paths:
+      - 'packages/qcontract-core/**'
       - 'research/qcontract_v0/**'
       - 'docs/qcontract/preview_examples/**'
       - 'docs/qcontract/v0-developer-reference.md'
