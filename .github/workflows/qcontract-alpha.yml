@@ -4,6 +4,7 @@ on:
     paths:
       - 'research/native_contract_engine/**'
       - 'research/qcontract_v0/inventory_release.py'
+      - 'research/qcontract_v0/audit_osv.py'
       - 'docs/qcontract-alpha-guide.md'
       - 'docs/qcontract/**'
       - '.github/workflows/qcontract-alpha.yml'
@@ -12,6 +13,7 @@ on:
     paths:
       - 'research/native_contract_engine/**'
       - 'research/qcontract_v0/inventory_release.py'
+      - 'research/qcontract_v0/audit_osv.py'
       - 'docs/qcontract-alpha-guide.md'
       - 'docs/qcontract/**'
       - '.github/workflows/qcontract-alpha.yml'
