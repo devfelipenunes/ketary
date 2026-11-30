@@ -1,4 +1,58 @@
-# Ketary
+# QContract — Quantum Contract-First
+
+An experimental Python SDK for specifying mathematical intent, implementing
+bounded quantum programs, and verifying their stated ideal properties.
+The independent core owns ProgramIR; Qiskit is optional for interoperability.
+The native exact verifier is a separate optional local distribution.
+No custom language, general hardware guarantee, production certification,
+or public package publication is claimed.
+
+## Start with the local Alpha
+
+Use Python 3.12 and a reviewed local wheel. From a verified checkout, build
+the independent core directly from its canonical package:
+
+```sh
+python -m pip wheel --no-deps --wheel-dir dist ./packages/qcontract-core
+```
+
+Install the exact reviewed wheel by path in a fresh virtual environment.
+The current experimental import remains `qcontract_v0_preview`, distinct
+from the installed native Alpha `qcontract` namespace. The final public
+name and release are not authorized.
+
+```python
+from qcontract_v0_preview import Circuit, Observable, ContractIR, state_eigen, verify
+
+intent = ContractIR(2, (state_eigen("X correlation", observable=Observable.from_label("XX")),))
+program = Circuit(2).h(0).cx(0, 1).snapshot()
+assert verify(program, intent)[0].status == "PASS"
+```
+
+Read the [local onboarding](docs/qcontract/v0-alpha-onboarding.md),
+[capability and installation guide](docs/qcontract/v0-preview.md),
+[developer reference](docs/qcontract/v0-developer-reference.md),
+and [closure register](docs/qcontract/v0-alpha-closure.md).
+The core-only Clifford verifier admits Transition and StateEigen up to
+1024 wires within its logical budget. Native exact verification covers
+ten admitted contract families up to 64 wires with narrower domain caps.
+This is not general 1024-wire simulation. Numerical execution is not proof.
+
+## Repository organization
+
+- `packages/qcontract-core/`: authoritative independent Python source.
+- `research/qcontract_v0/`: regression and qualification scripts, not duplicate runtime.
+- `research/native_contract_engine/`: native research and qualified local staging.
+- `research/qcontract_lean/`: scoped formal experiments.
+- `src/ketary/`: historical SDK, retained for compatibility and regression evidence.
+
+The root project metadata still builds the legacy Ketary package. It is
+intentionally not the QContract distribution. Do not use root `pip install .`
+to install QContract.
+
+---
+
+## Historical Ketary SDK
 
 **Quantum Software Engineering SDK**
 
@@ -21,7 +75,7 @@ print(result.math.probabilities())
 
 ## QContract — quantum contract-first development
 
-The experimental QContract layer keeps Qiskit as the source circuit model.
+The historical experimental QContract layer described below keeps Qiskit as the source circuit model; the independent core above supersedes that product direction.
 Design a mathematical guarantee and its admitted scope before writing gates,
 then verify, challenge the contract with defects and allowed variations, and
 retain evidence. Start with the [QContract guide](docs/qcontract/README.md)

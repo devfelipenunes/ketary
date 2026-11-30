@@ -15,8 +15,7 @@ dynamic measurement or arbitrary angle support. No Lean runtime dependency.
 
 From the repository root, with Python 3.12:
 ```sh
-python research/qcontract_v0/stage_preview.py preview-stage
-python -m pip wheel --no-deps --wheel-dir preview-wheel ./preview-stage
+python -m pip wheel --no-deps --wheel-dir preview-wheel ./packages/qcontract-core
 ```
 In a fresh virtual environment, install the exact generated wheel by path
 using `python -m pip install --no-deps path/to/wheel.whl`. Do not install

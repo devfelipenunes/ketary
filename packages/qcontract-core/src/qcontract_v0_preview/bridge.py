@@ -1,7 +1,7 @@
 """Experimental bridge from independent Python models to the installed exact engine.
 
-No circuit conversion through Qiskit. Private Alpha imports are intentional
-during migration; not a stable public interface.
+No circuit conversion through Qiskit. The native distribution owns the private packed preparation boundary.
+This adapter is internal; not a stable public interface.
 """
 from .models import ProgramIR
 from .contracts import ContractIR, Claim
@@ -21,15 +21,8 @@ def pack(program):
 
 
 def prepare_program(program, **policy_options):
-    from qcontract import Prepared
-    from qcontract._core.native9 import RustSession
-    from qcontract._core.candidate28 import Policy
-    from qcontract._core.qualified31 import Engine
-    payload = pack(program)
-    options = {"state_fallback": True, **policy_options}
-    policy = Policy(**options)
-    policy.validate()
-    return Prepared(Engine.prepare(RustSession(program.width, payload), policy))
+    from qcontract import _prepare_packed
+    return _prepare_packed(program.width, pack(program), **policy_options)
 
 
 def lower_claim(claim, width, references, prepared, policy_options):

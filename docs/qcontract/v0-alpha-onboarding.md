@@ -29,4 +29,4 @@ The requirement is independently chosen before the implementation. XX detects a 
 
 PASS means the stated ideal property was established within admitted semantics. FAIL refutes it; INCONCLUSIVE means no decision; UNSUPPORTED means outside the profile. A required check fails closed unless the chosen policy establishes it. The staged namespace and legacy Alpha namespace remain distinct until final architecture and release review.
 
-The direct source candidate #608 is not yet the release distribution. Do not replace the root README or give a public pip install command until the package and import namespace are qualified.
+The direct source package is the local core build path. The root project metadata remains legacy Ketary; the two import namespaces remain distinct until final qualification. Do not give a public pip install command before release approval.
