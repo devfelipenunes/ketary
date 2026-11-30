@@ -39,7 +39,9 @@ def main():
         pass
     else:
         raise AssertionError("timeout control did not expire")
-    print(json.dumps({"families":10,"status":"passed","wall_seconds":elapsed,
+    cases=json.loads(subprocess.check_output([sys.executable,"-I",str(TARGET.with_name("qualify_native_worker.py"))],text=True,env=env,timeout=120))
+    assert cases["status"]=="passed"
+    print(json.dumps({"typed_worker_cases":cases,"families":10,"status":"passed","wall_seconds":elapsed,
                       "peak_child_rss_kib":rss,"address_space_limit_mib":1024,
                       "cpu_soft_seconds":20,"cpu_hard_seconds":21,"wall_timeout_seconds":30,
                       "timeout_control":"expired","scope":"fixed installed native qualification workload on Linux; not a general native worker or hard RSS cap"}))
