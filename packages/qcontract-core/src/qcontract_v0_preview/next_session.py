@@ -3,6 +3,7 @@
 An operational block is not a mathematical verdict. No implicit native
 fallback. Portable replay covers only the admitted Clifford subset.
 All cache state is local to a trusted process, not a security boundary.
+Sessions are single-threaded; do not share across concurrent callers.
 """
 from dataclasses import dataclass
 from importlib.util import find_spec
@@ -31,6 +32,12 @@ class SessionReport:
     rows:tuple[Outcome,...]
     wide_evidence:bytes|None=None
     wide_evidence_status:str="unavailable"
+    wide_contract_digest:str|None=None
+    @property
+    def portable_evidence_complete(self):
+        return (self.wide_evidence is not None and self.wide_evidence_status=="valid"
+                and self.wide_contract_digest==self.contract_digest
+                and bool(self.rows) and all(r.route=="wide-clifford" for r in self.rows))
     @property
     def accepted(self):
         return bool(self.rows) and all(r.verdict=="PASS" for r in self.rows)
@@ -40,6 +47,8 @@ class SessionReport:
             "rows":[{"name":r.name,"route":r.route,"verdict":r.verdict,"quota":r.quota,
                      "logical_work":r.logical_work,"reason":r.reason} for r in self.rows],
             "wide_evidence_status":self.wide_evidence_status,
+            "wide_contract_digest":self.wide_contract_digest,
+            "portable_evidence_complete":self.portable_evidence_complete,
             "scope":"summary only; native decisions have no portable certificate here"})
 
 class VerificationSession:
@@ -64,7 +73,8 @@ class VerificationSession:
         for c in plan.claims:
             route="wide-clifford" if clifford and type(c) is Claim else ("native" if program.width<=64 else "unsupported")
             groups[route].append(c)
-        raw=None;replay_status="unavailable"
+        raw=None;replay_status="unavailable";wide_digest=None
+        program_digest=None
         for route,claims in groups.items():
             reason=None;status=None
             if route=="unsupported":status="UNSUPPORTED";reason="outside admitted profile"
@@ -79,6 +89,7 @@ class VerificationSession:
                 if self._prepared is None or self._prepared.program!=program:
                     self._prepared=Prepared(program)
                 result=prepared_verify(self._prepared,batch,max_work=budget)
+                program_digest=self._prepared.digest
                 if evidence:
                     raw=make_report(program,batch,max_work=budget)
                     checked=check_report(program,batch,raw)
@@ -86,9 +97,10 @@ class VerificationSession:
                     for v,r in zip(result,checked.rows,strict=True):
                         if r.status=="valid" and r.verdict!=v.status:raise RuntimeError("replay mismatch")
                     replay_status=checked.status
+                    wide_digest=batch.digest
             else:
                 result=verify(program,batch,engine="native",max_work=budget,references=references)
             for c,v in zip(claims,result,strict=True):
                 if c.name!=v.name or v.quota!=q:raise RuntimeError("route result mismatch")
                 rows[c.name]=Outcome(c.name,route,v.status,q,v.logical_work)
-        return SessionReport(program.digest,plan.digest,max_work,tuple(rows[c.name] for c in plan.claims),raw,replay_status)
+        return SessionReport(program_digest or program.digest,plan.digest,max_work,tuple(rows[c.name] for c in plan.claims),raw,replay_status,wide_digest)

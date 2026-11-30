@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from collections import OrderedDict
 from itertools import chain
-from .models import ProgramIR,MAX_GATES
+from .models import ProgramIR,MAX_GATES,canonical
 from .contracts import Claim
 from .authoring_pilot import transition
 from .portable_clifford import replay
@@ -95,7 +95,7 @@ class CompositionSession:
                 if r.status!="valid":return IncrementalResult(r.status,logical_steps=logical,replayed_steps=actual,hits=hits)
                 if r.verdict!="PASS":return IncrementalResult("invalid",logical_steps=logical,replayed_steps=actual,hits=hits)
                 assert r.checked_steps==count
-                cost=len(key[0])+len(raw)+len(c.name.encode())+512
+                cost=len(key[0])+len(raw)+len(canonical(c.to_data()))+512
                 if cost<=self._byte_cap:
                     while self._cache and (len(self._cache)>=self._cap or self._bytes+cost>self._byte_cap):
                         _,v=self._cache.popitem(last=False);self._bytes-=v
