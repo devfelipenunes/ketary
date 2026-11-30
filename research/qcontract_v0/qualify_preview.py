@@ -55,5 +55,22 @@ def main():
         bad=cli("verify",*files,"--max-work","1")
         assert bad.returncode==1,bad.stderr
         assert cli("init",target).returncode==2
+    from qcontract_v0_preview.isolated_verify import ProcessPolicy,verify_isolated
+    from unittest.mock import patch
+    bell=Circuit(2).h(0).cx(0,1).snapshot()
+    intent=ContractIR(2,(state_eigen("X",observable=Observable.from_label("XX")),))
+    policy=ProcessPolicy(10,256 if sys.platform=="linux" else None)
+    report=verify_isolated(bell,intent,policy=policy)
+    assert report["status"]=="completed" and report["rows"][0]["status"]=="PASS",report
+    limited=verify_isolated(bell,intent,policy=policy,max_work=1)
+    assert limited["status"]=="completed" and limited["rows"][0]["status"]=="INCONCLUSIVE"
+    with patch("qcontract_v0_preview.isolated_verify.subprocess.run",side_effect=subprocess.TimeoutExpired("worker",1)):
+        assert verify_isolated(bell,intent,policy=policy)=={"program":bell.digest,"contract":intent.digest,"status":"timeout","rows":[]}
+    with patch("qcontract_v0_preview.isolated_verify.subprocess.run",return_value=subprocess.CompletedProcess([],1,b"",b"")):
+        assert verify_isolated(bell,intent,policy=policy)["status"]=="worker-error"
+    if sys.platform!="linux":
+        try:ProcessPolicy(10,256)
+        except ValueError:pass
+        else:raise AssertionError("unsupported limit silently accepted")
     print(json.dumps({"scope":"core-only Clifford checked workflow; numeric execution not proof","cases":rows},indent=2))
 if __name__=="__main__":main()

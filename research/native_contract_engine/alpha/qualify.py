@@ -113,6 +113,12 @@ def main():
     (bundle/"manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     venv_dir=OUT/"venv";venv.EnvBuilder(with_pip=True,system_site_packages=False).create(venv_dir)
     python=venv_dir/("Scripts/python.exe" if os.name=="nt" else "bin/python")
+    # CPython ensurepip bootstraps pip 25.0.1 in the tested runners.
+    # Upgrade the installer before any SDK/dependency installation; this
+    # is a separate bootstrap step, not part of the one bundle invocation.
+    run([python,"-m","pip","--disable-pip-version-check","--no-input","install","--only-binary=:all:","--no-deps","pip==26.3"],env=env)
+    version=subprocess.check_output([str(python),"-I","-c","from importlib.metadata import version; print(version('pip'))"],text=True).strip()
+    assert version=="26.3"
     installer=ROOT/"research/qcontract_v0/install_bundle.py"
     with (OUT/"v0-install-bundle.json").open("w",encoding="utf-8") as f:
         run([python,"-I",installer,bundle,"--constraints",ROOT/"constraints/linux-py312.txt"],stdout=f,env=env)

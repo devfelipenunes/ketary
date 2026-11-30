@@ -97,8 +97,11 @@ and manifest.json. Use the installer and constraints file from the same
 reviewed source revision in a fresh virtual environment:
 
 ```sh
+python -m pip install --only-binary=:all: --no-deps pip==26.3
 python -I research/qcontract_v0/install_bundle.py path/to/bundle --constraints constraints/linux-py312.txt
 ```
+
+The first command pins the installer used by the qualified core dependency audit. It is a separate bootstrap step; the second command installs the local three-wheel bundle in one pip invocation. The audit applies to the exact reviewed versions and does not establish future security or cover optional extras.
 
 The helper validates the declared wheel names, hashes and complete local
 wheel set before one constrained pip invocation, then runs pip check.
