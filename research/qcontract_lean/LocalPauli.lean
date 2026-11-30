@@ -95,4 +95,91 @@ def exportFixtures : IO Unit := do
 
 #eval exportFixtures
 #print axioms local_generator_agreement
+-- L04–L07: finite signed Pauli algebra and decoded replay, not JSON refinement.
+def negate (a : Signed) : Signed := {a with negative := !a.negative}
+def inverseGate : Gate → Gate
+  | .s => .sdg
+  | .sdg => .s
+  | g => g
+theorem negate_propagate (g : Gate) (a : Signed) :
+    propagate g (negate a) = negate (propagate g a) := by
+  cases a with
+  | mk xc xt zc zt negative =>
+    cases g <;> cases xc <;> cases xt <;> cases zc <;> cases zt <;> cases negative <;> decide
+theorem inverse_roundtrip (g : Gate) (a : Signed) :
+    propagate (inverseGate g) (propagate g a) = a := by
+  cases a with
+  | mk xc xt zc zt negative =>
+    cases g <;> cases xc <;> cases xt <;> cases zc <;> cases zt <;> cases negative <;> decide
+theorem two_step_generator_agreement (g h : Gate) (a : Signed) :
+    generated h (propagate g a) = encode (propagate h (propagate g a)) :=
+  local_generator_agreement h (propagate g a)
+def signedEval : List Gate → Signed → Signed
+  | [], a => a
+  | g :: gs, a => signedEval gs (propagate g a)
+theorem signed_append (gs hs : List Gate) (a : Signed) :
+    signedEval (gs ++ hs) a = signedEval hs (signedEval gs a) := by
+  induction gs generalizing a with
+  | nil => rfl
+  | cons g gs ih => simpa [signedEval] using ih (propagate g a)
+theorem signed_negation (gs : List Gate) (a : Signed) :
+    signedEval gs (negate a) = negate (signedEval gs a) := by
+  induction gs generalizing a with
+  | nil => rfl
+  | cons g gs ih => simp [signedEval, negate_propagate, ih]
+structure Link where
+  width : Nat
+  before : Signed
+  after : Signed
+def admitPair (a b : Link) : Bool :=
+  decide (a.width = b.width ∧ a.after = b.before)
+theorem pair_admission_sound (a b : Link) (h : admitPair a b = true) :
+    a.width = b.width ∧ a.after = b.before := by
+  simpa [admitPair] using h
+def signedTrace : List Gate → Signed → List Signed
+  | [], _ => []
+  | g :: gs, a => let b := propagate g a; b :: signedTrace gs b
+def signedCheck : List Gate → Signed → List Signed → Signed → Bool
+  | [], a, [], goal => decide (a = goal)
+  | g :: gs, a, b :: bs, goal => decide (propagate g a = b) && signedCheck gs b bs goal
+  | _, _, _, _ => false
+theorem signed_replay_sound (gs : List Gate) (a : Signed) (trace : List Signed) (goal : Signed)
+    (h : signedCheck gs a trace goal = true) : signedEval gs a = goal := by
+  induction gs generalizing a trace with
+  | nil =>
+    cases trace with
+    | nil => simpa [signedCheck, signedEval] using h
+    | cons b bs => simp [signedCheck] at h
+  | cons g gs ih =>
+    cases trace with
+    | nil => simp [signedCheck] at h
+    | cons b bs =>
+      have hh : propagate g a = b ∧ signedCheck gs b bs goal = true := by
+        simpa [signedCheck, Bool.and_eq_true] using h
+      simpa [signedEval, hh.1] using ih b bs hh.2
+theorem signed_replay_complete (gs : List Gate) (a : Signed) :
+    signedCheck gs a (signedTrace gs a) (signedEval gs a) = true := by
+  induction gs generalizing a with
+  | nil => simp [signedCheck, signedTrace, signedEval]
+  | cons g gs ih => simp [signedCheck, signedTrace, signedEval, ih]
+def pairRow (g h : Gate) (a : Signed) : String :=
+  s!"PAIR_ROW,{gateName g},{gateName h},{bits a},{bits (propagate g a)},{bits (signedEval [g,h] a)}"
+def exportPairs : IO Unit := do
+  for g in [Gate.h, .s, .sdg, .x, .z, .cx] do
+    for h in [Gate.h, .s, .sdg, .x, .z, .cx] do
+      for xc in [false,true] do
+        for xt in [false,true] do
+          for zc in [false,true] do
+            for zt in [false,true] do
+              for neg in [false,true] do
+                IO.println (pairRow g h ⟨xc,xt,zc,zt,neg⟩)
+#eval exportPairs
+#print axioms negate_propagate
+#print axioms inverse_roundtrip
+#print axioms two_step_generator_agreement
+#print axioms signed_append
+#print axioms signed_negation
+#print axioms pair_admission_sound
+#print axioms signed_replay_sound
+#print axioms signed_replay_complete
 end QContractResearch

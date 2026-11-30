@@ -53,6 +53,17 @@ jobs:
           set -euo pipefail
           lean LocalPauli.lean 2>&1 | tee local-pauli-audit.txt
           python ../qcontract_v0/qualify_lean_pauli.py local-pauli-audit.txt
+          python - <<'PY'
+          from pathlib import Path
+          t=Path("local-pauli-audit.txt").read_text()
+          assert "sorryAx" not in t
+          for n in ("negate_propagate","inverse_roundtrip","two_step_generator_agreement","signed_append","signed_negation","pair_admission_sound","signed_replay_sound","signed_replay_complete"):
+              lines=[s for s in t.splitlines() if n in s and "axiom" in s]
+              assert len(lines)==1, (n,lines)
+              if "depends on axioms:" in lines[0]:
+                  items=lines[0].split("depends on axioms:",1)[1].strip().strip("[]").split(",")
+                  assert all(x.strip() in {"propext","Classical.choice","Quot.sound"} for x in items)
+          PY
       - name: Check abstract chain and reuse properties
         working-directory: research/qcontract_lean
         shell: bash
@@ -102,6 +113,7 @@ jobs:
           subprocess.check_call([sys.executable,"-m","pip","install","--no-deps",str(matches[0])])
           PY
           python -I research/qcontract_lean/check_session_bridge.py research/qcontract_lean/qualification-audit.txt > research/qcontract_lean/bridge.json
+          python -I research/qcontract_lean/check_signed_bridge.py research/qcontract_lean/local-pauli-audit.txt > research/qcontract_lean/signed-bridge.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: next-lean-audit
@@ -111,4 +123,5 @@ jobs:
             research/qcontract_lean/local-pauli-audit.txt
             research/qcontract_lean/proof-audit.txt
             research/qcontract_lean/bridge.json
+            research/qcontract_lean/signed-bridge.json
           if-no-files-found: error
