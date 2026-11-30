@@ -60,13 +60,13 @@ def render (t : Tok) : String :=
   | .num n => toString n
 def renderTrace (rs : List Row) : String :=
   String.intercalate "" ((traceTokens rs).map render)
-def export : IO Unit := do
+def exportGrammar : IO Unit := do
   IO.println s!"GRAMMAR|0|{renderTrace []}"
   for w in [1,2,64,1024] do
     let m := 2^w-1
     let rs : List Row := [⟨0,m,0⟩,⟨m,0,1⟩,⟨m,m,0⟩]
     IO.println s!"GRAMMAR|{w}|{renderTrace rs}"
-#eval export
+#eval exportGrammar
 #print axioms tail_roundtrip
 #print axioms trace_roundtrip
 #print axioms canonical_roundtrip
