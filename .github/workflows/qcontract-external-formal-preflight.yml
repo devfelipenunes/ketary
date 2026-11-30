@@ -1,0 +1,64 @@
+name: QContract external formal tool preflight
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/qcontract-external-formal-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  silq:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: silq-lang/silq
+          ref: 644661c3f484eb6265b44cd05565f496d4d01b90
+          persist-credentials: false
+          submodules: recursive
+          path: upstream-silq
+      - name: Build and run upstream smoke fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          sudo apt-get update > evidence/apt.log 2>&1
+          sudo apt-get install -y ldc >> evidence/apt.log 2>&1
+          (
+            cd upstream-silq
+            git rev-parse HEAD
+            ldc2 --version
+            bash build-release.sh
+            ./silq test/bell.slq --run
+            ./silq test/uncomputeOnArrayAssignment.slq --run
+          ) 2>&1 | tee evidence/silq.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: silq-preflight
+          path: evidence/
+          if-no-files-found: warn
+  qbricks:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Qbricks/qbricks.github.io
+          ref: e00fc97f14fb9fcbc44bbfbc5e5ec3e483f87367
+          persist-credentials: false
+          path: upstream-qbricks
+      - name: Rebuild upstream environment and replay one proof session
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git -C upstream-qbricks rev-parse HEAD | tee evidence/source.txt
+          timeout 18m docker build -t qbricks-preflight upstream-qbricks 2>&1 | tee evidence/build.log
+          timeout 4m docker run --rm --network none qbricks-preflight bash -lc 'eval "$(opam env)"; why3 --version; why3 config detect; why3 replay Case_studies/deutsch-jozsa' 2>&1 | tee evidence/replay.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qbricks-preflight
+          path: evidence/
+          if-no-files-found: warn
