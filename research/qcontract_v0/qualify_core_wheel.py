@@ -19,6 +19,11 @@ def run(*args, **kwargs):
 def install():
     venv.EnvBuilder(with_pip=True, system_site_packages=False).create(ROOT / "preview-venv")
     wheel, = (ROOT / "preview-wheel").glob("*.whl")
+    # Audit original RECORD before modifying ZIP metadata, and re-audit after.
+    lab=ROOT/"research/native_contract_engine"
+    with (ROOT/"preview-original-record-audit.json").open("w",encoding="utf-8") as out:
+        subprocess.run([sys.executable,str(lab/"wheel_audit10.py"),str(wheel.parent)],check=True,stdout=out)
+    subprocess.run([sys.executable,str(lab/"alpha/wheel_normalization.py"),str(wheel)],check=True)
     run("-m", "pip", "install", "--no-deps", wheel)
     run("-m", "pip", "check")
     with (ROOT / "preview-result.json").open("w", encoding="utf-8") as out:
