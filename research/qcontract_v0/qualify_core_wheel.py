@@ -1,0 +1,43 @@
+"""Shared installed-wheel qualification used by both core build routes.
+
+Do not install the historical SDK or optional interoperability dependencies.
+Each workflow keeps its independent build, artifact and status check.
+"""
+from pathlib import Path
+import subprocess
+import sys
+import venv
+
+ROOT = Path(__file__).resolve().parents[2]
+
+def executable():
+    return ROOT / "preview-venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+
+def run(*args, **kwargs):
+    subprocess.run([str(executable()), *map(str, args)], cwd=ROOT, check=True, **kwargs)
+
+def install():
+    venv.EnvBuilder(with_pip=True, system_site_packages=False).create(ROOT / "preview-venv")
+    wheel, = (ROOT / "preview-wheel").glob("*.whl")
+    run("-m", "pip", "install", "--no-deps", wheel)
+    run("-m", "pip", "check")
+    with (ROOT / "preview-result.json").open("w", encoding="utf-8") as out:
+        run("-I", ROOT / "research/qcontract_v0/qualify_preview.py", stdout=out)
+
+def projects():
+    run("-m", "pip", "install", "pytest==8.3.5")
+    run("-I", "-m", "pytest", "--import-mode=importlib", "-q",
+        "docs/qcontract/preview_examples", "--junitxml=preview-projects.xml")
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in ("install", "projects", "docs"):
+        raise SystemExit("usage: qualify_core_wheel.py install|projects|docs")
+    if sys.argv[1] == "install":
+        install()
+    elif sys.argv[1] == "projects":
+        projects()
+    else:
+        run("-I", ROOT / "research/qcontract_v0/check_installed_docs.py")
+
+if __name__ == "__main__":
+    main()
