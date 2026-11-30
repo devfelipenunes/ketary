@@ -38,7 +38,7 @@ def audit_python(w):
         assert {n for n in names if n.startswith("qcontract/")}==expected_files
         for name,row in manifest.items():
             path="qcontract/__init__.py" if name=="public_api" else "qcontract/_core/"+name+".py"
-            source=PROJECT/"api.py" if name=="public_api" else LAB/(name+".py")
+            source=PROJECT/"api.py" if name=="public_api" else PROJECT/"runtime_sources"/(name+".py")
             assert source_sha(source)==row["source_sha256"]
             want=row.get("runtime_sha256",row["source_sha256"])
             assert hashlib.sha256(z.read(path)).hexdigest()==want
