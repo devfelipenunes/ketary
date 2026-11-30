@@ -62,8 +62,9 @@ as secret held-out tasks. A reviewer must create/approve unseen variants.
 
 These are relevant predecessors, not evidence of novelty or of superiority.
 QContract's proposed practical distinction is an installed, exact,
-bounded contract layer and a specification-design workflow that leaves
-Qiskit as the source circuit representation. Test whether that distinction
+bounded contract layer and a specification-design workflow with independent
+ProgramIR and optional Qiskit interoperability. Historical native examples
+use Qiskit source circuits; freeze the actual profile per trial. Test whether that distinction
 actually helps developers; do not assume that it does.
 
 External study remains open under #165/#462. No public release,
