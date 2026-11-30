@@ -5,6 +5,7 @@ detects accidental or subsequent corruption, not a malicious manifest.
 This helper is not an offline resolver or signature verifier.
 """
 import argparse,hashlib,json,pathlib,re,subprocess,sys
+from importlib import metadata
 
 SCHEMA="qcontract.local-wheel-bundle/v1"
 PREFIXES=("qcontract_native_alpha_local-","qcontract_alpha_local-","qcontract_v0_preview_local-")
@@ -46,18 +47,35 @@ def checked_files(bundle):
     if {p.name for p in root.glob("*.whl")}!=set(found.values()):raise ValueError("unexpected extra wheel")
     return manifest,paths
 
+def require_fresh_environment(prefix,base_prefix,version,distributions):
+    if tuple(version[:2])!=(3,12) or prefix==base_prefix:
+        raise ValueError("run from a fresh CPython 3.12 virtual environment")
+    config=pathlib.Path(prefix)/"pyvenv.cfg"
+    entries={}
+    for line in config.read_text(encoding="utf-8").splitlines():
+        if "=" in line:
+            k,v=line.split("=",1)
+            entries[k.strip().lower()]=v.strip().lower()
+    if entries.get("include-system-site-packages")!="false":
+        raise ValueError("system site-packages must be disabled")
+    names=[re.sub(r"[-_.]+","-",d.metadata["Name"].lower()) for d in distributions]
+    if len(names)!=len(set(names)) or not set(names)<={"pip","setuptools","wheel"} or "pip" not in names:
+        raise ValueError("fresh environment must contain only bootstrap packaging tools")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("bundle",type=pathlib.Path)
     p.add_argument("--constraints",type=pathlib.Path,required=True)
     a=p.parse_args()
-    if sys.version_info[:2]!=(3,12) or sys.prefix==sys.base_prefix:
-        p.error("run from a fresh CPython 3.12 virtual environment")
+    try:
+        require_fresh_environment(sys.prefix,sys.base_prefix,sys.version_info,metadata.distributions())
+    except (ValueError,OSError,KeyError,AttributeError) as e:
+        p.error(str(e))
     manifest,paths=checked_files(a.bundle)
-    args=[sys.executable,"-m","pip","--disable-pip-version-check","--no-input","install",
+    args=[sys.executable,"-I","-m","pip","--disable-pip-version-check","--no-input","install","--only-binary=:all:",
           "-c",str(a.constraints.resolve()),*map(str,paths)]
     subprocess.run(args,check=True,stdout=sys.stderr)
-    subprocess.run([sys.executable,"-m","pip","check"],check=True,stdout=sys.stderr)
+    subprocess.run([sys.executable,"-I","-m","pip","check"],check=True,stdout=sys.stderr)
     print(json.dumps({"schema":SCHEMA,"commit":manifest["commit"],"wheels":manifest["wheels"],
                       "pip_install_invocations":1,"scope":"local wheel identities verified; dependency index permitted"}))
 if __name__=="__main__":main()
