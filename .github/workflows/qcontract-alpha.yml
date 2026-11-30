@@ -95,3 +95,5 @@ jobs:
             qcontract-qualification/native/*.whl
             qcontract-qualification/python/*.whl
             qcontract-qualification/preview-wheel/*.whl
+            qcontract-qualification/bundle/manifest.json
+            qcontract-qualification/bundle/*.whl
