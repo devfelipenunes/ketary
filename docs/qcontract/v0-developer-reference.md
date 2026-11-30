@@ -78,3 +78,14 @@ No public PyPI dependency or upload is assumed.
 - Invalid reference: bind the exact reference program by its digest.
 - Resource limit: reduce numerical execution support/width or choose a
   supported backend; do not convert a numeric approximation to a proof.
+
+## Resource and trust boundary
+
+Core verification quotas count admitted logical work, and numerical execution
+uses separate support/work budgets. The independent core's fixed isolated
+worker can impose a wall timeout and an optional Linux address-space limit;
+it does not cover arbitrary native execution or all API calls. Native Linux
+qualification has exercised fixed workloads under process limits; no general
+hard RSS or sandbox guarantee follows. See the [security policy](../../SECURITY.md).
+Use trusted programs, contracts, references and adapters only. Do not expose
+this local Alpha as a multi-tenant execution service.

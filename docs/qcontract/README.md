@@ -1,19 +1,25 @@
 # QContract — contract-first quantum software
 
-## Proposed V0 release roadmap
+## Current independent local Alpha
 
-See [V0 product, architecture and adoption roadmap](v0-roadmap.md) for the proposed independent SDK direction, 60 scoped deliverables, evidence gates and release boundary. Current Alpha remains Qiskit-authoritative until the architectural migration is qualified. All user-facing programming remains ordinary Python; no new language or DSL is planned.
-
-
-Experimental local Alpha 0.1.0a3 candidate; not a public release.
-QContract is a bounded contract and evidence layer for Qiskit source
-circuits, not a replacement for execution, compilation or hardware.
+QContract is an experimental Python SDK for explicit mathematical intent and
+bounded verification. The independent core owns immutable ProgramIR; Qiskit
+is optional. The native verifier is a separate local profile with ten admitted
+contract families and narrower domain caps. Neither profile is a general
+hardware guarantee. The historical Qiskit-first method and examples below
+remain useful research evidence, not the current core architecture.
 
 ## Start here
 
-1. [Quickstart](quickstart.md): install, design one property, verify and challenge it.
-2. [Tutorial](tutorial.md) and [practice tasks](practice.md): learn scope and diagnosis.
-3. [Method v1.0 candidate](method-v1.md): the complete contract-first workflow.
+1. [Local onboarding](v0-alpha-onboarding.md): install the reviewed core wheel, use the CLI and detect a phase defect.
+2. [Capability and installation guide](v0-preview.md) and [developer reference](v0-developer-reference.md): select a profile, learn the API and its limitations.
+3. [Method v1.0 candidate](method-v1.md): design the contract before the program.
+4. [Local identity](v0-local-release-identity.md) and [RC stop gates](v0-pilot-and-rc-gates.md): experimental installation only, no public registry authorization.
+
+The remaining guides refer to historical native/Ketary workflows unless they
+explicitly identify the independent preview profile. Do not mix imports or
+assume identical semantics. See the [V0 roadmap](v0-roadmap.md) for the
+unchanged 60 acceptance criteria.
 
 ## Scientific foundations
 
