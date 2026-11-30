@@ -307,6 +307,8 @@ Exit: actual independent pilot, at least 4/5 users complete installation/first v
 - [ ] W12.05 Record decision/limits and post-V0 research backlog: arbitrary symbolic rotations, dynamic mid-circuit measurement/control, general CPTP, autodiff/QML, QIR lowering, full hardware targets, general proof calculus. No custom language or DSL is planned.
 Exit: signed-off release checklist, reproducible artifacts and documentation; no tag/upload/marketing claims without approval.
 
+See [V0 acceptance ledger](v0-acceptance-ledger.md) for the evidence-based 60-item closure assessment. The original checklist below/above remains the scope definition; the ledger tracks scoped verification and outstanding acceptance.
+
 ## 6. Dependencies and parallel implementation waves
 
 Wave 0: W01 (baseline, decision, scope freeze).
