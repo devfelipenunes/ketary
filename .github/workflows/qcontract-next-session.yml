@@ -9,6 +9,7 @@ on:
       - 'experiments/next_session_audit.py'
       - 'experiments/next_evidence_efficiency.py'
       - 'experiments/next_architecture_regression.py'
+      - 'experiments/next_evidence_mutations.py'
       - 'packages/qcontract-core/src/qcontract_v0_preview/portable_report.py'
       - '.github/workflows/qcontract-next-session.yml'
 permissions:
@@ -54,6 +55,7 @@ jobs:
       - run: python -I experiments/next_session_audit.py > next-session-audit.json
       - run: python -I experiments/next_evidence_efficiency.py > next-evidence-efficiency.json
       - run: python -I experiments/next_architecture_regression.py ${{ matrix.profile == 'native' && '--native' || '' }} > next-architecture-regression.json
+      - run: python -I experiments/next_evidence_mutations.py > next-evidence-mutations.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -63,4 +65,5 @@ jobs:
             next-session-audit.json
             next-evidence-efficiency.json
             next-architecture-regression.json
+            next-evidence-mutations.json
           if-no-files-found: error
