@@ -2,6 +2,12 @@ name: QContract comparative B1–B5
 on:
   pull_request:
     paths:
+      - 'packages/qcontract-native-api/**'
+      - 'research/native_contract_engine/**'
+      - 'docs/qcontract-alpha-guide.md'
+      - 'constraints/linux-py312.txt'
+      - 'LICENSE'
+      - '.gitattributes'
       - 'benchmarks/qcontract/**'
       - '.github/workflows/qcontract-comparative-b1.yml'
   workflow_dispatch:

@@ -2,6 +2,9 @@ name: QContract external corpus admission pilot
 on:
   pull_request:
     paths:
+      - 'packages/qcontract-core/**'
+      - 'research/qcontract_v0/__init__.py'
+      - '.gitattributes'
       - 'research/qcontract_v0/evaluate_external_corpus.py'
       - '.github/workflows/qcontract-external-corpus.yml'
   workflow_dispatch:

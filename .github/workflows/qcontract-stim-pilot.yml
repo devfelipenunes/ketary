@@ -2,6 +2,9 @@ name: QContract Stim differential pilot
 on:
   pull_request:
     paths:
+      - 'packages/qcontract-core/**'
+      - 'research/qcontract_v0/__init__.py'
+      - '.gitattributes'
       - 'research/qcontract_v0/evaluate_stim.py'
       - '.github/workflows/qcontract-stim-pilot.yml'
   workflow_dispatch:
