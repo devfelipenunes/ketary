@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'experiments/linear_composition.py'
+      - 'experiments/incremental_composition.py'
       - '.github/workflows/qcontract-linear-research.yml'
 permissions:
   contents: read
@@ -22,9 +23,12 @@ jobs:
           python -m pip wheel --no-deps --wheel-dir dist ./packages/qcontract-core
           python -m pip install --no-deps dist/*.whl
       - run: python -I experiments/linear_composition.py > linear-composition.json
+      - run: python -I experiments/incremental_composition.py > incremental-composition.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: linear-composition-evidence
-          path: linear-composition.json
+          path: |
+            linear-composition.json
+            incremental-composition.json
           if-no-files-found: error
