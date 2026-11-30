@@ -10,6 +10,7 @@ on:
       - 'experiments/next_evidence_efficiency.py'
       - 'experiments/next_architecture_regression.py'
       - 'experiments/next_evidence_mutations.py'
+      - 'experiments/next_final_endurance.py'
       - 'packages/qcontract-core/src/qcontract_v0_preview/portable_report.py'
       - '.github/workflows/qcontract-next-session.yml'
 permissions:
@@ -22,7 +23,7 @@ jobs:
       matrix:
         profile: [core, native]
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -56,6 +57,10 @@ jobs:
       - run: python -I experiments/next_evidence_efficiency.py > next-evidence-efficiency.json
       - run: python -I experiments/next_architecture_regression.py ${{ matrix.profile == 'native' && '--native' || '' }} > next-architecture-regression.json
       - run: python -I experiments/next_evidence_mutations.py > next-evidence-mutations.json
+      - name: Final endurance and independent dense oracle
+        env:
+          QCONTRACT_QUALIFICATION_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python -I experiments/next_final_endurance.py ${{ matrix.profile == 'native' && '--native' || '' }} > next-final-endurance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -66,4 +71,5 @@ jobs:
             next-evidence-efficiency.json
             next-architecture-regression.json
             next-evidence-mutations.json
+            next-final-endurance.json
           if-no-files-found: error
