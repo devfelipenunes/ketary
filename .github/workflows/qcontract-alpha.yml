@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'research/native_contract_engine/**'
+      - 'research/qcontract_v0/qualify_native_preview.py'
+      - 'research/qcontract_v0/verification_summary.py'
       - 'docs/qcontract-alpha-guide.md'
       - 'docs/qcontract/**'
       - '.github/workflows/qcontract-alpha.yml'
@@ -10,6 +12,8 @@ on:
     branches: [main]
     paths:
       - 'research/native_contract_engine/**'
+      - 'research/qcontract_v0/qualify_native_preview.py'
+      - 'research/qcontract_v0/verification_summary.py'
       - 'docs/qcontract-alpha-guide.md'
       - 'docs/qcontract/**'
       - '.github/workflows/qcontract-alpha.yml'
