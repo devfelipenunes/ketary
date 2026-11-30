@@ -1,0 +1,32 @@
+# Local Alpha onboarding (not public release)
+
+This guide is for the qualified experimental profiles. Python 3.12 only. Obtain a reviewed CI artifact for Linux, Windows or macOS and verify hashes against its trusted manifest. Do not install a similarly named public package.
+
+## First contract
+
+Install the reviewed preview wheel in a fresh venv by its exact path. For the current preview namespace:
+
+```python
+from qcontract_v0_preview import Circuit, Observable, ContractIR, state_eigen, verify
+
+program = Circuit(2).h(0).cx(0, 1).snapshot()
+intent = ContractIR(2, (state_eigen("X correlation", observable=Observable.from_label("XX")),))
+assert verify(program, intent)[0].status == "PASS"
+mutant = Circuit(2).h(0).cx(0, 1).z(0).snapshot()
+assert verify(mutant, intent)[0].status == "FAIL"
+```
+
+The requirement is independently chosen before the implementation. XX detects a phase error that measurement frequencies alone can miss. It is an ideal zero-input state condition, not an arbitrary all-input proof. Use the [preview guide](v0-preview.md) for bundle installation, CLI and checked execution. See the [developer reference](v0-developer-reference.md) and [installed examples](preview_examples/README.md) for pytest integration.
+
+## Choosing a profile
+
+| Profile | Admitted | Boundary |
+|---|---|---|
+| Independent wide Clifford | Transition and StateEigen, up to 1024 wires within quotas | No arbitrary rotations, dynamic circuits or general statevector scaling |
+| Optional native | Ten typed families, up to 64 wires subject to narrower domain limits | Native report is not automatically an independently replayed certificate |
+| Numeric reference execution | Bounded dense/sparse, separate work caps | Numeric execution does not establish exact verification |
+| Optional Qiskit/OpenQASM | Trusted static subset, eight gates | No sandbox, custom gates, arbitrary phase or dynamic control |
+
+PASS means the stated ideal property was established within admitted semantics. FAIL refutes it; INCONCLUSIVE means no decision; UNSUPPORTED means outside the profile. A required check fails closed unless the chosen policy establishes it. The staged namespace and legacy Alpha namespace remain distinct until final architecture and release review.
+
+The direct source candidate #608 is not yet the release distribution. Do not replace the root README or give a public pip install command until the package and import namespace are qualified.
