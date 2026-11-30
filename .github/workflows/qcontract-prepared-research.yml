@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'experiments/prepared_clifford_profile.py'
+      - 'experiments/prepared_rss.py'
       - '.github/workflows/qcontract-prepared-research.yml'
 permissions:
   contents: read
@@ -23,9 +24,12 @@ jobs:
           python -m pip wheel --no-deps --wheel-dir dist ./packages/qcontract-core
           python -m pip install --no-deps dist/*.whl
       - run: python -I experiments/prepared_clifford_profile.py > prepared-profile.json
+      - run: python -I experiments/prepared_rss.py > prepared-rss.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: prepared-profile-evidence
-          path: prepared-profile.json
+          path: |
+            prepared-profile.json
+            prepared-rss.json
           if-no-files-found: error
