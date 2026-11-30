@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'research/native_contract_engine/**'
+      - 'research/qcontract_v0/inventory_release.py'
       - 'docs/qcontract-alpha-guide.md'
       - 'docs/qcontract/**'
       - '.github/workflows/qcontract-alpha.yml'
@@ -10,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'research/native_contract_engine/**'
+      - 'research/qcontract_v0/inventory_release.py'
       - 'docs/qcontract-alpha-guide.md'
       - 'docs/qcontract/**'
       - '.github/workflows/qcontract-alpha.yml'
@@ -43,6 +45,8 @@ jobs:
           ldd --version
           readelf --version
       - run: python research/native_contract_engine/alpha/qualify.py
+      - name: Record locked component inventory
+        run: python -c "import pathlib,subprocess,sys; out=pathlib.Path('qcontract-qualification/component-inventory.json').open('w',encoding='utf-8'); subprocess.run([sys.executable,'research/qcontract_v0/inventory_release.py','qcontract-qualification'],stdout=out,check=True); out.close()"
       - name: Execute documented Python examples in the qualified environment
         run: python -c "import os, pathlib, subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); out=(root/'documentation-examples.json').open('w', encoding='utf-8'); subprocess.run([str(exe),'-I','docs/qcontract/check_examples.py'],stdout=out,check=True); out.close()"
       - name: Execute developer workflow rounds six to ten
