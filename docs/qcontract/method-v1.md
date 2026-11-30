@@ -2,8 +2,9 @@
 
 This document consolidates the existing local Alpha methodology. The
 version labels the proposed method, not an SDK release or a claim of
-independently proven superiority. Qiskit remains authoritative for source
-circuits. The engine's admitted domains are frozen for this consolidation.
+independently proven superiority. For the current local V0 profile, immutable ProgramIR is the authoritative
+source representation and Qiskit is an optional static adapter. The earlier
+Qiskit-first project below remains a historical native-Alpha example. The engine's admitted domains are frozen for this consolidation.
 
 ## Required workflow
 
@@ -80,3 +81,12 @@ C10 requires integrated qualification and explicit outstanding issues.
 See [evaluation](method-evaluation.md) and [roadmap](ten-cycle-roadmap.md).
 Do not close #165/#462, release #35 or controlled performance #100 based
 on this author-created work. No release tag or registry publication.
+
+## Current V0 teaching path
+
+Use [local onboarding](v0-alpha-onboarding.md) to freeze an independently
+chosen signed Pauli requirement, construct a typed immutable ProgramIR,
+verify it, then test an actual phase mutant and an unresolved budget.
+The installed core profile requires no Qiskit. Keep the historical
+native method evidence separate from the V0 teaching path. The method is
+not a proof of productivity or correctness for arbitrary programs.
