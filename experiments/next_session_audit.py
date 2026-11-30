@@ -44,8 +44,101 @@ def audit():
     full.clear();assert full.compose(leaves).hits==0
     return {"complete_and_partial_evidence":True,"stale_report_rejected":True,"budget_preserved":True,"cache_eviction":True,"byte_cap":True,"claim_identity":True,"clear":True}
 
+def boundary_and_soak():
+    """Exact limits and repeated reuse; no wall-clock or RSS guarantee."""
+    from collections import Counter
+    from qcontract_v0_preview.models import ProgramIR,Operation,MAX_GATES,MAX_WIRES
+    from qcontract_v0_preview.portable_clifford import MAX_TRACE
+    counts=Counter()
+    def rejects(exc,fn):
+        try:fn()
+        except exc:counts["exception_class"]+=1
+        else:raise AssertionError("expected "+exc.__name__)
+
+    s=VerificationSession()
+    z=Observable.from_label("Z")
+    claim=state_eigen("z",observable=z)
+    plan=ContractIR(1,(claim,))
+    op=Operation("z",(0,))
+    for n in (0,1,MAX_TRACE-1,MAX_TRACE,MAX_TRACE+1,MAX_GATES):
+        p=ProgramIR(1,(op,)*n)
+        r=s.evaluate(p,plan,max_work=max(1,n),evidence=n<=MAX_TRACE+1)
+        assert r.accepted and r.rows[0].logical_work==n
+        counts["gate_boundary"]+=1
+        if n<=MAX_TRACE+1:
+            assert r.portable_evidence_complete==(n<=MAX_TRACE)
+            assert check_report(p,plan,r.wide_evidence).status==("valid" if n<=MAX_TRACE else "partial")
+            counts["trace_boundary"]+=1
+        if n>1:
+            low=s.evaluate(p,plan,max_work=n-1)
+            assert not low.accepted and low.rows[0].verdict=="INCONCLUSIVE"
+            counts["work_boundary"]+=1
+    rejects(ValueError,lambda:ProgramIR(1,(op,)*(MAX_GATES+1)))
+    for n in (0,MAX_WIRES+1,True):
+        rejects(ValueError,lambda:ProgramIR(n))
+    p=ProgramIR(1)
+    for n in (1,63,64):
+        many=ContractIR(1,tuple(state_eigen(str(i),observable=z) for i in range(n)))
+        for budget in (1,n,2_000_000):
+            r=s.evaluate(p,many,max_work=budget)
+            assert r.accepted==(budget>=n)
+            assert all(row.quota==budget//n and row.logical_work==0 for row in r.rows)
+            counts["claim_quota_boundary"]+=1
+    rejects(ValueError,lambda:ContractIR(1,()))
+    rejects(ValueError,lambda:ContractIR(1,tuple(state_eigen(str(i),observable=z) for i in range(65))))
+    for bad in (0,2_000_001,True,1.0,None):
+        rejects(ValueError,lambda:s.evaluate(p,plan,max_work=bad))
+        rejects(ValueError,lambda:s.compose((),max_work=bad))
+    for bad in (0,257,True,1.0,None):
+        rejects(ValueError,lambda:VerificationSession(cache_entries=bad))
+    for bad in (0,16_000_001,True,1.0,None):
+        rejects(ValueError,lambda:VerificationSession(cache_bytes=bad))
+    rejects(TypeError,lambda:VerificationSession(allow_native=1))
+    rejects(TypeError,lambda:s.evaluate(p,plan,evidence=1))
+    rejects(TypeError,lambda:s.compose((),incremental=1))
+    rejects(ValueError,lambda:s.evaluate(ProgramIR(2),plan))
+    rejects(ValueError,lambda:s.compose(()))
+    rejects(ValueError,lambda:s.compose([]))
+    p=ProgramIR(1,(op,))
+    leaf_claim=transition("leaf",before=z,after=z)
+    raw=produce(p,leaf_claim)
+    leaf=(p,leaf_claim,raw)
+    for length in (1,255,256):
+        leaves=(leaf,)*length
+        for incremental in (False,True):
+            r=s.compose(leaves,max_work=length,incremental=incremental)
+            assert r.status=="valid" and len(r.program.operations)==length
+            counts["chain_boundary"]+=1
+            if length>1:
+                assert s.compose(leaves,max_work=length-1,incremental=incremental).status=="exhausted"
+                counts["chain_quota_boundary"]+=1
+    rejects(ValueError,lambda:s.compose((leaf,)*257))
+    # Distinct named leaves exercise eviction, followed by an immediate hit.
+    # Repeated program replacements exercise the single prepared slot.
+    fixtures=[]
+    for i in range(8):
+        q=ProgramIR(1,(op,)*(i+1))
+        c=transition("leaf"+str(i),before=z,after=z)
+        fixtures.append((q,c,produce(q,c)))
+    s=VerificationSession(cache_entries=4)
+    started=time.perf_counter()
+    for i in range(1024):
+        q,c,raw=fixtures[i%8]
+        assert s.evaluate(q,plan).accepted
+        assert s.compose(((q,c,raw),)).hits==0
+        r=s.compose(((q,c,raw),))
+        assert r.status=="valid" and r.hits==1 and r.logical_steps==len(q.operations) and r.replayed_steps==0
+        counts["soak_iterations"]+=1
+        if i%64==63:
+            s.clear()
+            counts["soak_clear"]+=1
+    elapsed=time.perf_counter()-started
+    return {"counts":dict(counts),"total":sum(counts.values()),"soak_seconds":elapsed,
+            "scope":"1024 sequential iterations, no concurrency or memory ceiling claim"}
+
+
 def main():
-    controls=audit();rows=[];rng=random.Random(411)
+    controls=audit();boundaries=boundary_and_soak();rows=[];rng=random.Random(411)
     for n in (64,256,1024):
         for claims in (2,8):
             c=Circuit(n).h(0)
@@ -69,5 +162,5 @@ def main():
                     start=time.perf_counter_ns();fns[k]();samples[k].append((time.perf_counter_ns()-start)/1000)
             rows.append({"width":n,"claims":claims,"median_us":{k:statistics.median(v) for k,v in samples.items()},
                          "samples_us":samples,"report_bytes":len(evidence.wide_evidence)})
-    print(json.dumps({"scope":"shared Linux CI; GHZ, different return structures; legacy evidence generation+replay vs session verification+generation+replay; no native performance claim","controls":controls,"rows":rows,"python":sys.version},indent=2))
+    print(json.dumps({"scope":"shared Linux CI; GHZ, different return structures; legacy evidence generation+replay vs session verification+generation+replay; no native performance claim","controls":controls,"boundaries":boundaries,"rows":rows,"python":sys.version},indent=2))
 if __name__=="__main__":main()
