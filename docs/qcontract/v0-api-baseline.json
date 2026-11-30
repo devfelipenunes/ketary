@@ -1,0 +1,58 @@
+{
+  "schema": "qcontract.alpha-api-baseline/v1",
+  "core": {
+    "distribution": "qcontract-v0-preview-local",
+    "version": "0.1.0a0",
+    "exports": [
+      "ProgramIR",
+      "Observable",
+      "ContractIR",
+      "Circuit",
+      "transition",
+      "state_eigen",
+      "resources",
+      "ResourceLimits",
+      "ExecutionPolicy",
+      "verify",
+      "compile_checked",
+      "run_checked"
+    ]
+  },
+  "native": {
+    "distribution": "qcontract-alpha-local",
+    "version": "0.1.0a3",
+    "exports": [
+      "Pauli",
+      "Contract",
+      "Transition",
+      "StateEigen",
+      "CleanInput",
+      "Separable",
+      "ZBranch",
+      "SumTransition",
+      "NoiseAfter",
+      "Correctable",
+      "Prepared",
+      "Result",
+      "Status",
+      "Signed",
+      "Dyadic",
+      "Specification",
+      "prepare",
+      "__version__",
+      "pauli_on",
+      "Named",
+      "Plan",
+      "Outcome",
+      "transition",
+      "invariant",
+      "zero_input",
+      "clean_ancillas"
+    ]
+  },
+  "native_extension": {
+    "distribution": "qcontract-native-alpha-local",
+    "version": "0.1.0"
+  },
+  "scope": "Current local Alpha compatibility baseline, not public stability promise or namespace decision."
+}
