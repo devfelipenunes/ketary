@@ -144,6 +144,18 @@ class Prepared:
         if raw.detail is None:return None
         return replay_report(self._engine.base.prepared.session,contract,raw.detail,max_work=max_work)
 
+def _prepare_packed(width, payload, **policy_options):
+    """Internal adapter boundary for the independent core.
+
+    Not part of __all__ or the public API. Keep packed validation and
+    preparation policy on the native package side.
+    """
+    options = {"state_fallback": True, **policy_options}
+    policy = Policy(**options)
+    policy.validate()
+    return Prepared(Engine.prepare(RustSession(width, payload), policy))
+
+
 def prepare(circuit,*,prepare_state=False,state_backend="plain",state_fallback=True,
             tableau_build_work=2_000_000,state_build_work=2_000_000,state_nodes=65536)->Prepared:
     """Snapshot a canonical Qiskit QuantumCircuit.
