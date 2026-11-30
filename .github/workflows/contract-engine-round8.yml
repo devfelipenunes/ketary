@@ -2,6 +2,7 @@ name: Research contract engine round eight
 on:
   pull_request:
     paths:
+      - 'packages/qcontract-native-api/runtime_sources/**'
       - 'research/native_contract_engine/**'
       - '.github/workflows/contract-engine-round8.yml'
   workflow_dispatch:
