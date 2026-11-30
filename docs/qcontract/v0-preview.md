@@ -89,6 +89,24 @@ controlled phase admits only even multiples. They are not general RZ
 or arbitrary-angle QFT. The core-only verifier rejects non-Clifford
 programs, even if the numerical backend can execute them.
 
+## Local native bundle installation
+
+Use the artifact from the reviewed Alpha qualification for your OS and
+Python 3.12. Extract its `bundle/` folder containing the three wheels
+and manifest.json. Use the installer and constraints file from the same
+reviewed source revision in a fresh virtual environment:
+
+```sh
+python -I research/qcontract_v0/install_bundle.py path/to/bundle --constraints constraints/linux-py312.txt
+```
+
+The helper validates the declared wheel names, hashes and complete local
+wheel set before one constrained pip invocation, then runs pip check.
+The manifest must come from a trusted source; it is not a signature.
+External dependencies still resolve from the configured package index.
+This is neither an offline installer nor a public distribution. See the
+[developer reference](v0-developer-reference.md) for project CI usage.
+
 ## Optional exact native profile
 
 Install the qualified local native and Alpha wheels from the same

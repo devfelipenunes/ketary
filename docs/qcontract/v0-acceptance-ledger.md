@@ -86,3 +86,27 @@ Production and public publication require owner approval.
 
 Next evidence must be linked to its exact head and tested scope. Do not
 silently reinterpret partially supported profiles as full coverage.
+
+## Iteration 2 evidence (not a new scope or release sign-off)
+
+- #591 merged at 22ae33a8df754258cbdc18d2aa7eba485cb9e195, 35/35
+  workflows. One-command local three-wheel bundle, trusted manifest hash
+  checks and installed ten-family qualification. W02.04/W12.02 remain
+  partial: full dependency/SBOM/security and canonical-layout gates remain.
+- #592 merged at e6bc4f43644bf46cf2fdf909181a151c8150b8b1, 2/2 workflows.
+  The table is a conservative baseline, not completion of the 121-item audit.
+- #594 merged at 887ef826c883f94cd7116cbbc545578bb934375c, 3/3 workflows.
+  W09.02 verified in the local Clifford preview profile: downstream pytest
+  helper retains a report and fails closed when replay does not establish
+  PASS, installed tests and CI example. W09.03/W09.05 still partial/external.
+- #595 merged at 8f152e83e6aa03048e08875201f9874e273f119d, 5/5 workflows.
+  W10.02 remains partial: 36 matched Clifford equivalence pairs with QCEC,
+  no disagreement or inconclusive; not all QuCheck/benchmark scopes met.
+- #593 5/5 workflows, source and fixtures recovered in #598 because of
+  overlapping bundle changes; require qualification of the combined tree.
+- #596 execution limits and #597 component inventory are candidates, not
+  complete operational or security qualification.
+
+Updated scoped assessment after #594: 11 verified, 41 partial, 3 pending,
+5 external (60 total). Original table is retained as the baseline.
+No public release or external user evidence.
