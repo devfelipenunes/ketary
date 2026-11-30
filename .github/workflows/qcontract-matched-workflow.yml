@@ -28,11 +28,14 @@ jobs:
           python -m pip install --no-deps dist/*.whl
           python -m pip check
       - run: python -I experiments/matched_workflow.py > matched-workflow.json
+      - run: python -I experiments/repair_agents.py > repair-agents.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: matched-workflow-evidence
-          path: matched-workflow.json
+          path: |
+            matched-workflow.json
+            repair-agents.json
           if-no-files-found: error
 
   algorithms:

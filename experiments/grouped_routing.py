@@ -66,6 +66,10 @@ def main():
                     assert (v.status,v.quota)==(r["verdict"],r["quota"])
             blocked=evaluate(p,plan,allow_native=False)
             assert not blocked["accepted"]
+            if not native and n<=64:
+                absent=evaluate(p,plan,allow_native=True)
+                assert absent["rows"][0]["verdict"]==want and absent["rows"][1]["reason"]=="native dependency absent"
+                assert not absent["accepted"]
             rows.append({"width":n,"fault":fault,"whole_plan_route":old,"report":report})
     p=Circuit(2).h(0).snapshot()
     plan=ContractIR(2,(state_eigen("plus",observable=Observable.from_label("IX")),NamedDomain("workspace",CleanInput((1,)))))
