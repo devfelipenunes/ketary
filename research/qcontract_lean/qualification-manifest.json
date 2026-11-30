@@ -1,0 +1,29 @@
+{
+  "research_commit": "ba174aa44ae22477d3479bc6b6a6540e2dca6ece",
+  "candidate_commit": "74c20302eeffe50aafb1b7c08872507cca4fe4ad",
+  "wheel_sha256": "fa61c323c3edf76599324abb2fb8226c601ac120d10c3145492f8c53ddf30dbe",
+  "run": 46519373871,
+  "artifact": 15425774957,
+  "zip_sha256": "a00f2efb7535745f4837b5c0f4537e7441229564bad6ee1a9b9ecf4c9566e2aa",
+  "files": {
+    "incremental-audit.txt": "d3ae1fd33df14dce02259faa7a19d2e0f746ada9abcb4690ddf40887c31b1f59",
+    "local-pauli-audit.txt": "90c8dcfd889d63dfd2b64eb941069508ccab41ed81c29420de9040177528b552",
+    "qualification-audit.txt": "74673c4b177858351a846621c04b5d2f37cf4c91b55c31c093cbccef46fefbfc",
+    "proof-audit.txt": "f11d1415a6a8b355b935ed02f1e8b23e6814899949d814dfd7864c23dd7e90a1",
+    "bridge.json": "9bedb0f929bd991dc292bee98ed26fef0e230e0eb74d6b5d47dc70fd8a38518c",
+    "signed-bridge.json": "9f22c6bc7c390c40a3379be41e964b2d4589487738cdea71ccb8c978a67ed552",
+    "wide-model-audit.txt": "a23821de4a552dbacdd205a2bf7336af0b6f3534bab27ab3f8eb0d41d56586e8",
+    "exact-local-audit.txt": "485125ab30840b5eb3dbb857b63d16ea5823480b0512730be2bbaea812946fac",
+    "mask-bridge.json": "678289d59dc89c2bb1903004004269f90b61ad3dae5233b48333182fed1fd4ea",
+    "connected-audit.txt": "47e5c099bbd1f5fbaeed0a76a210349af2cfda6497d5deb94c13baa5d3ef8611",
+    "embedding-bridge.json": "fff2d4e6fe6e3cf8709f1ce57a0a07bd4eaf8b9748703a84d33c6077fc614942",
+    "refinement-audit.txt": "dc4cfa240420b021b02080c2737312e131ed04b6a6fc9105ef9168e0a27e8658",
+    "integrated-audit.txt": "1dc7698c1c7a77a9cec6bb423d557173d501d05c32d320cd3b203d0e260039e3"
+  },
+  "axiom_distribution": {
+    "none": 19,
+    "propext": 24,
+    "propext, Quot.sound": 16,
+    "propext, Classical.choice, Quot.sound": 1
+  }
+}
