@@ -74,29 +74,49 @@ def lower_claim(claim, width, references, prepared, policy_options):
     raise TypeError("unsupported contract domain")
 
 
-def verify_program(program, contract, *, max_work=2_000_000, references=None, **policy_options):
-    from qcontract import Plan, Named
+def preparation_inventory(program, contract, *, references=None, max_preparation_operations=200_000):
+    """Structural admission, not a measured CPU/RSS/native kernel work limit."""
     if type(program) is not ProgramIR or type(contract) is not ContractIR:
         raise TypeError("typed program and contract required")
     if program.width != contract.width:
         raise ValueError("program/contract width mismatch")
-    pack(program)  # enforce native admission before preparing references
+    if program.width > 64:
+        raise ValueError("native width cap")
+    if type(max_preparation_operations) is not int or not 0 <= max_preparation_operations <= 200_000:
+        raise ValueError("preparation operation cap")
     if references is None:
-        references={}
-    if type(references) is not dict or len(references)>64:
+        references = {}
+    if type(references) is not dict or len(references) > 64:
         raise ValueError("bounded reference dictionary")
-    # Bound cumulative reference gate count independently of per-query work.
-    required={c.specification.reference.program_digest for c in contract.claims
-              if type(c) is d.NamedDomain and type(c.specification) in (d.Equivalent,d.RelativeAction)}
-    total=0
-    for key in required:
-        r=references.get(key)
-        if type(r) is not ProgramIR or r.width!=program.width or r.digest!=key:
+    required = {c.specification.reference.program_digest for c in contract.claims
+                if type(c) is d.NamedDomain and type(c.specification) in (d.Equivalent, d.RelativeAction)}
+    total = 0
+    for key in sorted(required):
+        r = references.get(key)
+        if type(r) is not ProgramIR or r.width != program.width or r.digest != key:
             raise ValueError("missing or mismatched reference program")
-        total+=len(r.operations)
-        if total>100_000:
+        total += len(r.operations)
+        if total > 100_000:
             raise ValueError("reference operation cap")
-    prepared={}
-    named=tuple(Named(c.name,lower_claim(c,program.width,references,prepared,policy_options))
-                for c in contract.claims)
+    source = len(program.operations)
+    if source + total > max_preparation_operations:
+        raise ValueError("combined preparation operation cap")
+    return {"source_operations": source, "reference_operations": total,
+            "distinct_references": len(required), "combined_operations": source + total,
+            "operation_cap": max_preparation_operations}
+
+
+def verify_program(program, contract, *, max_work=2_000_000, references=None,
+                   max_preparation_operations=200_000, **policy_options):
+    if type(max_work) is not int or not 1 <= max_work <= 2_000_000:
+        raise ValueError("logical work cap")
+    preparation_inventory(program, contract, references=references,
+                          max_preparation_operations=max_preparation_operations)
+    # No native import, reference preparation or FFI before admission.
+    from qcontract import Plan, Named
+    if references is None:
+        references = {}
+    prepared = {}
+    named = tuple(Named(c.name, lower_claim(c, program.width, references, prepared, policy_options))
+                  for c in contract.claims)
     return Plan(named).verify(prepare_program(program, **policy_options), max_work=max_work)
