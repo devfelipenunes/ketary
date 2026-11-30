@@ -1,0 +1,3 @@
+# Pinned-wheel auxiliary qualification
+
+This branch is an evidence-only satellite of candidate 74c20302eeffe50aafb1b7c08872507cca4fe4ad, not a new runtime candidate. Do not merge it into the Alpha or the candidate. It reruns the previously authored NumPy matrix oracle in supported Python 3.12 against the exact existing normalized wheel (run 46509609031, artifact 15421019764). No rebuilding or substitution of candidate wheel. NumPy version follows existing validation constraints, not a product dependency. No external reviewer, paid provider, IBM job, or dedicated host is implied. CI is diagnostic, not controlled performance qualification.

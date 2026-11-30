@@ -1,0 +1,54 @@
+name: QContract pinned wheel auxiliary review
+on:
+  pull_request:
+    branches: [next/verification-session]
+    paths:
+      - 'experiments/qualification/**'
+      - '.github/workflows/qcontract-pinned-wheel-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  oracle:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-canonical-core-ubuntu-22.04
+          run-id: 46509609031
+          github-token: ${{ github.token }}
+          path: frozen-wheel
+      - name: Verify and install only the previously qualified wheel
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import pathlib,hashlib,json,subprocess,sys
+          expected="fa61c323c3edf76599324abb2fb8226c601ac120d10c3145492f8c53ddf30dbe"
+          matches=[p for p in pathlib.Path("frozen-wheel").rglob("*.whl") if hashlib.sha256(p.read_bytes()).hexdigest()==expected]
+          assert matches, "qualified wheel missing"
+          p=matches[0]
+          subprocess.check_call([sys.executable,"-m","pip","install","--no-deps",str(p)])
+          pathlib.Path("evidence/provenance.json").write_text(json.dumps(dict(candidate="74c20302eeffe50aafb1b7c08872507cca4fe4ad",artifact=15421019764,wheel_sha256=expected),indent=2))
+          PY
+          python -m pip install --only-binary=:all: numpy==2.5.5
+          python -m pip check
+          python -m pip freeze > evidence/environment.txt
+      - name: Run matrix oracle against installed wheel
+        run: python -I experiments/qualification/matrix_review.py > evidence/matrix-review.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pinned-wheel-auxiliary-review
+          path: evidence/
+          if-no-files-found: error
