@@ -110,3 +110,51 @@ silently reinterpret partially supported profiles as full coverage.
 Updated scoped assessment after #594: 11 verified, 41 partial, 3 pending,
 5 external (60 total). Original table is retained as the baseline.
 No public release or external user evidence.
+
+## Cycle 12 engineering reconciliation — 2026-11-30
+
+The historical table above is preserved. This is an explicit scoped update
+to the #594 assessment, not independent acceptance or public release.
+
+| Criterion | Engineering disposition | Exact evidence and remaining boundary |
+|---|---|---|
+| Reassessed W01.02 | verified | #628 (merge b3e7333a213a74dfcf5e5da3ebf3d50573ce7c98) checks 121 historical rows, 20 audit IDs and 60 criteria; #633 (21c56b25f2747e94c625c8ebbd47d8c2e0794593) reviews the 12 criteria without direct historical links. Technical reconciliation only; independent review belongs to W11.02. |
+| Reassessed W02.01 | verified | #615 removed duplicate core sources; #619 moved native facade; #634 (91815271c1e4b3c9f5e3e9cb34cab4bbc4600455) and #636 (5f74e3c2541839360d771c266b66a5027d580e6e) relocated 9 Rust and 32 Python source files with exact blobs. Historical shims, allowlisted staging and regression checks retained. No direct-build native claim. |
+| Reassessed W10.03 | verified | #590 admitted 30 distinct MQT circuits across five families; #605/#607 admitted four Benchpress construction/manipulation instances and reported excluded 100-wire case. See v0-comparative-evidence.md; not an official benchmark score. |
+
+Updated counts: 14 verified, 39 partial, 2 pending, 5 external (60 total).
+W09.02 remains verified as recorded after #594. All other baseline
+statuses remain unchanged. The following evidence narrows the remaining
+work but does not satisfy every clause of the listed criteria.
+
+| Criteria | New evidence | Remaining gate |
+|---|---|---|
+| W01.01, W01.03–05 | #634/#636 source ownership, #627 baseline, #639 paired CPython 3.12 samples | Freeze final combined head, final capability/compatibility and owner decision, external onboarding. |
+| W02.02–05 | #616 packed FFI boundary, #619 deterministic pure wheels, #610 25/157 preparation parity, #637 component coverage | Remaining historical adapter paths, native binary reproducibility not established, complete typed application authoring and full migration parity beyond preparation. |
+| W03.01, W03.03–05 | Existing finite semantics, canonical models, examples and exact byte-preserving migration | Formal embedding, module/provenance and full lowering/serialization acceptance. |
+| W04.02, W04.04–05 | Typed domains, semantic IDs, #612 envelope, #627 compatibility baseline | Full stable public schema/diagnostics and intent/policy review. |
+| W05.01–04 | #609 admission, #622 fail-closed core reports, #631 shared admission, #632/#638 bounded native qualification | General resource policy and per-stage actual work, held-out controls; qualification-only worker not default runtime. |
+| W06.01, W06.03–05 | #612 route-neutral envelope, #622 worker negative controls, #638 typed-process evidence | Native independent recomputation per family; explicit replay scope, diagnostics and broader malformed-input controls. |
+| W07.02–03, W07.05 | Existing clean module, cancellation and checked execution examples | General pass interface, checked target mapping and native lifecycle. |
+| W08.02–03, W08.05 | Existing bounded local execution and static Qiskit/OpenQASM interoperability | Stable common execution protocol, optional execution adapter and hardware interface. |
+| W09.03–05 | Installed examples, static reference, rollback and 25 application preparation parity | Final versioned docs, complete application authoring scope, independent first-use. |
+| W10.01–02, W10.04–05 | Existing matched pilots and #639 63 paired samples with identical reports | Dedicated host #100 unavailable, independent replication and unified contribution review; no general speed ranking. |
+| W11.01–05 | Existing protocol and candidate held-out tasks #165/#462 | Reviewer approval, five real developers, 30 actual agent trials, feedback/consent; no simulated results. |
+| W12.01–05 | #637 inventory reconciliation, #635 executed local rollback, #636 installed matrix, dry-run metadata below | Public identity, target-linked SBOM/provenance and legal review, exact integrated RC, owner approval and external gates. |
+
+### Local packaging dry-run evidence (not the final RC)
+
+Source-ownership merge 5f74e3c2541839360d771c266b66a5027d580e6e,
+Alpha run 46478641553: downloaded original ZIP artifacts 15405673426
+(Linux), 15406183522 (macOS), 15405638932 (Windows). Independently checked
+GitHub ZIP SHA-256, nested wheel hashes, CRCs, all 246 RECORD entries,
+distribution names/versions, Python version constraints by semantic
+specifier equality, exact dependency metadata with Qiskit only in extras,
+Apache-2.0 declarations, 25 applications/157 cases per OS, ten families
+without Qiskit and exact-commit advisory reports. Both pure wheel hashes
+identical across OS. This is a local read-only metadata/integrity rehearsal,
+not a registry dry-run with upload, not legal clearance and not qualification
+of any later merge. No tag or package publication.
+
+The 16 execution fronts do not replace these 60 requirements. Keep the
+five external criteria and the two pending release criteria visible.
