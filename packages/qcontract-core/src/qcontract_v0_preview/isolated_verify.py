@@ -6,7 +6,8 @@ This is not a sandbox, native profile, or guaranteed real-time scheduler.
 """
 import json,math,pathlib,subprocess,sys,tempfile
 from dataclasses import dataclass
-from .models import ProgramIR
+from .models import ProgramIR, unique_object
+from .engine_selection import select
 from .contracts import ContractIR
 
 @dataclass(frozen=True,slots=True)
@@ -41,18 +42,32 @@ def verify_isolated(program,plan,*,policy=ProcessPolicy(),max_work=2_000_000):
             return {**identity,"status":"worker-error","rows":[]}
         try:
             if len(result.stdout)>65536:raise ValueError("response cap")
-            obj=json.loads(result.stdout)
-            if obj.get("status")=="resource-limit" and obj.get("rows")==[]:
+            obj=json.loads(result.stdout,object_pairs_hook=unique_object)
+            if type(obj) is not dict:raise ValueError("worker object")
+            if obj=={"status":"resource-limit","rows":[]}:
                 return {**identity,"status":"resource-limit","rows":[]}
-            if obj.get("status")!="completed" or any(obj.get(k)!=v for k,v in identity.items()):
+            if set(obj)!={"status","program","contract","rows"} or obj.get("status")!="completed" or any(obj.get(k)!=v for k,v in identity.items()):
                 raise ValueError("worker identity")
             rows=obj["rows"]
             if type(rows) is not list or len(rows)!=len(plan.claims):raise ValueError("worker rows")
+            route=select(program,plan,engine="wide-clifford").engine
+            quota=max_work//len(plan.claims)
+            # The fixed core worker has exactly one route and known logical
+            # gate-visit accounting. Reject malformed or inconsistent reports.
             for c,row in zip(plan.claims,rows):
-                if row["name"]!=c.name or row["status"] not in ("PASS","FAIL","INCONCLUSIVE","UNSUPPORTED"):
-                    raise ValueError("worker verdict")
+                if type(row) is not dict or set(row)!={"name","status","route","work"}:
+                    raise ValueError("worker row fields")
+                if row["name"]!=c.name or row["route"]!=route or type(row["work"]) is not int:
+                    raise ValueError("worker row identity")
+                if route=="unsupported":
+                    valid=row["status"]=="UNSUPPORTED" and row["work"]==0
+                elif quota==0 or len(program.operations)>quota:
+                    valid=row["status"]=="INCONCLUSIVE" and row["work"]==0
+                else:
+                    valid=row["status"] in ("PASS","FAIL") and row["work"]==len(program.operations)
+                if not valid:raise ValueError("worker verdict or work")
             return {**identity,"status":"completed","rows":rows}
-        except (ValueError,TypeError,KeyError,AttributeError):
+        except (ValueError,TypeError,KeyError,AttributeError,RecursionError):
             return {**identity,"status":"worker-error","rows":[]}
 
 def worker():
