@@ -66,12 +66,14 @@ instance (es : List (Nat × Bool)) (budget : Nat) : Decidable (admitted es budge
 def vectors : Nat → List (List Nat)
   | 0 => [[]]
   | n+1 => (List.range 4).flatMap (fun x => (vectors n).map (fun xs => x :: xs))
-#eval do
-  for n in [1,2,3] do
-    for costs in vectors n do
-      let cold := costs.map (fun c => (c,false))
-      let hot := costs.map (fun c => (c,true))
-      for budget in [1,2,3,4,5,7,9] do
-        let allowed := decide (admitted cold budget)
-        IO.println s!"BRIDGE|{String.intercalate "," (costs.map toString)}|{budget}|{allowed}|{charge cold}|{replayWork cold}|{replayWork hot}"
+def fixtureRow (costs : List Nat) (budget : Nat) : String :=
+  let cold : List (Nat × Bool) := List.map (fun c => (c,false)) costs
+  let hot : List (Nat × Bool) := List.map (fun c => (c,true)) costs
+  let allowed := decide (admitted cold budget)
+  s!"BRIDGE|{String.intercalate "," (List.map toString costs)}|{budget}|{allowed}|{charge cold}|{replayWork cold}|{replayWork hot}"
+def fixtureRows : List String :=
+  List.flatMap (fun n : Nat =>
+    List.flatMap (fun costs : List Nat =>
+      List.map (fixtureRow costs) [1,2,3,4,5,7,9]) (vectors n)) [1,2,3]
+#eval IO.println (String.intercalate "\n" fixtureRows)
 end QContractQualification
