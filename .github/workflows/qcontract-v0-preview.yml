@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'research/qcontract_v0/**'
+      - 'docs/qcontract/preview_examples/**'
+      - 'docs/qcontract/v0-developer-reference.md'
       - '.github/workflows/qcontract-v0-preview.yml'
   workflow_dispatch:
 permissions:
@@ -31,8 +33,8 @@ jobs:
         run: |
           python research/native_contract_engine/wheel_audit10.py preview-wheel > preview-record-audit.json
           python research/qcontract_v0/audit_preview_wheel.py preview-wheel > preview-source-audit.json
-      - name: Test three documented projects against installed wheel
-        run: python -c "import os,pathlib,subprocess; root=pathlib.Path('preview-venv'); exe=root/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); subprocess.run([str(exe),'-m','pip','install','pytest==8.3.5'],check=True); subprocess.run([str(exe),'-I','-m','pytest','--import-mode=importlib','-q','docs/qcontract/preview_examples/test_verified_projects.py','--junitxml=preview-projects.xml'],check=True)"
+      - name: Test documented projects and downstream fail-closed CI
+        run: python -c "import os,pathlib,subprocess; root=pathlib.Path('preview-venv'); exe=root/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); subprocess.run([str(exe),'-m','pip','install','pytest==8.3.5'],check=True); subprocess.run([str(exe),'-I','-m','pytest','--import-mode=importlib','-q','docs/qcontract/preview_examples','--junitxml=preview-projects.xml'],check=True)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: qcontract-preview-${{ matrix.os }}
