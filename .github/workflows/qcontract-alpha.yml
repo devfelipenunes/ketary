@@ -82,6 +82,8 @@ jobs:
         run: python -c "import os, pathlib, subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); out=(root/'v0-typed-domains.json').open('w', encoding='utf-8'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_domains.py'],stdout=out,check=True); out.close()"
       - name: Qualify exact engine routing on overlapping native width
         run: python -c "import os, pathlib, subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); out=(root/'v0-engine-routing.json').open('w', encoding='utf-8'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_engine_selection.py'],stdout=out,check=True); out.close()"
+      - name: Qualify optional canonical Qiskit adapter
+        run: python -c "import os, pathlib, subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); out=(root/'v0-qiskit-adapter.json').open('w', encoding='utf-8'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_qiskit_adapter.py'],stdout=out,check=True); out.close()"
       - name: Audit integrated methodology evidence inventory
         run: python -c "import pathlib, subprocess, sys; root=pathlib.Path('qcontract-qualification'); out=(root/'contract-method-audit.json').open('w', encoding='utf-8'); subprocess.run([sys.executable,'-I','docs/qcontract/audit_method.py',str(root)],stdout=out,check=True); out.close()"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -24,4 +24,4 @@ jobs:
         with:
           python-version: '3.12'
       - name: Test independent Python data models without external SDKs
-        run: python -m unittest research.qcontract_v0.test_models research.qcontract_v0.test_domains research.qcontract_v0.test_reference_backend research.qcontract_v0.test_sparse_backend research.qcontract_v0.test_wide_clifford research.qcontract_v0.test_rewrite_bounds research.qcontract_v0.test_portable_clifford research.qcontract_v0.test_engine_selection research.qcontract_v0.test_composed_evidence -v
+        run: python -m unittest research.qcontract_v0.test_models research.qcontract_v0.test_domains research.qcontract_v0.test_reference_backend research.qcontract_v0.test_sparse_backend research.qcontract_v0.test_wide_clifford research.qcontract_v0.test_rewrite_bounds research.qcontract_v0.test_portable_clifford research.qcontract_v0.test_engine_selection research.qcontract_v0.test_composed_evidence research.qcontract_v0.test_finite_phase research.qcontract_v0.test_certified_pauli -v
