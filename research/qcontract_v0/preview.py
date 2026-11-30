@@ -7,6 +7,7 @@ from .checked_rewrite import compile_cancel,replay
 from .sparse_backend import run_sparse
 from .reference_backend import run
 from dataclasses import dataclass
+from .execution_policy import ExecutionPolicy,execute
 
 def verify(program,plan,*,max_work=2_000_000,engine="wide-clifford",references=None):
     # The default remains core-only; explicit native/auto admission is optional.
@@ -34,7 +35,11 @@ def compile_checked(program,plan,*,max_work=2_000_000):
     require(verify(target,plan,max_work=max_work))
     return Artifact(program,target,plan.digest,evidence)
 
-def run_checked(artifact,plan,*,backend="sparse",max_work=2_000_000):
+def run_checked(artifact,plan,*,backend="sparse",max_work=2_000_000,execution_policy=None,report_usage=False):
+    if type(report_usage) is not bool:raise ValueError("report_usage flag")
+    policy=ExecutionPolicy(backend=backend) if execution_policy is None else execution_policy
+    if type(policy) is not ExecutionPolicy or policy.backend!=backend:
+        raise ValueError("execution policy/backend mismatch")
     if type(artifact) is not Artifact or type(plan) is not ContractIR:
         raise TypeError("typed artifact and plan required")
     if artifact.contract_digest!=plan.digest:
@@ -42,6 +47,5 @@ def run_checked(artifact,plan,*,backend="sparse",max_work=2_000_000):
     if replay(artifact.source,artifact.program,artifact.evidence)!="valid":
         raise ValueError("rewrite not established")
     require(verify(artifact.program,plan,max_work=max_work))
-    if backend=="sparse":return run_sparse(artifact.program)
-    if backend=="dense":return run(artifact.program)
-    raise ValueError("unsupported backend")
+    result,usage=execute(artifact.program,policy)
+    return (result,usage) if report_usage else result
