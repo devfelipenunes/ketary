@@ -101,6 +101,17 @@ def main():
     python=venv_dir/("Scripts/python.exe" if os.name=="nt" else "bin/python")
     run([python,"-m","pip","install","-c",ROOT/"constraints/linux-py312.txt",nw,pw],env=env)
     run([python,"-m","pip","check"],env=env)
+    # First prove the packaged typed native path works with Qiskit absent.
+    preview_stage=OUT/"preview-stage";preview_wheel=OUT/"preview-wheel";preview_wheel.mkdir()
+    run([sys.executable,ROOT/"research/qcontract_v0/stage_preview.py",preview_stage],env=env)
+    run([sys.executable,"-m","pip","wheel","--no-deps","--wheel-dir",preview_wheel,preview_stage],env=env)
+    preview,=preview_wheel.glob("*.whl")
+    run([python,"-m","pip","install","--no-deps",preview],env=env)
+    with (OUT/"v0-native-no-qiskit.json").open("w",encoding="utf-8") as f:
+        run([python,"-I",ROOT/"research/qcontract_v0/qualify_native_preview.py"],cwd=OUT,stdout=f,env=env)
+    # Then qualify the optional legacy adapter and existing regression suite.
+    run([python,"-m","pip","install","-c",ROOT/"constraints/linux-py312.txt",str(pw)+"[qiskit]"],env=env)
+    run([python,"-m","pip","check"],env=env)
     with (OUT/"environment.json").open("w",encoding="utf-8") as f:run([python,"-m","pip","list","--format=json"],stdout=f,env=env)
     with (OUT/"smoke.json").open("w",encoding="utf-8") as f:
         run([python,"-I",LAB/"alpha"/"smoke.py"],cwd=OUT,stdout=f,env=env)

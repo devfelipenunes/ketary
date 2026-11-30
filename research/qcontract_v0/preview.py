@@ -2,15 +2,18 @@
 from .models import ProgramIR, Observable
 from .contracts import ContractIR
 from .authoring_pilot import Circuit, transition, state_eigen, resources, ResourceLimits
-from .engine_selection import verify as _verify
+from .engine_selection import verify as _verify, select as _select
 from .checked_rewrite import compile_cancel,replay
 from .sparse_backend import run_sparse
 from .reference_backend import run
 from dataclasses import dataclass
 
-def verify(program,plan,*,max_work=2_000_000):
-    # Core-only profile has no optional native runtime requirement.
-    return _verify(program,plan,max_work=max_work,engine="wide-clifford")
+def verify(program,plan,*,max_work=2_000_000,engine="wide-clifford",references=None):
+    # The default remains core-only; explicit native/auto admission is optional.
+    import importlib.util
+    if _select(program,plan,engine=engine).engine=="native" and importlib.util.find_spec("qcontract") is None:
+        raise RuntimeError("native profile requires the qualified local Alpha and native wheels")
+    return _verify(program,plan,max_work=max_work,engine=engine,references=references)
 
 @dataclass(frozen=True,slots=True)
 class Artifact:

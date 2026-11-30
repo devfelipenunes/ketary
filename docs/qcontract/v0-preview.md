@@ -1,6 +1,8 @@
 # Local QContract V0 preview (experimental)
 
-This is not the public release or the ten-domain native Alpha distribution.
+This is a local preview, not a public release. The default profile remains
+independent of the native Alpha distribution; explicit native verification
+is available when the qualified local Alpha and Rust wheels are installed.
 The isolated wheel is for CPython 3.12 on the three CI platforms. It has no
 declared runtime dependencies. Its **verification** profile is static ideal
 Clifford H/S/Sdg/X/Z/CX, Transition and StateEigen, up to 1024 wires with
@@ -78,12 +80,49 @@ The optional adapter accepts trusted canonical static Qiskit circuits
 with eight gate types and zero global phase. It rejects classical
 registers, resets, arbitrary custom gates and symbolic parameters.
 OpenQASM3 export uses the optional Qiskit library. Import delegates to
-its optional parser; parser round-trip qualification remains pending.
+its optional parser. The interop pilot checks 36 structural round-trips
+and six rejected out-of-scope sources. Only trusted static canonical
+sources are admitted; this is not a sandbox or a general QASM importer.
 The installed preview does not require or install Qiskit itself.
 Finite phase helpers express integer multiples of pi/4 as exact gates;
 controlled phase admits only even multiples. They are not general RZ
 or arbitrary-angle QFT. The core-only verifier rejects non-Clifford
 programs, even if the numerical backend can execute them.
+
+## Optional exact native profile
+
+Install the qualified local native and Alpha wheels from the same
+qualification artifact (and their declared dependencies), not packages
+of similar names from a public index. Qiskit is an optional Alpha extra.
+The native route is deliberately explicit:
+
+```python
+rows = verify(program, intent, engine="native", references={})
+```
+
+The native route supports ten typed domains within their existing limits
+(up to 64 wires, with narrower domain-specific bounds). Reference-based
+claims require an explicit digest-to-ProgramIR dictionary. The default
+wide-clifford route remains unchanged; no automatic dependency installation.
+Checked compilation, execution and the CLI still use the core-only
+Clifford profile. The optional native route is a verification interface,
+not a general native execution backend. The combined candidate must pass
+its own installed qualification.
+
+## Portable reports
+
+```python
+from qcontract_v0_preview.portable_report import make_report, check_report
+raw = make_report(program, intent)
+checked = check_report(program, intent, raw)
+assert checked.status == "valid"
+assert all(row.verdict == "PASS" for row in checked.rows)
+```
+
+This report format is scoped to the independent Clifford profile.
+A partial report has missing or exhausted evidence; a valid report
+can contain verified FAIL verdicts. A digest is not a signature. Logical
+budgets and claimed timing are not independently proven resource usage.
 
 ## Testing and limitations
 
