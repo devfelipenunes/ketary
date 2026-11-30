@@ -59,4 +59,16 @@ theorem overbudget_rejected (es : List (Nat × Bool)) (budget : Nat)
 #print axioms equal_cost_equal_charge
 #print axioms admitted_replay_bounded
 #print axioms overbudget_rejected
+-- Export finite boundary fixtures from the executable model; not a refinement proof.
+def vectors : Nat → List (List Nat)
+  | 0 => [[]]
+  | n+1 => (List.range 4).flatMap (fun x => (vectors n).map (fun xs => x :: xs))
+#eval do
+  for n in [1,2,3] do
+    for costs in vectors n do
+      let cold := costs.map (fun c => (c,false))
+      let hot := costs.map (fun c => (c,true))
+      for budget in [1,2,3,4,5,7,9] do
+        let allowed := decide (admitted cold budget)
+        IO.println s!"BRIDGE|{String.intercalate "," (costs.map toString)}|{budget}|{allowed}|{charge cold}|{replayWork cold}|{replayWork hot}"
 end QContractQualification

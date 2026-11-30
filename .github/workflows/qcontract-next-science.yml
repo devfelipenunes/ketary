@@ -6,6 +6,8 @@ on:
       - 'experiments/hardware_preflight.py'
       - 'experiments/hardware_six_family.py'
       - 'experiments/llm_trial_schedule.py'
+      - 'experiments/ibm_pilot_statistics.py'
+      - 'experiments/llm_task_blueprint.py'
       - '.github/workflows/qcontract-next-science.yml'
 permissions:
   contents: read
@@ -41,6 +43,8 @@ jobs:
       - run: python -I experiments/hardware_preflight.py > hardware-preflight.json
       - run: python -I experiments/hardware_six_family.py > hardware-six-family.json
       - run: python -I experiments/llm_trial_schedule.py > llm-trial-schedule.json
+      - run: python -I experiments/ibm_pilot_statistics.py > ibm-pilot-statistics.json
+      - run: python -I experiments/llm_task_blueprint.py > llm-task-blueprint.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -50,4 +54,6 @@ jobs:
             hardware-preflight.json
             hardware-six-family.json
             llm-trial-schedule.json
+            ibm-pilot-statistics.json
+            llm-task-blueprint.json
           if-no-files-found: error

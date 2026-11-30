@@ -66,3 +66,33 @@ jobs:
           name: qbricks-preflight
           path: evidence/
           if-no-files-found: warn
+  qbricks-source-recovery:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Retrieve and authenticate historical source archive only
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p evidence
+          expected=9864a364a0076ef7ff63a46cdbc69cbe6568604149626338598d4df7788f8c2e
+          found=0
+          for url in 'https://codeload.github.com/CVC4/CVC4/tar.gz/1.7' 'https://distcache.FreeBSD.org/ports-distfiles/CVC4-CVC4-1.7_GH0.tar.gz' 'https://ftp3.us.freebsd.org/pub/FreeBSD-Archive/ports/distfiles/CVC4-CVC4-1.7_GH0.tar.gz'; do
+            printf '%s\n' "$url" >> evidence/recovery.log
+            if curl --fail --location --connect-timeout 10 --max-time 35 --max-filesize 20000000 "$url" -o /tmp/cvc4-source.tar.gz; then
+              sha256sum /tmp/cvc4-source.tar.gz >> evidence/recovery.log
+              if echo "$expected  /tmp/cvc4-source.tar.gz" | sha256sum -c; then
+                cp /tmp/cvc4-source.tar.gz evidence/
+                found=1
+                break
+              fi
+            fi
+          done
+          echo "verified_source=$found" >> evidence/recovery.log
+          test "$found" = 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qbricks-source-recovery
+          path: evidence/
+          if-no-files-found: error
