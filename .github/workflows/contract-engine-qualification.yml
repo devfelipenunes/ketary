@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'research/native_contract_engine/**'
+      - 'packages/qcontract-native-engine/**'
       - '.github/workflows/contract-engine-qualification.yml'
   workflow_dispatch:
 permissions:
@@ -39,7 +40,7 @@ jobs:
       - name: Locked wheel, isolated installation
         run: |
           python -m pip install maturin==1.9.6
-          cd research/native_contract_engine/pyo3
+          cd packages/qcontract-native-engine/pyo3
           cargo metadata --locked --format-version 1 > ../../../cargo-metadata.json
           rustc --version > ../../../rust-version.txt
           python -m maturin build --release --locked --interpreter python --compatibility off --out ../../../qualification-wheels
