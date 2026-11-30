@@ -29,6 +29,15 @@ def main():
     assert (ROOT/"packages/qcontract-native-engine/pyo3/Cargo.toml").is_file()
     assert not any((LAB/"alpha"/p).exists() for p in ("api.py","api.pyi"))
     assert all((OWNER/p).is_file() for p in ("api.py","api.pyi","pyproject.toml"))
+    runtime=OWNER/"runtime_sources"
+    import ast
+    assert len(list(runtime.glob("*.py")))==32
+    for p in runtime.glob("*.py"):
+        shim=(LAB/p.name).read_text(encoding="utf-8")
+        # Compatibility shims must contain no independent math implementation.
+        expected='"""Historical import entrypoint; authoritative source is under packages/."""\nfrom pathlib import Path as _QContractSourcePath\n_qcontract_source = _QContractSourcePath(__file__).resolve().parents[2] / "packages/qcontract-native-api/runtime_sources/'+p.name+'"\nexec(compile(_qcontract_source.read_bytes(), str(_qcontract_source), "exec"), globals())\ndel _qcontract_source, _QContractSourcePath\n'
+        assert shim==expected
+        ast.parse(p.read_bytes())
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         a,b=root/"a",root/"b"
@@ -48,7 +57,7 @@ def main():
                 assert sha(pkg/"__init__.pyi")==row["stub_sha256"]
             else:
                 assert sha(pkg/"_core"/(name+".py"))==row["runtime_sha256"]
-                assert hashlib.sha256((LAB/(name+".py")).read_text(encoding="utf-8").encode()).hexdigest()==row["source_sha256"]
+                assert hashlib.sha256((runtime/(name+".py")).read_text(encoding="utf-8").encode()).hexdigest()==row["source_sha256"]
         c,d=root/"c",root/"d"
         first=stage(LAB/"alpha/stage_native.py",c)
         second=stage(LAB/"alpha/stage_native.py",d)
