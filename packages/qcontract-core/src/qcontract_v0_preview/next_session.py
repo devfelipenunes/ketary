@@ -11,7 +11,7 @@ from collections import defaultdict
 from .models import ProgramIR,canonical
 from .contracts import ContractIR,Claim
 from .preview import verify
-from .portable_report import make_report,check_report
+from .portable_report import _report_from_verdicts,check_report
 from ._next_prepared import Prepared,prepared_verify
 from ._next_composition import CompositionSession,linear
 
@@ -91,7 +91,7 @@ class VerificationSession:
                 result=prepared_verify(self._prepared,batch,max_work=budget)
                 program_digest=self._prepared.digest
                 if evidence:
-                    raw=make_report(program,batch,max_work=budget)
+                    raw=_report_from_verdicts(program,batch,result,max_work=budget)
                     checked=check_report(program,batch,raw)
                     if checked.status=="invalid":raise RuntimeError("invalid generated evidence")
                     for v,r in zip(result,checked.rows,strict=True):

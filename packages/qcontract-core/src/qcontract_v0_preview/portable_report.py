@@ -27,7 +27,19 @@ def identity(program,plan):
 def make_report(program,plan,*,max_work=MAX_WORK,evidence_work=MAX_WORK):
     inputs(program,plan,max_work);inputs(program,plan,evidence_work)
     results=verify(program,plan,engine="wide-clifford",max_work=max_work)
-    report={**identity(program,plan),"max_work":max_work,"evidence_work":evidence_work,"rows":[]}
+    return _report_from_verdicts(program,plan,results,max_work=max_work,evidence_work=evidence_work)
+
+def _report_from_verdicts(program,plan,results,*,max_work=MAX_WORK,evidence_work=MAX_WORK):
+    """Internal producer only; callers must independently replay before trust."""
+    inputs(program,plan,max_work);inputs(program,plan,evidence_work)
+    ident=identity(program,plan)
+    quota=max_work//len(plan.claims)
+    if len(results)!=len(plan.claims):raise ValueError("verdict count")
+    for c,r in zip(plan.claims,results,strict=True):
+        if (r.name!=c.name or r.program_digest!=ident["program"] or r.quota!=quota
+                or r.route not in ("wide-clifford","unsupported")):
+            raise ValueError("verdict identity")
+    report={**ident,"max_work":max_work,"evidence_work":evidence_work,"rows":[]}
     rows=report["rows"];remaining=evidence_work
     for claim,r in zip(plan.claims,results):
         row={"name":claim.name,"status":r.status,"route":r.route,

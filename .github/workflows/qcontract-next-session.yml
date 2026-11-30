@@ -7,6 +7,8 @@ on:
       - 'packages/qcontract-core/src/qcontract_v0_preview/_next_*'
       - 'experiments/next_session_acceptance.py'
       - 'experiments/next_session_audit.py'
+      - 'experiments/next_evidence_efficiency.py'
+      - 'packages/qcontract-core/src/qcontract_v0_preview/portable_report.py'
       - '.github/workflows/qcontract-next-session.yml'
 permissions:
   contents: read
@@ -49,6 +51,7 @@ jobs:
           python -m pip check
       - run: python -I experiments/next_session_acceptance.py ${{ matrix.profile == 'native' && '--native' || '' }} > next-session.json
       - run: python -I experiments/next_session_audit.py > next-session-audit.json
+      - run: python -I experiments/next_evidence_efficiency.py > next-evidence-efficiency.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -56,4 +59,5 @@ jobs:
           path: |
             next-session.json
             next-session-audit.json
+            next-evidence-efficiency.json
           if-no-files-found: error
