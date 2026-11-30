@@ -2,7 +2,7 @@
 
 Do not ship the research directory, benchmark executables, ctypes loaders,
 or competing historical frontends. Select dependency closure explicitly.
-Keep originals in research for regression evidence. This is a provisional
+Keep historical import entrypoints for regression evidence; canonical source owns the mathematical bodies. This is a provisional
 distribution, not an upload or permanent namespace allocation.
 """
 import ast,hashlib,json,pathlib,re,sys
@@ -10,6 +10,7 @@ import ast,hashlib,json,pathlib,re,sys
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 LAB=ROOT/"research"/"native_contract_engine"
 PROJECT=ROOT/"packages"/"qcontract-native-api"
+RUNTIME_SOURCES=PROJECT/"runtime_sources"
 # Audited dependency closure, not an automatic recursive import sweep.
 MODULES=(
     "native9","engine","sparse","round3","contract_forms11","consolidated12",
@@ -73,7 +74,7 @@ def stage(dest):
     (private/"__init__.py").write_bytes(b'"""Private generated runtime; not a supported import path."""\n')
     manifest={}
     for name in MODULES:
-        p=LAB/(name+".py");raw=canonical_text(p);src=rewrite(extract(raw.decode("utf-8"),name),name)
+        p=RUNTIME_SOURCES/(name+".py");raw=canonical_text(p);src=rewrite(extract(raw.decode("utf-8"),name),name)
         (private/(name+".py")).write_bytes(src.encode("utf-8"))
         manifest[name]={"source_sha256":hashlib.sha256(raw).hexdigest(),"runtime_sha256":hashlib.sha256(src.encode()).hexdigest()}
     api=canonical_text(PROJECT/"api.py");(pkg/"__init__.py").write_bytes(api)

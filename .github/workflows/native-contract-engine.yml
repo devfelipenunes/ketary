@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'research/native_contract_engine/**'
+      - 'packages/qcontract-native-api/runtime_sources/**'
       - 'docs/contract-engine-rfc.md'
       - '.github/workflows/native-contract-engine.yml'
   workflow_dispatch:

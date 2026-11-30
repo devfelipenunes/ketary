@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'research/native_contract_engine/**'
+      - 'packages/qcontract-native-api/runtime_sources/**'
       - '.github/workflows/contract-engine-validation.yml'
   workflow_dispatch:
 permissions:
