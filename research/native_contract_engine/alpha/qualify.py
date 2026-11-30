@@ -8,6 +8,7 @@ import base64,csv,hashlib,io,json,os,pathlib,platform,subprocess,sys,venv,zipfil
 
 ROOT=pathlib.Path(__file__).resolve().parents[3]
 LAB=ROOT/"research"/"native_contract_engine"
+PROJECT=ROOT/"packages"/"qcontract-native-api"
 OUT=ROOT/"qcontract-qualification"
 def run(args,**kw):
     return subprocess.run([str(a) for a in args],check=True,**kw)
@@ -55,14 +56,23 @@ def audit_python(w):
         assert not any("/benchmark" in n or "/front_" in n or "/test_" in n for n in names)
         assert any(n.endswith("/licenses/LICENSE") for n in names)
         manifest=json.loads(z.read("qcontract/runtime-manifest.json"))
+        # Compare the wheel's manifest against the independent stage record,
+        # not merely against the hashes declared inside the wheel itself.
+        expected = json.loads((OUT/"stage.json").read_text(encoding="utf-8"))["manifest"]
+        assert manifest == expected
+        assert len(manifest)==33 and "public_api" in manifest
+        expected_files={"qcontract/__init__.py","qcontract/__init__.pyi","qcontract/py.typed",
+                        "qcontract/runtime-manifest.json","qcontract/_core/__init__.py"}
+        expected_files.update("qcontract/_core/"+name+".py" for name in expected if name!="public_api")
+        assert {n for n in names if n.startswith("qcontract/")}==expected_files
         for name,row in manifest.items():
             path="qcontract/__init__.py" if name=="public_api" else "qcontract/_core/"+name+".py"
-            source=LAB/"alpha"/"api.py" if name=="public_api" else LAB/(name+".py")
+            source=PROJECT/"api.py" if name=="public_api" else LAB/(name+".py")
             assert source_sha(source)==row["source_sha256"]
             want=row.get("runtime_sha256",row["source_sha256"])
             assert hashlib.sha256(z.read(path)).hexdigest()==want
         assert "qcontract/py.typed" in names
-        assert hashlib.sha256(z.read("qcontract/__init__.pyi")).hexdigest()==manifest["public_api"]["stub_sha256"]==source_sha(LAB/"alpha"/"api.pyi")
+        assert hashlib.sha256(z.read("qcontract/__init__.pyi")).hexdigest()==manifest["public_api"]["stub_sha256"]==source_sha(PROJECT/"api.pyi")
         return {"entries":len(names),"runtime_modules":len(manifest)-1,"sha256":sha(w)}
 def main():
     OUT.mkdir(exist_ok=False)

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'packages/qcontract-core/**'
+      - 'packages/qcontract-native-api/**'
       - 'research/native_contract_engine/**'
       - 'research/qcontract_v0/inventory_release.py'
       - 'research/qcontract_v0/audit_osv.py'
@@ -17,6 +18,7 @@ on:
     branches: [main]
     paths:
       - 'packages/qcontract-core/**'
+      - 'packages/qcontract-native-api/**'
       - 'research/native_contract_engine/**'
       - 'research/qcontract_v0/inventory_release.py'
       - 'research/qcontract_v0/audit_osv.py'
