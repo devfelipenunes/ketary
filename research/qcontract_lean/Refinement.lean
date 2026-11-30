@@ -56,7 +56,7 @@ theorem mask_cx_read {n : Nat} (a : Mask) (c t j : Fin n) :
     (maskView n (maskCX a c.val t.val)).x j = (cxGate (maskView n a) c t).x j ∧
     (maskView n (maskCX a c.val t.val)).z j = (cxGate (maskView n a) c t).z j ∧
     (maskView n (maskCX a c.val t.val)).neg = (cxGate (maskView n a) c t).neg := by
-  simp [maskView,maskCX,cxGate,writeBit,toggle_read,fin_val_eq]
+  by_cases ht : j = t <;> by_cases hc : j = c <;> simp [maskView,maskCX,cxGate,writeBit,toggle_read,fin_val_eq,ht,hc]
 
 -- Basis permutation on arbitrary finite width. Spectator entries factor independently.
 def basisCX {n : Nat} (c t : Fin n) (v : Fin n → Bool) : Fin n → Bool :=
@@ -82,7 +82,9 @@ theorem background_cx_unchanged {n : Nat} (factor : Fin n → Bool → Bool → 
   | cons i is ih =>
     have hi : i ≠ t := h i (by simp)
     have hs : ∀ j ∈ is, j ≠ t := fun j hj => h j (by simp [hj])
-    simp [background,basisCX,writeBit,hi,ih hs]
+    simp only [background]
+    rw [ih hs]
+    simp [basisCX,writeBit,hi]
 def blockEntry {n : Nat} (a : Wide n) (c t : Fin n)
     (factor : Fin n → Bool → Bool → G) (ws : List (Fin n))
     (r s : Fin n → Bool) : G :=
