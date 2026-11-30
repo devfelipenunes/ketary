@@ -1,22 +1,26 @@
-"""Stage only the canonical research source modules into an isolated preview wheel."""
+"""Copy the authoritative package into a clean build directory for legacy CI.
+
+The package metadata, license and Python source have one owner. Do not
+copy arbitrary generated files or historical research into the wheel.
+"""
 from pathlib import Path
 import shutil
 import sys
 
-SOURCE=Path(__file__).resolve().parent
-MODULES=("models","contracts","domains","authoring_pilot","quality_pilot","bridge",
-         "wide_clifford","engine_selection","portable_clifford","composed_evidence",
-         "reference_backend","sparse_backend","checked_rewrite","approximate_bounds","certified_pauli","portable_report","verification_summary","evidence_envelope","clean_modules","finite_phase","qiskit_adapter","execution_policy","isolated_verify","preview","preview_cli")
+ROOT = Path(__file__).resolve().parents[2]
+PROJECT = ROOT / "packages/qcontract-core"
+SOURCE = PROJECT / "src/qcontract_v0_preview"
+MODULES = ("approximate_bounds", "authoring_pilot", "bridge", "certified_pauli", "checked_rewrite", "clean_modules", "composed_evidence", "contracts", "domains", "engine_selection", "evidence_envelope", "execution_policy", "finite_phase", "isolated_verify", "models", "portable_clifford", "portable_report", "preview", "preview_cli", "qiskit_adapter", "quality_pilot", "reference_backend", "sparse_backend", "verification_summary", "wide_clifford")
+
 def main():
-    target=Path(sys.argv[1]).resolve()
-    target.mkdir(parents=True,exist_ok=False)
-    package=target/"qcontract_v0_preview"
-    package.mkdir()
-    for module in MODULES:
-        shutil.copyfile(SOURCE/(module+".py"),package/(module+".py"))
-    (package/"__init__.py").write_text(
-        "from .preview import (ProgramIR, Observable, ContractIR, Circuit, transition, state_eigen, resources, ResourceLimits, ExecutionPolicy, verify, compile_checked, run_checked)\n",encoding="utf-8")
-    (package/"py.typed").touch()
-    shutil.copyfile(SOURCE/"preview-pyproject.toml",target/"pyproject.toml")
-    shutil.copyfile(SOURCE.parents[1]/"LICENSE",target/"LICENSE")
-if __name__=="__main__":main()
+    target = Path(sys.argv[1]).resolve()
+    target.mkdir(parents=True, exist_ok=False)
+    package = target / "src/qcontract_v0_preview"
+    package.mkdir(parents=True)
+    for name in (*[m + ".py" for m in MODULES], "__init__.py", "py.typed"):
+        shutil.copyfile(SOURCE / name, package / name)
+    for name in ("pyproject.toml", "LICENSE", "README.md"):
+        shutil.copyfile(PROJECT / name, target / name)
+
+if __name__ == "__main__":
+    main()

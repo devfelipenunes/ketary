@@ -2,6 +2,7 @@ name: QContract optional OpenQASM interoperability
 on:
   pull_request:
     paths:
+      - 'packages/qcontract-core/**'
       - 'research/qcontract_v0/**'
       - '.github/workflows/qcontract-v0-qasm.yml'
   workflow_dispatch:
