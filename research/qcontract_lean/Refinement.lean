@@ -56,7 +56,16 @@ theorem mask_cx_read {n : Nat} (a : Mask) (c t j : Fin n) :
     (maskView n (maskCX a c.val t.val)).x j = (cxGate (maskView n a) c t).x j ∧
     (maskView n (maskCX a c.val t.val)).z j = (cxGate (maskView n a) c t).z j ∧
     (maskView n (maskCX a c.val t.val)).neg = (cxGate (maskView n a) c t).neg := by
-  by_cases ht : j = t <;> by_cases hc : j = c <;> simp [maskView,maskCX,cxGate,writeBit,toggle_read,fin_val_eq,ht,hc]
+  by_cases ht : j = t
+  · subst j
+    by_cases hc : t = c
+    · subst t
+      simp [maskView,maskCX,cxGate,writeBit,toggle_read]
+    · simp [maskView,maskCX,cxGate,writeBit,toggle_read,fin_val_eq,hc]
+  · by_cases hc : j = c
+    · subst j
+      simp [maskView,maskCX,cxGate,writeBit,toggle_read,fin_val_eq,ht]
+    · simp [maskView,maskCX,cxGate,writeBit,toggle_read,fin_val_eq,ht,hc]
 
 -- Basis permutation on arbitrary finite width. Spectator entries factor independently.
 def basisCX {n : Nat} (c t : Fin n) (v : Fin n → Bool) : Fin n → Bool :=
