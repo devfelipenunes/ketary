@@ -3,7 +3,7 @@ Same-host repeatability diagnostic only; no cross-host equality claim."""
 import hashlib,json,os,pathlib,platform,subprocess,sys
 root=pathlib.Path(__file__).resolve().parents[2]
 lab=root/"research"/"native_contract_engine"
-crate=lab/"pyo3"
+crate=root/"packages"/"qcontract-native-engine"/"pyo3"
 out=root/"qualification30"
 out.mkdir(exist_ok=True)
 def run(args,**kw):

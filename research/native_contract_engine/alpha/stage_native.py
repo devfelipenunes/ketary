@@ -5,7 +5,7 @@ and a constrained namespace substitution. No dependency versions change.
 """
 import hashlib,json,pathlib,sys
 ROOT=pathlib.Path(__file__).resolve().parents[3]
-SOURCE=ROOT/"research"/"native_contract_engine"/"pyo3"
+SOURCE=ROOT/"packages"/"qcontract-native-engine"/"pyo3"
 FILES=("Cargo.toml","Cargo.lock","pyproject.toml","LICENSE","src/core.rs","src/lib.rs","src/monomial.rs","src/simd25.rs","src/tableau22.rs")
 def stage(dest):
     dest=pathlib.Path(dest).resolve();dest.mkdir(exist_ok=False)

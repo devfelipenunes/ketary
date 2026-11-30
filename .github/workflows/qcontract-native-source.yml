@@ -4,6 +4,7 @@ on:
     paths:
       - 'packages/qcontract-native-api/**'
       - 'research/native_contract_engine/**'
+      - 'packages/qcontract-native-engine/**'
       - 'research/qcontract_v0/check_native_sources.py'
       - 'docs/qcontract-alpha-guide.md'
       - 'LICENSE'

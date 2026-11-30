@@ -23,7 +23,7 @@ From the checked-out research branch, Python 3.12, Rust and pip:
 python -m pip install -c constraints/linux-py312.txt -r requirements.txt
 python -m pip install --no-deps -e .
 python -m pip install maturin==1.9.6
-cd research/native_contract_engine/pyo3
+cd packages/qcontract-native-engine/pyo3
 python -m maturin build --release --locked --interpreter python --compatibility off --out ../../../lab-wheels
 cd ../../..
 python -m pip install --no-deps lab-wheels/*.whl

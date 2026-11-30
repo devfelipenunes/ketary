@@ -25,6 +25,8 @@ def stage(script,dest):
     return json.loads(subprocess.check_output([sys.executable,str(script),str(dest)],cwd=ROOT))
 
 def main():
+    assert not (LAB/"pyo3").exists()
+    assert (ROOT/"packages/qcontract-native-engine/pyo3/Cargo.toml").is_file()
     assert not any((LAB/"alpha"/p).exists() for p in ("api.py","api.pyi"))
     assert all((OWNER/p).is_file() for p in ("api.py","api.pyi","pyproject.toml"))
     with tempfile.TemporaryDirectory() as tmp:
