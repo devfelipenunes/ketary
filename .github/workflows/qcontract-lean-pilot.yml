@@ -52,3 +52,21 @@ jobs:
           set -euo pipefail
           lean LocalPauli.lean 2>&1 | tee local-pauli-audit.txt
           python ../qcontract_v0/qualify_lean_pauli.py local-pauli-audit.txt
+      - name: Check abstract chain and reuse properties
+        working-directory: research/qcontract_lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean Incremental.lean 2>&1 | tee incremental-audit.txt
+          python - <<'PY'
+          from pathlib import Path
+          t=Path("incremental-audit.txt").read_text()
+          assert "sorryAx" not in t
+          for n in ("chain_sound","reuse_sound","charge_independent"):
+              assert sum(n in s and "axiom" in s for s in t.splitlines())==1
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: next-lean-audit
+          path: research/qcontract_lean/incremental-audit.txt
+          if-no-files-found: error

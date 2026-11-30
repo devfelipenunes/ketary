@@ -1,0 +1,47 @@
+name: QContract next scientific pilots
+on:
+  pull_request:
+    paths:
+      - 'experiments/next_arithmetic.py'
+      - 'experiments/hardware_preflight.py'
+      - '.github/workflows/qcontract-next-science.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilots:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-ubuntu-22.04
+          run-id: 46487935537
+          github-token: ${{ github.token }}
+          path: frozen-alpha
+      - run: |
+          python - <<'PY'
+          import pathlib,hashlib
+          p=pathlib.Path("frozen-alpha/bundle")
+          expected={"qcontract_native_alpha_local-0.1.0-cp312-cp312-manylinux_2_34_x86_64.whl":"7768408b76bcc74ccff3ed8012b428ee9ea87a20e249a60a97488fd8e98f143c","qcontract_alpha_local-0.1.0a3-py3-none-any.whl":"4d2df97a51594b4738d6050eef3f632cab180f8e1052b5e2188ee64bb984a66c","qcontract_v0_preview_local-0.1.0a0-py3-none-any.whl":"0250af8648b368e1e7a6343e369addad59909effaf8142d9061faf0b3ab6a4ab"}
+          assert {w.name:hashlib.sha256(w.read_bytes()).hexdigest() for w in p.glob("*.whl")}==expected
+          PY
+          python -m pip install qiskit==2.6.2 frozen-alpha/bundle/*.whl
+          python -m pip check
+      - run: python -I experiments/next_arithmetic.py > arithmetic.json
+      - run: python -I experiments/hardware_preflight.py > hardware-preflight.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: next-science-pilots
+          path: |
+            arithmetic.json
+            hardware-preflight.json
+          if-no-files-found: error

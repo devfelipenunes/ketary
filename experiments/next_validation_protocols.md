@@ -1,0 +1,9 @@
+# Next-version validation protocols (draft, not approval)
+## N10 independent LLMs
+Reuse the existing reviewer-approved plan schema in docs/qcontract/applications/agent-trial-audit.md.
+Freeze 10 matched blocks × 3 arms (A: Qiskit conventional, B: Qiskit matched mathematical properties, C: QContract).
+Same model/version, tool access, token and wall-clock budgets, counterbalanced arm order; no prior outputs visible across arms. Each block has an unseen task and a hidden independent oracle. Capture failures and timeouts; scores assigned by independent reviewer. No provider credentials or spend authorization in this repository. Deterministic agents are a separate study, not these 30 trials.
+## N11 formal comparators
+Silq: compare safe uncomputation and ancilla cleanup against CleanInput, with semantics and accepted language fragments documented. QBricks: compare finite exact transitions with deductive/parametric specifications; a proof for arbitrary size is not equivalent to testing finite instances. Pin tool versions and report setup failures, no superiority claim until comparable evidence.
+## N13/N14 hardware
+No submissions until resource access and quota verified; do not embed CRN or secrets. Start with Bell and GHZ (2/4 qubits), measure ZZ correlations and global X parity in separate bases. Pre-register thresholds and shot counts based on calibration/shot budget; report empirical expectations and confidence intervals, not exact PASS/FAIL. Include deliberate phase defect and corrected control. Record provider/backend, job IDs, physical layout, transpiler/seed, calibration timestamp, shots, uncertainty, queue and actual usage. Confirm the real target connectivity and gates before transpilation. Ideal proof and hardware results are distinct. The offline experiment uses synthetic connectivity, not IBM calibration. Do not submit automatically from CI. CPU dedicated benchmark remains a separate requirement.
