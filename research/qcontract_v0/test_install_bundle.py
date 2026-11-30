@@ -1,6 +1,7 @@
 import hashlib,json,tempfile,unittest
 from pathlib import Path
-from research.qcontract_v0.install_bundle import checked_files,PREFIXES,SCHEMA
+from research.qcontract_v0.install_bundle import checked_files,PREFIXES,SCHEMA,require_fresh_environment
+from types import SimpleNamespace
 class BundleTests(unittest.TestCase):
     def test_manifest_and_negative_controls(self):
         with tempfile.TemporaryDirectory() as td:
@@ -26,4 +27,19 @@ class BundleTests(unittest.TestCase):
             extra.unlink()
             (root/rows[0]["file"]).write_bytes(b"tampered")
             with self.assertRaises(ValueError):checked_files(root)
+    def test_environment_admission(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            config=root/"pyvenv.cfg"
+            config.write_text("include-system-site-packages = false\n",encoding="utf-8")
+            def check(names,version=(3,12),base="base"):
+                require_fresh_environment(str(root),base,version,
+                    [SimpleNamespace(metadata={"Name":name}) for name in names])
+            check(["pip","setuptools","wheel"])
+            for names in (["pip","qiskit"],["pip","ketary"],["pip","qcontract-alpha-local"],["pip","pip"],[]):
+                with self.assertRaises(ValueError):check(names)
+            with self.assertRaises(ValueError):check(["pip"],(3,11))
+            with self.assertRaises(ValueError):check(["pip"],base=str(root))
+            config.write_text("include-system-site-packages = true\n",encoding="utf-8")
+            with self.assertRaises(ValueError):check(["pip"])
 if __name__=="__main__":unittest.main()
