@@ -42,6 +42,11 @@ def main():
         try: verify_program(p,plan,references=refs)
         except ValueError: pass
         else: raise AssertionError("reference admission")
+    from qcontract_v0_preview.verification_summary import summarize
+    summary=summarize(p,plan,engine="native",references={p.digest:p})
+    assert len(summary["rows"])==10
+    assert all(r["status"]=="PASS" and not r["evidence"]["independently_replayed"]
+               and r["resources"]["reported_query_work"] is None for r in summary["rows"])
     zero=verify_program(p,plan,max_work=1,references={p.digest:p})
     assert all(r.status=="INCONCLUSIVE" for _,r in zero.results)
     assert not any(k=="qiskit" or k.startswith("qiskit.") for k in sys.modules)
