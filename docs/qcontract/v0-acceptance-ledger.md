@@ -118,9 +118,9 @@ to the #594 assessment, not independent acceptance or public release.
 
 | Criterion | Engineering disposition | Exact evidence and remaining boundary |
 |---|---|---|
-| W01.02 | verified | #628 (merge b3e7333a213a74dfcf5e5da3ebf3d50573ce7c98) checks 121 historical rows, 20 audit IDs and 60 criteria; #633 (21c56b25f2747e94c625c8ebbd47d8c2e0794593) reviews the 12 criteria without direct historical links. Technical reconciliation only; independent review belongs to W11.02. |
-| W02.01 | verified | #615 removed duplicate core sources; #619 moved native facade; #634 (91815271c1e4b3c9f5e3e9cb34cab4bbc4600455) and #636 (5f74e3c2541839360d771c266b66a5027d580e6e) relocated 9 Rust and 32 Python source files with exact blobs. Historical shims, allowlisted staging and regression checks retained. No direct-build native claim. |
-| W10.03 | verified | #590 admitted 30 distinct MQT circuits across five families; #605/#607 admitted four Benchpress construction/manipulation instances and reported excluded 100-wire case. See v0-comparative-evidence.md; not an official benchmark score. |
+| Reassessed W01.02 | verified | #628 (merge b3e7333a213a74dfcf5e5da3ebf3d50573ce7c98) checks 121 historical rows, 20 audit IDs and 60 criteria; #633 (21c56b25f2747e94c625c8ebbd47d8c2e0794593) reviews the 12 criteria without direct historical links. Technical reconciliation only; independent review belongs to W11.02. |
+| Reassessed W02.01 | verified | #615 removed duplicate core sources; #619 moved native facade; #634 (91815271c1e4b3c9f5e3e9cb34cab4bbc4600455) and #636 (5f74e3c2541839360d771c266b66a5027d580e6e) relocated 9 Rust and 32 Python source files with exact blobs. Historical shims, allowlisted staging and regression checks retained. No direct-build native claim. |
+| Reassessed W10.03 | verified | #590 admitted 30 distinct MQT circuits across five families; #605/#607 admitted four Benchpress construction/manipulation instances and reported excluded 100-wire case. See v0-comparative-evidence.md; not an official benchmark score. |
 
 Updated counts: 14 verified, 39 partial, 2 pending, 5 external (60 total).
 W09.02 remains verified as recorded after #594. All other baseline
