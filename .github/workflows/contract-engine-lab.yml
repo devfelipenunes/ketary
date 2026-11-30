@@ -4,6 +4,7 @@ on:
     paths:
       - 'research/native_contract_engine/**'
       - 'packages/qcontract-native-engine/**'
+      - 'packages/qcontract-native-api/runtime_sources/**'
       - '.github/workflows/contract-engine-lab.yml'
   workflow_dispatch:
 permissions:
