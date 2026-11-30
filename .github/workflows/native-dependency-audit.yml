@@ -2,7 +2,7 @@ name: Research native dependency audit
 on:
   pull_request:
     paths:
-      - 'research/native_contract_engine/pyo3/**'
+      - 'packages/qcontract-native-engine/pyo3/**'
       - '.github/workflows/native-dependency-audit.yml'
   workflow_dispatch:
 permissions:
@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Audit pinned research dependencies
         run: |
-          cd research/native_contract_engine/pyo3
+          cd packages/qcontract-native-engine/pyo3
           cp Cargo.lock ../../../cargo-resolved.lock
           cd ../../..
           git rev-parse HEAD > commit.txt

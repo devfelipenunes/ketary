@@ -3,7 +3,7 @@
 //! System is the allocator; pointers are forwarded without inspection.
 use std::alloc::{GlobalAlloc,Layout,System};
 use std::sync::atomic::{AtomicUsize,Ordering::Relaxed};
-#[path="../pyo3/src/core.rs"] mod core;
+#[path="../../../packages/qcontract-native-engine/pyo3/src/core.rs"] mod core;
 struct Count;
 static LIVE:AtomicUsize=AtomicUsize::new(0);
 static PEAK:AtomicUsize=AtomicUsize::new(0);
