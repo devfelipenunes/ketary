@@ -6,7 +6,7 @@ import sys
 SOURCE=Path(__file__).resolve().parent
 MODULES=("models","contracts","domains","authoring_pilot","quality_pilot","bridge",
          "wide_clifford","engine_selection","portable_clifford","composed_evidence",
-         "reference_backend","sparse_backend","checked_rewrite","approximate_bounds","certified_pauli","portable_report","finite_phase","qiskit_adapter","preview","preview_cli")
+         "reference_backend","sparse_backend","checked_rewrite","approximate_bounds","certified_pauli","portable_report","finite_phase","qiskit_adapter","execution_policy","preview","preview_cli")
 def main():
     target=Path(sys.argv[1]).resolve()
     target.mkdir(parents=True,exist_ok=False)
