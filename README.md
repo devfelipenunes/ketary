@@ -42,7 +42,9 @@ This is not general 1024-wire simulation. Numerical execution is not proof.
 
 - `packages/qcontract-core/`: authoritative independent Python source.
 - `research/qcontract_v0/`: regression and qualification scripts, not duplicate runtime.
-- `research/native_contract_engine/`: native research and qualified local staging.
+- `packages/qcontract-native-api/`: authoritative native facade and mathematical Python sources.
+- `packages/qcontract-native-engine/pyo3/`: authoritative Rust extension.
+- `research/native_contract_engine/`: native research, compatibility shims and qualified local staging.
 - `research/qcontract_lean/`: scoped formal experiments.
 - `src/ketary/`: historical SDK, retained for compatibility and regression evidence.
 

@@ -28,3 +28,22 @@ Proposed first-use gate: at least 4/5 complete installation and first verificati
 - [ ] Obtain explicit owner approval before public tag, registry upload or release announcement.
 
 Current status: not an RC, not production-ready, not authorized for publication. CI on individual candidates does not satisfy the integrated gate.
+
+## Product freeze: proposed Alpha versus research acceptance
+
+Keep the existing 60 criteria and all current release gates unchanged until
+an explicit owner decision. The local Alpha is not a claim of production
+readiness. An experimental public distribution would still require exact
+integrated CI, installed wheel and metadata evidence, reviewed mathematical
+scope, fail-closed handling, documented resource/trust limits, dependency and
+license/provenance review, public identity and separate publication approval.
+
+The independent developer/agent studies and dedicated-host replication may
+be considered for a separately recorded owner-approved deferral where the
+existing roadmap permits it. They remain open and must not be reported as
+completed. No general speed, usability, formal-certification or hardware
+claims without the corresponding evidence. No new API, engine, algorithm or
+namespace migration is required just to improve an issue count.
+
+See [the comparative evidence](v0-comparative-evidence.md) and [the acceptance
+ledger](v0-acceptance-ledger.md) for current scope and residual requirements.
