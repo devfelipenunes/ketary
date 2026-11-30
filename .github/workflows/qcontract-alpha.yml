@@ -8,6 +8,8 @@ on:
       - 'research/native_contract_engine/**'
       - 'packages/qcontract-native-engine/**'
       - 'scripts/release/audit_alpha_matrix.py'
+      - 'scripts/release/rehearse_release_metadata.py'
+      - 'README.md'
       - 'constraints/linux-py312.txt'
       - 'LICENSE'
       - 'research/qcontract_v0/**'
@@ -29,6 +31,8 @@ on:
       - 'research/native_contract_engine/**'
       - 'packages/qcontract-native-engine/**'
       - 'scripts/release/audit_alpha_matrix.py'
+      - 'scripts/release/rehearse_release_metadata.py'
+      - 'README.md'
       - 'constraints/linux-py312.txt'
       - 'LICENSE'
       - 'research/qcontract_v0/**'
@@ -161,6 +165,9 @@ jobs:
         with:
           name: qcontract-alpha-macos-15
           path: matrix-evidence/qcontract-alpha-macos-15
+      - name: Install metadata checker dependency
+        run: |
+          python -m pip install --only-binary=:all: packaging==26.4
       - name: Recheck exact-commit artifact content and pure wheel identity
         run: |
           python - <<'PY'
@@ -172,9 +179,14 @@ jobs:
               shutil.make_archive(str(root/name),"zip",root_dir=root/name)
           PY
           python scripts/release/audit_alpha_matrix.py --commit "$(git rev-parse HEAD)" matrix-evidence/*.zip > alpha-matrix-evidence.json
+      - name: Rehearse metadata from these exact integrated wheels
+        run: |
+          python scripts/release/rehearse_release_metadata.py --commit "$(git rev-parse HEAD)" matrix-evidence/*.zip > release-rehearsal.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: qcontract-alpha-matrix-evidence
-          path: alpha-matrix-evidence.json
+          path: |
+            alpha-matrix-evidence.json
+            release-rehearsal.json
           if-no-files-found: error

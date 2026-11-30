@@ -104,6 +104,16 @@ def main():
               "wheels":[{"file":w.name,"sha256":sha(w)} for w in (nw,pw,preview)],
               "scope":"local bundle, hashes are integrity not authenticity; dependency resolution still uses index"}
     (bundle/"manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
+    # Exercise the actual bundled core in a separate, dependency-free venv.
+    # Do not use the native profile or rebuild a different wheel for this gate.
+    core_venv=OUT/"core-first-use-venv"
+    venv.EnvBuilder(with_pip=True,system_site_packages=False).create(core_venv)
+    core_python=core_venv/("Scripts/python.exe" if os.name=="nt" else "bin/python")
+    run([core_python,"-m","pip","--disable-pip-version-check","--no-input","install","--no-index","--no-deps",bundle/preview.name],env=env)
+    run([core_python,"-m","pip","check"],env=env)
+    with (OUT/"v0-core-first-use.json").open("w",encoding="utf-8") as f:
+        run([core_python,"-I",ROOT/"research/qcontract_v0/qualify_first_use.py"],cwd=OUT,stdout=f,env=env)
+    run([core_python,"-I",ROOT/"research/qcontract_v0/check_installed_docs.py"],cwd=OUT,env=env)
     venv_dir=OUT/"venv";venv.EnvBuilder(with_pip=True,system_site_packages=False).create(venv_dir)
     python=venv_dir/("Scripts/python.exe" if os.name=="nt" else "bin/python")
     # CPython ensurepip bootstraps pip 25.0.1 in the tested runners.
