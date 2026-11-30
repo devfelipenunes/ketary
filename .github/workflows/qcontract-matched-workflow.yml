@@ -54,11 +54,14 @@ jobs:
           python -m pip wheel --no-deps --wheel-dir dist ./packages/qcontract-core
           python -m pip install --no-deps dist/*.whl
       - run: python -I experiments/algorithm_workflows.py > algorithm-workflows.json
+      - run: python -I experiments/grouped_routing.py > grouped-core.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: algorithm-workflow-evidence
-          path: algorithm-workflows.json
+          path: |
+            algorithm-workflows.json
+            grouped-core.json
           if-no-files-found: error
 
   native:
@@ -96,11 +99,14 @@ jobs:
           python -m pip install frozen-alpha/bundle/*.whl
           python -m pip check
       - run: python -I experiments/algorithm_workflows.py --native > native-algorithm-workflows.json
+      - run: python -I experiments/grouped_routing.py --native > grouped-native.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: native-algorithm-workflow-evidence
-          path: native-algorithm-workflows.json
+          path: |
+            native-algorithm-workflows.json
+            grouped-native.json
           if-no-files-found: error
   languages:
     runs-on: ubuntu-22.04
