@@ -47,4 +47,5 @@ jobs:
             preview-original-record-audit.json
             preview-record-audit.json
             preview-source-audit.json
+            preview-first-use.json
             preview-projects.xml

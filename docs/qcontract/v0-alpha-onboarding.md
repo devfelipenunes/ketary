@@ -2,6 +2,31 @@
 
 This guide is for the qualified experimental profiles. Python 3.12 only. Obtain a reviewed CI artifact for Linux, Windows or macOS and verify hashes against its trusted manifest. Do not install a similarly named public package.
 
+## Install the core and verify the CLI
+
+Use a fresh Python 3.12 environment and the exact, hash-verified core wheel
+from the reviewed artifact. No Qiskit, NumPy or Rust installation is
+required for this profile. Run the commands from that environment:
+
+```sh
+python -m pip install --no-index --no-deps path/to/reviewed-core.whl
+python -m pip check
+qcontract-preview describe
+qcontract-preview init bell
+qcontract-preview check bell/program.json bell/contract.json
+qcontract-preview verify bell/program.json bell/contract.json
+qcontract-preview explain bell/program.json bell/contract.json
+qcontract-preview run bell/program.json bell/contract.json --shots 32 --seed 7
+```
+
+The placeholder path must be replaced with the actual wheel filename.
+The generated contract file is a frozen teaching requirement; review it
+before changing the implementation. Exit 0 means success, 1 means required
+verification did not establish all claims, and 2 means invalid input or
+operation error. Retain the JSON output and the exact wheel hash. The CLI
+is core-only, not the native API. Five minutes is a first-use design
+target, not a measured human outcome.
+
 ## First contract
 
 Install the reviewed preview wheel in a fresh venv by its exact path. For the current preview namespace:
@@ -27,6 +52,6 @@ The requirement is independently chosen before the implementation. XX detects a 
 | Numeric reference execution | Bounded dense/sparse, separate work caps | Numeric execution does not establish exact verification |
 | Optional Qiskit/OpenQASM | Trusted static subset, eight gates | No sandbox, custom gates, arbitrary phase or dynamic control |
 
-PASS means the stated ideal property was established within admitted semantics. FAIL refutes it; INCONCLUSIVE means no decision; UNSUPPORTED means outside the profile. A required check fails closed unless the chosen policy establishes it. The staged namespace and legacy Alpha namespace remain distinct until final architecture and release review.
+PASS means the stated ideal property was established within admitted semantics. FAIL refutes it; INCONCLUSIVE means no decision; UNSUPPORTED means outside the profile. A required check fails closed unless the chosen policy establishes it. The local Alpha identities are frozen separately; see [identity policy](v0-local-release-identity.md).
 
 The direct source package is the local core build path. The root project metadata remains legacy Ketary; the two import namespaces remain distinct until final qualification. Do not give a public pip install command before release approval.
