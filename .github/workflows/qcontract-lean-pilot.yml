@@ -94,6 +94,27 @@ jobs:
                   items=lines[0].split("depends on axioms:",1)[1].strip().strip("[]").split(",")
                   assert all(x.strip() in {"propext","Classical.choice","Quot.sound"} for x in items)
           PY
+      - name: Check arbitrary-width locality, typed mask decoder and exact local matrices
+        working-directory: research/qcontract_lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean WideModel.lean 2>&1 | tee wide-model-audit.txt
+          lean ExactLocal.lean 2>&1 | tee exact-local-audit.txt
+          python - <<'PY'
+          from pathlib import Path
+          groups={"wide-model-audit.txt":("h_untouched","h_local","cx_untouched","cx_local","decode_valid","decode_invalid","decode_preserves","encode_bound"),
+                  "exact-local-audit.txt":("exact_hadamard","exact_phase","exact_inverse_phase","exact_x","exact_z","had_norm","phase_norm")}
+          for file,names in groups.items():
+              t=Path(file).read_text()
+              assert "sorryAx" not in t
+              for n in names:
+                  lines=[s for s in t.splitlines() if ("."+n+"'") in s and "axiom" in s]
+                  assert len(lines)==1,(n,lines)
+                  if "depends on axioms:" in lines[0]:
+                      items=lines[0].split("depends on axioms:",1)[1].strip().strip("[]").split(",")
+                      assert all(x.strip() in {"propext","Classical.choice","Quot.sound"} for x in items)
+          PY
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -114,6 +135,7 @@ jobs:
           PY
           python -I research/qcontract_lean/check_session_bridge.py research/qcontract_lean/qualification-audit.txt > research/qcontract_lean/bridge.json
           python -I research/qcontract_lean/check_signed_bridge.py research/qcontract_lean/local-pauli-audit.txt > research/qcontract_lean/signed-bridge.json
+          python -I research/qcontract_lean/check_mask_bridge.py research/qcontract_lean/wide-model-audit.txt > research/qcontract_lean/mask-bridge.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: next-lean-audit
@@ -124,4 +146,7 @@ jobs:
             research/qcontract_lean/proof-audit.txt
             research/qcontract_lean/bridge.json
             research/qcontract_lean/signed-bridge.json
+            research/qcontract_lean/wide-model-audit.txt
+            research/qcontract_lean/exact-local-audit.txt
+            research/qcontract_lean/mask-bridge.json
           if-no-files-found: error
