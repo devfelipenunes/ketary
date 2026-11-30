@@ -29,7 +29,7 @@ theorem run_bounded {n : Nat} (gs : List (Op n)) (a : Mask) (h : bounded n a) :
 theorem bounded_raw_valid (n : Nat) (a : Mask) (lo : 1 ≤ n) (hi : n ≤ 1024)
     (h : bounded n a) : maskValid (toRaw n a) := by
   refine ⟨lo,hi,h.1,h.2,?_⟩
-  cases a.neg <;> simp [toRaw,*]
+  cases hn : a.neg <;> simp [toRaw, hn]
 theorem trace_bounded {n : Nat} (gs : List (Op n)) (a : Mask)
     (lo : 1 ≤ n) (hi : n ≤ 1024) (h : bounded n a) :
     ∀ row ∈ maskTrace gs a, row.width = n ∧ maskValid row := by
