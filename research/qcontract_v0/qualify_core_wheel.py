@@ -43,6 +43,8 @@ def main():
         projects()
     else:
         run("-I", ROOT / "research/qcontract_v0/check_installed_docs.py")
+        with (ROOT / "preview-first-use.json").open("w",encoding="utf-8") as out:
+            run("-I", ROOT / "research/qcontract_v0/qualify_first_use.py",stdout=out)
 
 if __name__ == "__main__":
     main()
