@@ -1,0 +1,30 @@
+name: QContract linear evidence research
+on:
+  pull_request:
+    paths:
+      - 'experiments/linear_composition.py'
+      - '.github/workflows/qcontract-linear-research.yml'
+permissions:
+  contents: read
+jobs:
+  composition:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip wheel --no-deps --wheel-dir dist ./packages/qcontract-core
+          python -m pip install --no-deps dist/*.whl
+      - run: python -I experiments/linear_composition.py > linear-composition.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: linear-composition-evidence
+          path: linear-composition.json
+          if-no-files-found: error
