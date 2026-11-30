@@ -1,0 +1,35 @@
+name: QContract local identity freeze
+on:
+  pull_request:
+    paths:
+      - 'packages/qcontract-core/**'
+      - 'packages/qcontract-native-api/**'
+      - 'packages/qcontract-native-engine/**'
+      - 'research/native_contract_engine/stage_alpha.py'
+      - 'research/native_contract_engine/alpha/stage_native.py'
+      - 'docs/qcontract/v0-api-baseline.json'
+      - 'docs/qcontract/v0-local-release-identity.md'
+      - 'scripts/release/check_local_identity.py'
+      - '.github/workflows/qcontract-local-identity.yml'
+      - 'pyproject.toml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  identity:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -I scripts/release/check_local_identity.py > local-identity.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qcontract-local-identity
+          path: local-identity.json
+          if-no-files-found: error
