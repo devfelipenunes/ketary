@@ -28,7 +28,7 @@ jobs:
             cd upstream-silq
             git rev-parse HEAD
             ldc2 --version
-            bash build-release.sh
+            bash build-release.sh -preview=shortenedMethods
             ./silq test/bell.slq --run
             ./silq test/uncomputeOnArrayAssignment.slq --run
           ) 2>&1 | tee evidence/silq.log
@@ -54,7 +54,10 @@ jobs:
           set -euo pipefail
           mkdir -p evidence
           git -C upstream-qbricks rev-parse HEAD | tee evidence/source.txt
-          timeout 18m docker build -t qbricks-preflight upstream-qbricks 2>&1 | tee evidence/build.log
+          # Refresh package indices in a local copy; preserve the upstream commit and log the exact patch.
+          sed 's/^RUN apt-get install /RUN apt-get update \&\& apt-get install /' upstream-qbricks/Dockerfile > upstream-qbricks/Dockerfile.preflight
+          diff -u upstream-qbricks/Dockerfile upstream-qbricks/Dockerfile.preflight > evidence/dockerfile.patch || test "$?" = 1
+          timeout 18m docker build -f upstream-qbricks/Dockerfile.preflight -t qbricks-preflight upstream-qbricks 2>&1 | tee evidence/build.log
           timeout 4m docker run --rm --network none qbricks-preflight bash -lc 'eval "$(opam env)"; why3 --version; why3 config detect; why3 replay Case_studies/deutsch-jozsa' 2>&1 | tee evidence/replay.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
