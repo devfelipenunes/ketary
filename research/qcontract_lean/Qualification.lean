@@ -59,6 +59,9 @@ theorem overbudget_rejected (es : List (Nat × Bool)) (budget : Nat)
 #print axioms equal_cost_equal_charge
 #print axioms admitted_replay_bounded
 #print axioms overbudget_rejected
+instance (es : List (Nat × Bool)) (budget : Nat) : Decidable (admitted es budget) := by
+  unfold admitted
+  infer_instance
 -- Export finite boundary fixtures from the executable model; not a refinement proof.
 def vectors : Nat → List (List Nat)
   | 0 => [[]]
