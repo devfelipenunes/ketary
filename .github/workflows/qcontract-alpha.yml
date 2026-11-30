@@ -4,6 +4,7 @@ on:
     paths:
       - 'research/native_contract_engine/**'
       - 'research/qcontract_v0/inventory_release.py'
+      - 'research/qcontract_v0/audit_osv.py'
       - 'research/qcontract_v0/qualify_native_preview.py'
       - 'research/qcontract_v0/verification_summary.py'
       - 'docs/qcontract-alpha-guide.md'
@@ -14,6 +15,7 @@ on:
     paths:
       - 'research/native_contract_engine/**'
       - 'research/qcontract_v0/inventory_release.py'
+      - 'research/qcontract_v0/audit_osv.py'
       - 'research/qcontract_v0/qualify_native_preview.py'
       - 'research/qcontract_v0/verification_summary.py'
       - 'docs/qcontract-alpha-guide.md'
@@ -51,6 +53,11 @@ jobs:
       - run: python research/native_contract_engine/alpha/qualify.py
       - name: Record locked component inventory
         run: python -c "import pathlib,subprocess,sys; out=pathlib.Path('qcontract-qualification/component-inventory.json').open('w',encoding='utf-8'); subprocess.run([sys.executable,'research/qcontract_v0/inventory_release.py','qcontract-qualification'],stdout=out,check=True); out.close()"
+      - name: Audit known public dependency advisories (OSV)
+        run: python -c "import pathlib,subprocess,sys; out=pathlib.Path('qcontract-qualification/osv-audit.json').open('w',encoding='utf-8'); subprocess.run([sys.executable,'research/qcontract_v0/audit_osv.py','qcontract-qualification/component-inventory.json'],stdout=out,check=True); out.close()"
+      - name: Summarize dependency advisory result
+        if: always()
+        run: python -c "import pathlib,json; p=pathlib.Path('qcontract-qualification/osv-audit.json'); d=json.loads(p.read_text(encoding='utf-8')) if p.exists() else {}; print(json.dumps({'status':d.get('status','missing'),'checked':len(d.get('rows',[])),'findings':[r for r in d.get('rows',[]) if r['advisories']],'unknown_count':len(d.get('unknown_not_queried',[]))},indent=2))"
       - name: Execute documented Python examples in the qualified environment
         run: python -c "import os, pathlib, subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); out=(root/'documentation-examples.json').open('w', encoding='utf-8'); subprocess.run([str(exe),'-I','docs/qcontract/check_examples.py'],stdout=out,check=True); out.close()"
       - name: Execute developer workflow rounds six to ten
