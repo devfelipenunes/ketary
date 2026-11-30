@@ -72,11 +72,18 @@ def main():
     crate=OUT/"native-stage"
     with (OUT/"native-stage.json").open("w",encoding="utf-8") as f:
         run([sys.executable,LAB/"alpha"/"stage_native.py",crate],stdout=f)
+    # Collect declared upstream license/notice texts from the locked registry graph.
+    with (OUT/"cargo-notices.json").open("w",encoding="utf-8") as f:
+        run([sys.executable,ROOT/"research/qcontract_v0/third_party_notices.py",crate],stdout=f,env=env)
     # Linux must pass Maturin's manylinux policy audit; never just rename
     # a native wheel. Use the audited tag and independently check ELF.
     compatibility="manylinux_2_34" if sys.platform=="linux" else "off"
     run([sys.executable,"-m","maturin","build","--release","--locked","--interpreter",sys.executable,"--compatibility",compatibility,"--out",native],cwd=crate,env=env)
     nw,=native.glob("*.whl")
+    with zipfile.ZipFile(nw) as z:
+        notice,=tuple(n for n in z.namelist() if n.endswith(".dist-info/licenses/THIRD_PARTY_NOTICES.txt"))
+        expected=json.loads((OUT/"cargo-notices.json").read_text(encoding="utf-8"))
+        assert hashlib.sha256(z.read(notice)).hexdigest()==expected["notices_sha256"]
     if sys.platform=="linux":
         assert "manylinux_2_34_x86_64" in nw.name
         with (OUT/"linux-abi.json").open("w",encoding="utf-8") as f:
