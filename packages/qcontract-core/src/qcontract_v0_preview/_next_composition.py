@@ -14,24 +14,30 @@ class LinearResult:
     claim:Claim|None=None
     checked_steps:int=0
 
-def linear(leaves,*,max_work=2_000_000,name="composed"):
+def _preflight(leaves,max_work):
+    """Single admission policy for both composition paths."""
     if type(max_work) is not int or not 1<=max_work<=2_000_000:
         raise ValueError("logical work")
     if type(leaves) is not tuple or not 1<=len(leaves)<=256:
         raise ValueError("bounded tuple")
     n=None; previous=None; total=0; size=0
     for leaf in leaves:
-        if type(leaf) is not tuple or len(leaf)!=3:return LinearResult("invalid")
+        if type(leaf) is not tuple or len(leaf)!=3:return "invalid",None,0
         p,c,raw=leaf
-        if type(p) is not ProgramIR or type(c) is not Claim or c.domain!="transition" or type(raw) is not bytes:return LinearResult("invalid")
+        if type(p) is not ProgramIR or type(c) is not Claim or c.domain!="transition" or type(raw) is not bytes:return "invalid",None,0
         if n is None:n=p.width
-        if p.width!=n:return LinearResult("invalid")
+        if p.width!=n:return "invalid",None,0
         try:c.legacy_masks(n)
-        except (ValueError,TypeError):return LinearResult("invalid")
-        if previous is not None and c.before!=previous:return LinearResult("invalid")
+        except (ValueError,TypeError):return "invalid",None,0
+        if previous is not None and c.before!=previous:return "invalid",None,0
         previous=c.after;total+=len(p.operations);size+=len(raw)
-        if total>MAX_GATES or size>16_000_000:return LinearResult("unavailable")
-    if total>max_work:return LinearResult("exhausted")
+        if total>MAX_GATES or size>16_000_000:return "unavailable",None,0
+    if total>max_work:return "exhausted",None,0
+    return "valid",n,total
+
+def linear(leaves,*,max_work=2_000_000,name="composed"):
+    status,n,total=_preflight(leaves,max_work)
+    if status!="valid":return LinearResult(status)
     used=0
     for p,c,raw in leaves:
         # Remaining zero is only possible for an empty leaf, which still
@@ -67,21 +73,8 @@ class CompositionSession:
     def clear(self):
         self._cache.clear();self._bytes=0
     def check(self,leaves,*,max_work=2_000_000):
-        if type(max_work) is not int or not 1<=max_work<=2_000_000:raise ValueError("logical work")
-        if type(leaves) is not tuple or not 1<=len(leaves)<=256:raise ValueError("bounded leaves")
-        n=None;previous=None;total=0;size=0
-        for item in leaves:
-            if type(item) is not tuple or len(item)!=3:return IncrementalResult("invalid")
-            p,c,raw=item
-            if type(p) is not ProgramIR or type(c) is not Claim or c.domain!="transition" or type(raw) is not bytes:return IncrementalResult("invalid")
-            if n is None:n=p.width
-            if p.width!=n:return IncrementalResult("invalid")
-            try:c.legacy_masks(n)
-            except (ValueError,TypeError):return IncrementalResult("invalid")
-            if previous is not None and previous!=c.before:return IncrementalResult("invalid")
-            previous=c.after;total+=len(p.operations);size+=len(raw)
-            if total>MAX_GATES or size>16_000_000:return IncrementalResult("unavailable")
-        if total>max_work:return IncrementalResult("exhausted")
+        status,n,total=_preflight(leaves,max_work)
+        if status!="valid":return IncrementalResult(status)
         logical=actual=hits=0
         for p,c,raw in leaves:
             # Exact canonical bytes, not digest alone; bounded serialized key.
