@@ -1,0 +1,47 @@
+name: QContract canonical core qualification
+on:
+  pull_request:
+    paths:
+      - 'packages/qcontract-core/**'
+      - 'research/qcontract_v0/**'
+      - 'docs/qcontract/preview_examples/**'
+      - 'docs/qcontract/v0-developer-reference.md'
+      - '.github/workflows/qcontract-canonical-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wheel:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python research/qcontract_v0/check_canonical_sources.py
+      - run: python -m pip wheel --no-deps --wheel-dir preview-wheel ./packages/qcontract-core
+      - name: Install and qualify in clean venv
+        run: python -c "import os,pathlib,subprocess,sys; root=pathlib.Path('preview-venv'); subprocess.run([sys.executable,'-m','venv',str(root)],check=True); exe=root/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); wheel=next(pathlib.Path('preview-wheel').glob('*.whl')); subprocess.run([str(exe),'-m','pip','install','--no-deps',str(wheel)],check=True); subprocess.run([str(exe),'-m','pip','check'],check=True); out=pathlib.Path('preview-result.json').open('w',encoding='utf-8'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_preview.py'],stdout=out,check=True); out.close()"
+      - name: Audit wheel RECORD and source closure
+        run: |
+          python research/native_contract_engine/wheel_audit10.py preview-wheel > preview-record-audit.json
+          python research/qcontract_v0/audit_preview_wheel.py preview-wheel > preview-source-audit.json
+      - name: Test documented projects and downstream fail-closed CI
+        run: python -c "import os,pathlib,subprocess; root=pathlib.Path('preview-venv'); exe=root/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); subprocess.run([str(exe),'-m','pip','install','pytest==8.3.5'],check=True); subprocess.run([str(exe),'-I','-m','pytest','--import-mode=importlib','-q','docs/qcontract/preview_examples','--junitxml=preview-projects.xml'],check=True)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qcontract-canonical-core-${{ matrix.os }}
+          path: |
+            preview-wheel/*.whl
+            preview-result.json
+            preview-record-audit.json
+            preview-source-audit.json
+            preview-projects.xml
