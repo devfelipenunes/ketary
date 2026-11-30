@@ -91,6 +91,28 @@ def qiskit_exact(n,g,specs):
         rows.append("PASS" if ok else "FAIL")
     return rows
 
+def stim_direct_prepare(n,g):
+    # Text parser is an idiomatic bulk construction route; no tableau.
+    c=stim.Circuit("\n".join([f"I {n-1}"]+[" ".join([op.upper(),*map(str,w)]) for op,*w in g]))
+    return c
+
+def stim_direct_query(c,specs):
+    rows=[]
+    for _,a,b in specs:
+        p=stim.PauliString(b[::-1]).before(c)
+        xs,_=p.to_numpy()
+        ok=(p.sign==1 and not np.any(xs)) if a is None else p==stim.PauliString(a[::-1])
+        rows.append("PASS" if ok else "FAIL")
+    return rows
+
+def qiskit_prepared_query(tab,specs):
+    rows=[]
+    for _,a,b in specs:
+        p=Pauli(b).evolve(tab,frame="h")
+        ok=(p.phase==0 and not np.any(p.x)) if a is None else p==Pauli(a)
+        rows.append("PASS" if ok else "FAIL")
+    return rows
+
 def median_us(fn,repeats=5):
     fn(); times=[]
     for _ in range(repeats):
@@ -142,11 +164,18 @@ def main():
             expected=["PASS","PASS"] if name=="correct" else ["FAIL","PASS"]
             p=ours(n,g)
             assert [x.status for x in verify(p,plan)]==stim_props(n,g,specs)==qiskit_exact(n,g,specs)==expected
+            direct=stim_direct_prepare(n,g)
+            prepared=Clifford(qiskit_circuit(n,g))
+            assert stim_direct_query(direct,specs)==qiskit_prepared_query(prepared,specs)==expected
             # Input construction + exact property checks; not dense simulation or IO.
             scales.append({"width":n,"case":name,"status":expected,
                 "qcontract_us":median_us(lambda:verify(ours(n,g),plan)),
                 "stim_us":median_us(lambda:stim_props(n,g,specs)),
-                "qiskit_us":median_us(lambda:qiskit_exact(n,g,specs))})
+                "qiskit_us":median_us(lambda:qiskit_exact(n,g,specs)),
+                "stim_direct_us":median_us(lambda:stim_direct_query(stim_direct_prepare(n,g),specs)),
+                "qcontract_query_only_us":median_us(lambda:verify(p,plan)),
+                "stim_direct_query_only_us":median_us(lambda:stim_direct_query(direct,specs)),
+                "qiskit_prepared_query_only_us":median_us(lambda:qiskit_prepared_query(prepared,specs))})
     print(json.dumps({"scope":"author-created matched fixtures, no independent participants, shared CI timing",
         "versions":{k:md.version(k) for k in ("qcontract-v0-preview-local","qiskit","stim","cirq-core","numpy")},
         "cases":rows,"controls":controls,"scaling":scales},indent=2))
