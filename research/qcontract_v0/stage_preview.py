@@ -15,7 +15,7 @@ def main():
     for module in MODULES:
         shutil.copyfile(SOURCE/(module+".py"),package/(module+".py"))
     (package/"__init__.py").write_text(
-        "from .preview import (ProgramIR, Observable, ContractIR, Circuit, transition, state_eigen, resources, ResourceLimits, verify, compile_checked, run_checked)\n",encoding="utf-8")
+        "from .preview import (ProgramIR, Observable, ContractIR, Circuit, transition, state_eigen, resources, ResourceLimits, ExecutionPolicy, verify, compile_checked, run_checked)\n",encoding="utf-8")
     (package/"py.typed").touch()
     shutil.copyfile(SOURCE/"preview-pyproject.toml",target/"pyproject.toml")
     shutil.copyfile(SOURCE.parents[1]/"LICENSE",target/"LICENSE")
