@@ -8,6 +8,7 @@ import base64,csv,hashlib,io,json,os,pathlib,platform,subprocess,sys,venv,zipfil
 
 ROOT=pathlib.Path(__file__).resolve().parents[3]
 LAB=ROOT/"research"/"native_contract_engine"
+PROJECT=ROOT/"packages"/"qcontract-native-api"
 OUT=ROOT/"qcontract-qualification"
 def run(args,**kw):
     return subprocess.run([str(a) for a in args],check=True,**kw)
@@ -15,36 +16,7 @@ def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 def source_sha(p):
     return hashlib.sha256(p.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
-def canonical_python_zip(w):
-    # Pure Python wheel only: normalize the metadata line endings that
-    # setuptools writes in platform text mode. Recompute RECORD explicitly.
-    # No executable/source/manifest bytes or native wheel are changed.
-    tmp=w.with_suffix(".tmp")
-    with zipfile.ZipFile(w) as src:
-        names=src.namelist()
-        assert len(names)==len(set(names)) and not any(n.endswith((".jws",".p7s")) for n in names)
-        data={n:src.read(n) for n in names}
-    metadata,=tuple(n for n in names if n.endswith(".dist-info/METADATA"))
-    record,=tuple(n for n in names if n.endswith(".dist-info/RECORD"))
-    data[metadata]=data[metadata].replace(b"\r\n",b"\n")
-    rows=io.StringIO(newline="")
-    writer=csv.writer(rows,lineterminator="\n")
-    for n in sorted(set(names)-{record}):
-        value=data[n]
-        digest=base64.urlsafe_b64encode(hashlib.sha256(value).digest()).rstrip(b"=").decode("ascii")
-        writer.writerow((n,"sha256="+digest,len(value)))
-    writer.writerow((record,"",""))
-    data[record]=rows.getvalue().encode("utf-8")
-    with zipfile.ZipFile(tmp,"w",compression=zipfile.ZIP_STORED) as dst:
-        for n in sorted(names,key=lambda n:(".dist-info/" in n,n.endswith("/RECORD"),n)):
-            info=zipfile.ZipInfo(n,date_time=(2023,11,14,22,13,20))
-            info.create_system=3;info.external_attr=0o100644<<16;info.compress_type=zipfile.ZIP_STORED
-            dst.writestr(info,data[n])
-    with zipfile.ZipFile(w) as src,zipfile.ZipFile(tmp) as dst:
-        assert set(src.namelist())==set(dst.namelist())
-        assert all(src.read(n)==dst.read(n) for n in names if n not in (metadata,record))
-        assert src.read(metadata).replace(b"\r\n",b"\n")==dst.read(metadata)
-    tmp.replace(w)
+from wheel_normalization import canonical_python_zip
 
 def audit_python(w):
     with zipfile.ZipFile(w) as z:
@@ -55,14 +27,23 @@ def audit_python(w):
         assert not any("/benchmark" in n or "/front_" in n or "/test_" in n for n in names)
         assert any(n.endswith("/licenses/LICENSE") for n in names)
         manifest=json.loads(z.read("qcontract/runtime-manifest.json"))
+        # Compare the wheel's manifest against the independent stage record,
+        # not merely against the hashes declared inside the wheel itself.
+        expected = json.loads((OUT/"stage.json").read_text(encoding="utf-8"))["manifest"]
+        assert manifest == expected
+        assert len(manifest)==33 and "public_api" in manifest
+        expected_files={"qcontract/__init__.py","qcontract/__init__.pyi","qcontract/py.typed",
+                        "qcontract/runtime-manifest.json","qcontract/_core/__init__.py"}
+        expected_files.update("qcontract/_core/"+name+".py" for name in expected if name!="public_api")
+        assert {n for n in names if n.startswith("qcontract/")}==expected_files
         for name,row in manifest.items():
             path="qcontract/__init__.py" if name=="public_api" else "qcontract/_core/"+name+".py"
-            source=LAB/"alpha"/"api.py" if name=="public_api" else LAB/(name+".py")
+            source=PROJECT/"api.py" if name=="public_api" else LAB/(name+".py")
             assert source_sha(source)==row["source_sha256"]
             want=row.get("runtime_sha256",row["source_sha256"])
             assert hashlib.sha256(z.read(path)).hexdigest()==want
         assert "qcontract/py.typed" in names
-        assert hashlib.sha256(z.read("qcontract/__init__.pyi")).hexdigest()==manifest["public_api"]["stub_sha256"]==source_sha(LAB/"alpha"/"api.pyi")
+        assert hashlib.sha256(z.read("qcontract/__init__.pyi")).hexdigest()==manifest["public_api"]["stub_sha256"]==source_sha(PROJECT/"api.pyi")
         return {"entries":len(names),"runtime_modules":len(manifest)-1,"sha256":sha(w)}
 def main():
     OUT.mkdir(exist_ok=False)
@@ -110,6 +91,11 @@ def main():
     run([sys.executable,ROOT/"research/qcontract_v0/stage_preview.py",preview_stage],env=env)
     run([sys.executable,"-m","pip","wheel","--no-deps","--wheel-dir",preview_wheel,preview_stage],env=env)
     preview,=preview_wheel.glob("*.whl")
+    with (OUT/"preview-original-record-audit.json").open("w",encoding="utf-8") as f:
+        run([sys.executable,LAB/"wheel_audit10.py",preview_wheel],stdout=f)
+    canonical_python_zip(preview)
+    with (OUT/"preview-record-audit.json").open("w",encoding="utf-8") as f:
+        run([sys.executable,LAB/"wheel_audit10.py",preview_wheel],stdout=f)
     bundle=OUT/"bundle";bundle.mkdir()
     import shutil
     for w in (nw,pw,preview):shutil.copyfile(w,bundle/w.name)

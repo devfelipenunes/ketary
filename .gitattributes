@@ -1,0 +1,3 @@
+# Canonical source bytes for standalone Python wheel builds.
+packages/qcontract-core/** text eol=lf
+packages/qcontract-native-api/** text eol=lf

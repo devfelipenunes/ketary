@@ -2,7 +2,9 @@ name: QContract standalone preview qualification
 on:
   pull_request:
     paths:
+      - '.gitattributes'
       - 'packages/qcontract-core/**'
+      - 'research/native_contract_engine/alpha/wheel_normalization.py'
       - 'research/qcontract_v0/**'
       - 'docs/qcontract/preview_examples/**'
       - 'docs/qcontract/v0-developer-reference.md'
@@ -42,6 +44,7 @@ jobs:
           path: |
             preview-wheel/*.whl
             preview-result.json
+            preview-original-record-audit.json
             preview-record-audit.json
             preview-source-audit.json
             preview-projects.xml

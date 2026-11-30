@@ -2,7 +2,9 @@ name: QContract Alpha candidate qualification
 on:
   pull_request:
     paths:
+      - '.gitattributes'
       - 'packages/qcontract-core/**'
+      - 'packages/qcontract-native-api/**'
       - 'research/native_contract_engine/**'
       - 'research/qcontract_v0/inventory_release.py'
       - 'research/qcontract_v0/audit_osv.py'
@@ -16,7 +18,9 @@ on:
   push:
     branches: [main]
     paths:
+      - '.gitattributes'
       - 'packages/qcontract-core/**'
+      - 'packages/qcontract-native-api/**'
       - 'research/native_contract_engine/**'
       - 'research/qcontract_v0/inventory_release.py'
       - 'research/qcontract_v0/audit_osv.py'

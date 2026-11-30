@@ -9,6 +9,7 @@ import ast,hashlib,json,pathlib,re,sys
 
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 LAB=ROOT/"research"/"native_contract_engine"
+PROJECT=ROOT/"packages"/"qcontract-native-api"
 # Audited dependency closure, not an automatic recursive import sweep.
 MODULES=(
     "native9","engine","sparse","round3","contract_forms11","consolidated12",
@@ -75,38 +76,14 @@ def stage(dest):
         p=LAB/(name+".py");raw=canonical_text(p);src=rewrite(extract(raw.decode("utf-8"),name),name)
         (private/(name+".py")).write_bytes(src.encode("utf-8"))
         manifest[name]={"source_sha256":hashlib.sha256(raw).hexdigest(),"runtime_sha256":hashlib.sha256(src.encode()).hexdigest()}
-    api=canonical_text(LAB/"alpha"/"api.py");(pkg/"__init__.py").write_bytes(api)
-    stub=canonical_text(LAB/"alpha"/"api.pyi");(pkg/"__init__.pyi").write_bytes(stub)
+    api=canonical_text(PROJECT/"api.py");(pkg/"__init__.py").write_bytes(api)
+    stub=canonical_text(PROJECT/"api.pyi");(pkg/"__init__.pyi").write_bytes(stub)
     (pkg/"py.typed").write_bytes(b"")
     manifest["public_api"]={"source_sha256":hashlib.sha256(api).hexdigest(),"stub_sha256":hashlib.sha256(stub).hexdigest()}
     (pkg/"runtime-manifest.json").write_bytes(json.dumps(manifest,sort_keys=True,indent=2).encode("utf-8"))
     (dest/"LICENSE").write_bytes(canonical_text(ROOT/"LICENSE"))
     (dest/"README.md").write_bytes(canonical_text(ROOT/"docs"/"qcontract-alpha-guide.md"))
-    (dest/"pyproject.toml").write_text("""[build-system]
-requires = ["setuptools==80.9.0"]
-build-backend = "setuptools.build_meta"
-
-[project]
-name = "qcontract-alpha-local"
-version = "0.1.0a3"
-description = "Local experimental QContract verification candidate (not published)"
-readme = "README.md"
-requires-python = ">=3.12,<3.13"
-license = "Apache-2.0"
-license-files = ["LICENSE"]
-dependencies = ["numpy>=1.26,<3", "qcontract-native-alpha-local==0.1.0"]
-
-[project.optional-dependencies]
-qiskit = ["qiskit==2.6.2"]
-
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["qcontract*"]
-namespaces = false
-
-[tool.setuptools.package-data]
-qcontract = ["runtime-manifest.json", "*.pyi", "py.typed"]
-""",encoding="utf-8",newline="\n")
+    (dest/"pyproject.toml").write_bytes(canonical_text(PROJECT/"pyproject.toml"))
     return {"modules":len(MODULES),"manifest":manifest,"distribution":"qcontract-alpha-local","import":"qcontract","scope":"local candidate only"}
 
 if __name__=="__main__":print(json.dumps(stage(sys.argv[1]),indent=2))
