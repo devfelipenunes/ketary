@@ -97,18 +97,30 @@ def main():
         run([sys.executable,LAB/"alpha"/"runtime_audit.py",pw],stdout=f)
     with (OUT/"python-record-audit.json").open("w",encoding="utf-8") as f:
         run([sys.executable,LAB/"wheel_audit10.py",pywheel],stdout=f)
-    venv_dir=OUT/"venv";venv.EnvBuilder(with_pip=True,system_site_packages=False).create(venv_dir)
-    python=venv_dir/("Scripts/python.exe" if os.name=="nt" else "bin/python")
-    run([python,"-m","pip","install","-c",ROOT/"constraints/linux-py312.txt",nw,pw],env=env)
-    run([python,"-m","pip","check"],env=env)
-    # First prove the packaged typed native path works with Qiskit absent.
+    # Build all three local wheels first; install the complete native profile
+    # in one pip invocation. Dependencies resolve under the existing constraints.
     preview_stage=OUT/"preview-stage";preview_wheel=OUT/"preview-wheel";preview_wheel.mkdir()
     run([sys.executable,ROOT/"research/qcontract_v0/stage_preview.py",preview_stage],env=env)
     run([sys.executable,"-m","pip","wheel","--no-deps","--wheel-dir",preview_wheel,preview_stage],env=env)
     preview,=preview_wheel.glob("*.whl")
-    run([python,"-m","pip","install","--no-deps",preview],env=env)
+    bundle=OUT/"bundle";bundle.mkdir()
+    import shutil
+    for w in (nw,pw,preview):shutil.copyfile(w,bundle/w.name)
+    manifest={"schema":"qcontract.local-wheel-bundle/v1","commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
+              "platform":platform.platform(),"machine":platform.machine(),"python":sys.version,
+              "wheels":[{"file":w.name,"sha256":sha(w)} for w in (nw,pw,preview)],
+              "scope":"local bundle, hashes are integrity not authenticity; dependency resolution still uses index"}
+    (bundle/"manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
+    venv_dir=OUT/"venv";venv.EnvBuilder(with_pip=True,system_site_packages=False).create(venv_dir)
+    python=venv_dir/("Scripts/python.exe" if os.name=="nt" else "bin/python")
+    installer=ROOT/"research/qcontract_v0/install_bundle.py"
+    with (OUT/"v0-install-bundle.json").open("w",encoding="utf-8") as f:
+        run([python,"-I",installer,bundle,"--constraints",ROOT/"constraints/linux-py312.txt"],stdout=f,env=env)
     with (OUT/"v0-native-no-qiskit.json").open("w",encoding="utf-8") as f:
         run([python,"-I",ROOT/"research/qcontract_v0/qualify_native_preview.py"],cwd=OUT,stdout=f,env=env)
+    # Record installed Python component metadata before adding legacy extras.
+    with (OUT/"v0-core-components.json").open("w",encoding="utf-8") as f:
+        run([python,"-I",ROOT/"research/qcontract_v0/inventory_bundle.py"],stdout=f,env=env)
     # Then qualify the optional legacy adapter and existing regression suite.
     run([python,"-m","pip","install","-c",ROOT/"constraints/linux-py312.txt",str(pw)+"[qiskit]"],env=env)
     run([python,"-m","pip","check"],env=env)
