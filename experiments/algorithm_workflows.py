@@ -41,8 +41,15 @@ def state_case(name,n,ops,labels,faults):
         assert all(a==e or a in ("UNSUPPORTED","INCONCLUSIVE") for a,e in zip(actual,expected))
         if variant.startswith("allowed") or variant=="correct":assert all(e=="PASS" for e in expected),(name,variant,expected)
         else:assert "FAIL" in expected,(name,variant,expected)
-        rows.append({"task":name,"variant":variant,"width":n,"gates":len(g),"expected":expected,"core":actual,
-                     "accepted":all(a=="PASS" for a in actual),"contract":plan.digest,"program":p.digest})
+        row={"task":name,"variant":variant,"width":n,"gates":len(g),"expected":expected,"core":actual,
+             "accepted":all(a=="PASS" for a in actual),"contract":plan.digest,"program":p.digest}
+        if "--native" in __import__("sys").argv:
+            native=[r.status for r in verify(p,plan,engine="native")]
+            auto=[r.status for r in verify(p,plan,engine="auto")]
+            assert all(a==e or a in ("INCONCLUSIVE","UNSUPPORTED") for a,e in zip(native,expected))
+            assert auto==(actual if all(a in ("PASS","FAIL") for a in actual) else native)
+            row.update(native=native,auto=auto)
+        rows.append(row)
     return rows
 
 def algorithms():
