@@ -4,6 +4,8 @@ on:
     paths:
       - 'experiments/next_arithmetic.py'
       - 'experiments/hardware_preflight.py'
+      - 'experiments/hardware_six_family.py'
+      - 'experiments/llm_trial_schedule.py'
       - '.github/workflows/qcontract-next-science.yml'
 permissions:
   contents: read
@@ -37,6 +39,8 @@ jobs:
           python -m pip check
       - run: python -I experiments/next_arithmetic.py > arithmetic.json
       - run: python -I experiments/hardware_preflight.py > hardware-preflight.json
+      - run: python -I experiments/hardware_six_family.py > hardware-six-family.json
+      - run: python -I experiments/llm_trial_schedule.py > llm-trial-schedule.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -44,4 +48,6 @@ jobs:
           path: |
             arithmetic.json
             hardware-preflight.json
+            hardware-six-family.json
+            llm-trial-schedule.json
           if-no-files-found: error

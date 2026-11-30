@@ -65,8 +65,29 @@ jobs:
           for n in ("chain_sound","reuse_sound","charge_independent"):
               assert sum(n in s and "axiom" in s for s in t.splitlines())==1
           PY
+      - name: Check composition, cache soundness and logical admission model
+        working-directory: research/qcontract_lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean Qualification.lean 2>&1 | tee qualification-audit.txt
+          python - <<'PY'
+          from pathlib import Path
+          t=Path("qualification-audit.txt").read_text()
+          assert "sorryAx" not in t
+          for n in ("execute_append","cached_sound","replay_le_charge","charge_equals_sum","equal_cost_equal_charge","admitted_replay_bounded","overbudget_rejected"):
+              lines=[s for s in t.splitlines() if n in s and "axiom" in s]
+              assert len(lines)==1, (n,lines)
+              if "depends on axioms:" in lines[0]:
+                  items=lines[0].split("depends on axioms:",1)[1].strip().strip("[]").split(",")
+                  assert all(x.strip() in {"propext","Classical.choice","Quot.sound"} for x in items)
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: next-lean-audit
-          path: research/qcontract_lean/incremental-audit.txt
+          path: |
+            research/qcontract_lean/incremental-audit.txt
+            research/qcontract_lean/qualification-audit.txt
+            research/qcontract_lean/local-pauli-audit.txt
+            research/qcontract_lean/proof-audit.txt
           if-no-files-found: error
