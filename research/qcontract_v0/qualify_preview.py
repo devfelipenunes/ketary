@@ -62,6 +62,13 @@ def main():
     policy=ProcessPolicy(10,256 if sys.platform=="linux" else None)
     report=verify_isolated(bell,intent,policy=policy)
     assert report["status"]=="completed" and report["rows"][0]["status"]=="PASS",report
+    # Exercise the real subprocess timeout, not only a mocked exception.
+    timed=verify_isolated(bell,intent,policy=ProcessPolicy(0.000001))
+    assert timed=={"program":bell.digest,"contract":intent.digest,"status":"timeout","rows":[]},timed
+    # Check that the installed worker handles an unsupported gate without
+    # silently switching into a different verification profile.
+    unsupported=verify_isolated(noncliff,ContractIR(1,(transition("z",before=z,after=z),)),policy=policy)
+    assert unsupported["status"]=="completed" and unsupported["rows"][0]["status"]=="UNSUPPORTED",unsupported
     limited=verify_isolated(bell,intent,policy=policy,max_work=1)
     assert limited["status"]=="completed" and limited["rows"][0]["status"]=="INCONCLUSIVE"
     with patch("qcontract_v0_preview.isolated_verify.subprocess.run",side_effect=subprocess.TimeoutExpired("worker",1)):
