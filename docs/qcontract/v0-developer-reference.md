@@ -1,0 +1,80 @@
+# V0 preview developer reference
+
+This is the local experimental preview, not a released compatibility
+promise. Python 3.12 only in the tested OS matrix. See [install and
+profile guide](v0-preview.md).
+
+| API | Contract |
+|---|---|
+| Circuit(width) | mutable bounded builder; h/s/sdg/x/z/cx/t/tdg; snapshot returns immutable ProgramIR |
+| ProgramIR.then / adjoint | same-width sequential composition, exact inverse gates, bounded gate count |
+| Observable.from_label | rightmost character is wire 0, signed Hermitian Pauli, explicit width retained |
+| ContractIR(width, claims) | immutable named 1–64 claims; plan digest binds names/order and data |
+| transition / state_eigen | all-input U†BU=A versus zero-input state +1 eigencondition |
+| verify | four outcomes, explicit wide/native/auto selection; default wide Clifford; no Qiskit needed |
+| resources / ResourceLimits | logical width, gates, depth and gate counts, not physical resources |
+| compile_checked / run_checked | static Clifford only; reject unestablished claims and changed identities |
+| portable_report.make_report / check_report | scoped independent evidence replay; partial if unavailable or exhausted |
+
+The native verifier is optional and supports ten typed families up to
+64 wires with narrower domain-specific limits. It is not a general
+1024-wire exact verifier. The wide Clifford path supports Transition
+and StateEigen only. Numeric backend admission does not certify
+arbitrary circuits. There is no public stable namespace yet.
+
+## Migration
+
+Freeze a contract independently of its implementation. Export/import
+only static admitted gates with the optional adapter. Start with a
+small circuit and compare its ProgramIR and intended signed observable.
+A changed global phase is not silently dropped. Measurements, reset,
+arbitrary parameters and unknown custom gates are rejected. The
+OpenQASM subset is not a sandbox; use trusted inputs.
+
+## Project CI
+
+Copy the small helper from
+[contract_ci.py](preview_examples/contract_ci.py) into a project and
+call it from pytest. The helper saves the canonical report before
+checking acceptance, and rejects FAIL, INCONCLUSIVE, UNSUPPORTED and
+missing independent evidence. Keep intent under review and version
+control, not generated from the same implementation.
+
+```python
+def test_required_behavior(tmp_path):
+    verify_required(program, frozen_intent, tmp_path / "report.json")
+```
+
+A downstream workflow should install the exact reviewed local wheel
+from its artifact, then pytest, run the tests and retain reports even
+on failures. The following template assumes an already downloaded
+and independently hash-verified local wheel in wheelhouse/:
+
+```yaml
+steps:
+  - run: python -m pip install --no-deps wheelhouse/qcontract_v0_preview_local-0.1.0a0-py3-none-any.whl
+  - run: python -m pip install pytest==8.3.5
+  - run: python -I -m pytest --import-mode=importlib -q
+  - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+    if: always()
+    with:
+      name: contract-evidence
+      path: reports/
+```
+
+For the workflow above, use an explicit reports/ directory in the
+test instead of tmp_path if artifacts must survive the test process.
+No public PyPI dependency or upload is assumed.
+
+## Troubleshooting
+
+- UNSUPPORTED: choose an admitted engine and supported domain, never
+  treat this as a refutation. Install reviewed native wheels explicitly
+  if using the native route.
+- INCONCLUSIVE: record quota and scope, increase within admitted limits
+  only if justified. No evidence means no independently certified PASS.
+- FAIL: inspect the signed property and wire ordering, then the
+  implementation; a refutation is not necessarily a root-cause diagnosis.
+- Invalid reference: bind the exact reference program by its digest.
+- Resource limit: reduce numerical execution support/width or choose a
+  supported backend; do not convert a numeric approximation to a proof.
