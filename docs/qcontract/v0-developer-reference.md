@@ -68,6 +68,37 @@ No silent fallback. Native verdicts do not supply complete portable
 Clifford evidence. SessionReport.require(evidence=True) refuses partial
 or unavailable evidence even when claims passed.
 
+### Bound intent (experimental core-Clifford workflow)
+
+Bind the immutable contract once and keep verification, compilation and
+execution distinct. No repeated contract argument or hidden native fallback.
+
+```python
+from qcontract import Circuit, ContractIR
+from qcontract.next_session import VerificationSession
+
+intent = ContractIR.states(2, XX="XX", ZZ="ZZ")
+flow = VerificationSession().bind(intent)
+program = Circuit(2).h(0).cx(0, 1).snapshot()
+report = flow.verify(program)
+report.require(evidence=True)
+artifact = flow.compile(program)
+counts = flow.run(artifact).sample(128, seed=7)
+```
+
+The bound workflow is core-Clifford only; use the explicit session API
+for native verification. The default requires complete independently
+replayed portable evidence on source and target. If a property passes
+but portable evidence is unavailable, compilation and execution stop.
+`evidence=False` explicitly requests verdict-only acceptance; it does
+not waive the checked compiler's rewrite replay or verification.
+Compilation and execution recheck actual inputs rather than accepting
+a report as an authorization token. The bound logical quota applies to
+each verification call, not the sum of lifecycle work. Evidence replay,
+rewrite checking and numerical execution have separate existing bounds;
+pass an ExecutionPolicy to select and bound the numerical backend.
+This is an experimental convenience, not a sandbox or hardware runner.
+
 For a bounded Clifford transition, use the existing certificate producer
 and independent replay via the session:
 
