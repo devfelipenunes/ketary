@@ -29,9 +29,12 @@ def _mul(a,b):
     return (w*v-x*i-y*j-z*k,w*i+x*v+y*k-z*j,w*j-x*k+y*v+z*i,w*k+x*j-y*i+z*v)
 
 def _canonical(q):
-    n=math.sqrt(sum(v*v for v in q))
-    q=tuple(v/n for v in q)
-    return tuple(-v for v in q) if next(v for v in q if abs(v)>1e-12)<0 else q
+    w,x,y,z=q
+    n=math.sqrt(sum((w*w,x*x,y*y,z*z)))
+    w,x,y,z=w/n,x/n,y/n,z/n
+    q=(w,x,y,z)
+    first=w if abs(w)>1e-12 else x if abs(x)>1e-12 else y if abs(y)>1e-12 else z
+    return (-w,-x,-y,-z) if first<0 else q
 
 def _distance(a,b):
     # Chordal distance on SU(2) modulo the two choices of global sign.
@@ -45,7 +48,8 @@ def _distance(a,b):
 # A bounding-box tree over the actual stored quaternions, not an
 # approximation to the library or a new gate synthesis algorithm.
 def _build_index(entries):
-    bounds=tuple((min(p[i] for p,_ in entries),max(p[i] for p,_ in entries)) for i in range(4))
+    columns=tuple(zip(*(p for p,_ in entries)))
+    bounds=tuple((min(column),max(column)) for column in columns)
     if len(entries)<=32:
         return bounds,tuple(entries),None,None
     axis=max(range(4),key=lambda i:bounds[i][1]-bounds[i][0])
@@ -126,7 +130,8 @@ class RotationLibrary:
             nxt=[]
             for q,word in front:
                 for name,rotation in _GENERATORS:
-                    p=_canonical(_mul(rotation,q));key=tuple(round(x,10) for x in p)
+                    p=_canonical(_mul(rotation,q));w0,x0,y0,z0=p
+                    key=(round(w0,10),round(x0,10),round(y0,10),round(z0,10))
                     if key in seen:continue
                     if len(entries)>=self.max_states:break
                     seen.add(key);item=(p,word+(name,));entries.append(item);nxt.append(item)
