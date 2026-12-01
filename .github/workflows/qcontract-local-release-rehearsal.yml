@@ -10,6 +10,7 @@ on:
       - 'scripts/release/r15_proposal_controls.py'
       - 'scripts/release/r16_fixture_resolver.py'
       - 'scripts/release/r17_local_install.py'
+      - 'constraints/frozen-local-install-py312.txt'
       - 'docs/qcontract/r12-distribution-proposal.json'
       - 'docs/qcontract/r12-distribution-plan.md'
       - 'docs/qcontract/r11-pilot-readiness.md'
@@ -152,7 +153,7 @@ jobs:
           python -I scripts/release/r15_proposal_controls.py proposal-controls.json
           python -I scripts/release/r16_fixture_resolver.py resolver-fixtures.json
       - name: Install exact local wheels offline in isolated profiles
-        run: python -I scripts/release/r17_local_install.py qualified/bundle constraints/linux-py312.txt local-install.json
+        run: python -I scripts/release/r17_local_install.py qualified/bundle constraints/frozen-local-install-py312.txt local-install.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -164,4 +165,34 @@ jobs:
             proposal-controls.json
             resolver-fixtures.json
             local-install.json
+          if-no-files-found: error
+
+  additional-platform-local-install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-${{ matrix.os }}
+          run-id: 46583356960
+          github-token: ${{ github.token }}
+          path: qualified
+      - name: Install exact local wheels offline in isolated profiles
+        run: python -I scripts/release/r17_local_install.py qualified/bundle constraints/frozen-local-install-py312.txt local-install.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qcontract-local-install-${{ matrix.os }}
+          path: local-install.json
           if-no-files-found: error

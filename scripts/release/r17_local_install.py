@@ -10,9 +10,13 @@ import tempfile
 import venv
 
 COMMIT = "3c89fb1299fbbf49541a12b6eaed21caf08b8cc3"
-HASHES = {"5282c120dfed3e33c8d55c6f9f0bfada60c2d7892f59ce0888926f8bf9400dff",
-          "443588561a9354fb445de71781a10957f75cbb839f968db1f783f7d35c08fa84",
-          "7768408b76bcc74ccff3ed8012b428ee9ea87a20e249a60a97488fd8e98f143c"}
+PURE_HASHES = {"443588561a9354fb445de71781a10957f75cbb839f968db1f783f7d35c08fa84",
+               "5282c120dfed3e33c8d55c6f9f0bfada60c2d7892f59ce0888926f8bf9400dff"}
+NATIVE_HASHES = {
+    "linux": "7768408b76bcc74ccff3ed8012b428ee9ea87a20e249a60a97488fd8e98f143c",
+    "win32": "4ea30c770f8f1997a561c0c200e89c3f7640389e15c6187b0bc17b7373309bfa",
+    "darwin": "2f3004a84b019c6714df4e513bb654779c97c030fde36ea35d944097bf57b676",
+}
 CORE = "qcontract-p02-core-local"
 RUNTIME = "qcontract-p02-native-local"
 ENGINE = "qcontract-native-alpha-local"
@@ -79,9 +83,11 @@ def main():
     constraints=Path(sys.argv[2]).resolve()
     output=Path(sys.argv[3]).resolve()
     require(sys.version_info[:2]==(3,12),"Python 3.12 required")
+    require(sys.platform in NATIVE_HASHES,"supported platform")
+    hashes=PURE_HASHES | {NATIVE_HASHES[sys.platform]}
     manifest=json.loads((bundle/'manifest.json').read_text())
     require(manifest['commit']==COMMIT,"commit")
-    require(len(manifest['wheels'])==3 and {r['sha256'] for r in manifest['wheels']}==HASHES,"manifest hashes")
+    require(len(manifest['wheels'])==3 and {r['sha256'] for r in manifest['wheels']}==hashes,"manifest hashes")
     require(all(Path(r['file']).name==r['file'] and sha(bundle/r['file'])==r['sha256'] for r in manifest['wheels']),"wheel integrity")
     with tempfile.TemporaryDirectory() as td:
         root=Path(td); deps=root/'dependencies';deps.mkdir()
@@ -132,10 +138,10 @@ def main():
             output.write_text(json.dumps({'schema':'qcontract.r17.recovery-mismatch/v1','profiles':rows,'recovered':recovered},indent=2)+'\n')
             raise RuntimeError('fresh core recovery inventory mismatch; see local-install.json')
         report={'schema':'qcontract.r17.local-install/v1','commit':COMMIT,'platform':sys.platform,
-                'python':sys.version.split()[0],'wheel_hashes':sorted(HASHES),'staged_dependencies':staged,
+                'python':sys.version.split()[0],'wheel_hashes':sorted(hashes),'staged_dependencies':staged,
                 'profiles':rows,'negative':{'missing_engine':'rejected'},'recovery':'fresh core inventory identical',
                 'inventory_policy':'exclude generated .pyc/.pyo and __pycache__ only; preserve all other selected file hashes',
-                'scope':'real frozen local wheels, Linux only in initial CI; staged third-party downloads, offline installs; inventory not complete SBOM or legal clearance; fresh environment recovery not in-place rollback'}
+                'scope':'real frozen local wheels, exact platform-specific frozen wheels; staged third-party downloads, offline installs; inventory not complete SBOM or legal clearance; fresh environment recovery not in-place rollback'}
         output.write_text(json.dumps(report,indent=2)+'\n')
         print(json.dumps({'profiles':len(rows),'negative':1,'fresh_recovery':1}))
 
