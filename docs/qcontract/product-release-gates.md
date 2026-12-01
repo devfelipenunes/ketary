@@ -36,3 +36,23 @@ against the baseline. Preserve only exact tested wheel bytes in the
 separate P02 candidate bundle, with manifest hashes and commit.
 This is a local CI artifact, not an install recommendation, public name
 reservation, PyPI release, approved compatibility promise or main merge.
+
+## R14–R20 correction checkpoint
+
+The original #660 head 27706ee passed all three OS runtime, API signature
+and report parity jobs, but failed the repository audit (set/dict
+intersection) and final matrix (artifact common-root shift). Fix the
+intersection and preserve the original Alpha artifact path contract.
+Publish only private CI artifacts in a separate candidate matrix; verify
+their exact commit, metadata, RECORD, hashes, evidence and lifecycle.
+Two fresh staging/build roots for each pure wheel must yield byte-equal
+canonical wheels; compare pure hashes across the three OS separately.
+No claim of native binary reproducibility.
+
+Expand report mutation and replay exhaustion controls on both installed
+baselines. Do not change the mathematical producer, checker, or verdict
+rules to satisfy a packaging test. R18 remains partial until acceptance
+clauses and retirement semantics are reviewed; R19 is local documentation,
+not stable public API approval; R20 is a local rehearsal, not RC sign-off.
+The original #657 and #659 heads are unchanged. Keep all 60 classifications
+until evidence satisfies their full scoped acceptance.
