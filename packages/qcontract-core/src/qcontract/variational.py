@@ -1,0 +1,196 @@
+"""Experimental finite-gate variational authoring, no new IR or verifier.
+
+Rotation errors are numerical estimates of phase-insensitive unitary
+distance, NOT portable mathematical certificates. Every returned circuit
+contains only existing gates. Search limits and misses are explicit.
+"""
+from dataclasses import dataclass
+import itertools
+import math
+import random
+from typing import Callable
+from .models import Operation, ProgramIR, width_check, wire_check
+from .authoring_pilot import Circuit
+from .execution_policy import ExecutionPolicy, execute
+
+def _number(x):
+    if type(x) not in (int,float) or not math.isfinite(x):
+        raise ValueError("finite real number required")
+    return float(x)
+
+def _bound(x, low, high):
+    if type(x) is not int or not low <= x <= high:
+        raise ValueError("search limit")
+    return x
+
+def _mul(a,b):
+    w,x,y,z=a;v,i,j,k=b
+    return (w*v-x*i-y*j-z*k,w*i+x*v+y*k-z*j,w*j-x*k+y*v+z*i,w*k+x*j-y*i+z*v)
+
+def _canonical(q):
+    n=math.sqrt(sum(v*v for v in q))
+    q=tuple(v/n for v in q)
+    return tuple(-v for v in q) if next(v for v in q if abs(v)>1e-12)<0 else q
+
+def _distance(a,b):
+    # Chordal distance on SU(2) modulo the two choices of global sign.
+    # For SU(2) this equals the minimum operator-norm distance over phase.
+    return min(math.sqrt(sum((x-y)**2 for x,y in zip(a,b))),
+               math.sqrt(sum((x+y)**2 for x,y in zip(a,b))))
+
+_h=math.sqrt(.5)
+_GENERATORS=(("h",(0.,_h,0.,_h)),("s",(_h,0.,0.,_h)),("sdg",(_h,0.,0.,-_h)),
+             ("t",(math.cos(math.pi/8),0.,0.,math.sin(math.pi/8))),
+             ("tdg",(math.cos(math.pi/8),0.,0.,-math.sin(math.pi/8))),
+             ("x",(0.,1.,0.,0.)),("z",(0.,0.,0.,1.)))
+
+@dataclass(frozen=True,slots=True)
+class RotationApproximation:
+    axis: str
+    angle: float
+    tolerance: float
+    program: ProgramIR
+    estimated_error: float
+    states_examined: int
+    within_tolerance: bool
+    def require(self)->"RotationApproximation":
+        if not self.within_tolerance:
+            raise ValueError(f"rotation tolerance not reached: {self.estimated_error:.6g}")
+        return self
+
+class RotationLibrary:
+    """Bounded reusable numerical search library; no global cache.
+
+    Search uses approximate quaternion deduplication. A miss does not prove
+    that no solution exists. Controlled use of a phase-insensitive result
+    is NOT supported by this approximation.
+    """
+    def __init__(self, *, max_depth:int=18,max_states:int=32768):
+        self.max_depth=_bound(max_depth,0,24)
+        self.max_states=_bound(max_states,1,100000)
+        identity=(1.,0.,0.,0.)
+        entries=[(identity,())];seen={identity};front=entries[:]
+        for _ in range(self.max_depth):
+            nxt=[]
+            for q,word in front:
+                for name,rotation in _GENERATORS:
+                    p=_canonical(_mul(rotation,q));key=tuple(round(x,10) for x in p)
+                    if key in seen:continue
+                    if len(entries)>=self.max_states:break
+                    seen.add(key);item=(p,word+(name,));entries.append(item);nxt.append(item)
+                if len(entries)>=self.max_states:break
+            if not nxt or len(entries)>=self.max_states:break
+            front=nxt
+        self._entries=tuple(entries)
+
+    @property
+    def size(self)->int:return len(self._entries)
+
+    def synthesize(self,axis:str,angle:float,*,tolerance:float=.05)->RotationApproximation:
+        if type(axis) is not str or axis not in ("x","y","z"):raise ValueError("rotation axis")
+        angle=_number(angle);tol=_number(tolerance)
+        if not 0<tol<=1:raise ValueError("tolerance must be in (0,1]")
+        a=math.remainder(angle,2*math.pi)/2
+        q=[math.cos(a),0.,0.,0.];q["xyz".index(axis)+1]=math.sin(a)
+        target=tuple(q)
+        error,_,word=min((_distance(p,target),len(w),w) for p,w in self._entries)
+        program=ProgramIR(1,tuple(Operation(g,(0,)) for g in word))
+        return RotationApproximation(axis,angle,tol,program,error,len(self._entries),error<=tol)
+
+@dataclass(frozen=True,slots=True)
+class Rotation:
+    axis:str
+    wire:int
+    parameter:int
+    def __post_init__(self):
+        if type(self.axis) is not str or self.axis not in ("x","y","z"):raise ValueError("axis")
+        _bound(self.wire,0,1023);_bound(self.parameter,0,63)
+
+@dataclass(frozen=True,slots=True)
+class BoundProgram:
+    program:ProgramIR
+    approximations:tuple[RotationApproximation,...]
+    @property
+    def estimated_error_bound(self)->float:
+        # Sum of phase-insensitive gate distances by telescoping; numerical
+        # estimates, not interval-certified upper bounds.
+        return min(2.,sum(r.estimated_error for r in self.approximations))
+
+@dataclass(frozen=True,slots=True)
+class ParameterizedCircuit:
+    width:int
+    parameters:int
+    operations:tuple[Operation|Rotation,...]
+    def __post_init__(self):
+        width_check(self.width);_bound(self.parameters,1,64)
+        if type(self.operations) is not tuple or len(self.operations)>4096:raise ValueError("template size")
+        for op in self.operations:
+            if type(op) is Operation:
+                for w in op.wires:wire_check(w,self.width)
+            elif type(op) is Rotation:
+                wire_check(op.wire,self.width)
+                if op.parameter>=self.parameters:raise ValueError("parameter index")
+            else:raise TypeError("Operation or Rotation required")
+    def bind(self,values,library:RotationLibrary,*,tolerance:float=.05)->BoundProgram:
+        if type(library) is not RotationLibrary:raise TypeError("RotationLibrary required")
+        values=tuple(_number(x) for x in values)
+        if len(values)!=self.parameters:raise ValueError("parameter count")
+        c=Circuit(self.width);reports=[];cache={}
+        for op in self.operations:
+            if type(op) is Operation:c.append(op.gate,*op.wires)
+            else:
+                key=(op.axis,op.parameter)
+                if key not in cache:cache[key]=library.synthesize(op.axis,values[op.parameter],tolerance=tolerance).require()
+                r=cache[key];c.extend(r.program,wires=(op.wire,));reports.append(r)
+        return BoundProgram(c.snapshot(),tuple(reports))
+
+@dataclass(frozen=True,slots=True)
+class GridResult:
+    parameters:tuple[int,...]
+    loss:float
+    evaluations:int
+    complete:bool
+    trace:tuple[tuple[tuple[int,...],float],...]
+
+def minimize_grid(score:Callable[[tuple[int,...]],float],dimensions:int,*,levels:int=8,max_evaluations:int=4096,seed:int=42)->GridResult:
+    """Deterministic joint search on a finite grid; exact enumeration when affordable.
+
+    For truncated searches the result is best observed, not a global optimum.
+    Objective exceptions propagate; no hidden fallback or failed-point masking.
+    """
+    _bound(dimensions,1,64);_bound(levels,2,64);_bound(max_evaluations,1,100000)
+    if type(seed) is not int:raise ValueError("integer search seed")
+    total=levels**dimensions;trace=[]
+    if total<=max_evaluations:
+        points=itertools.product(range(levels),repeat=dimensions)
+    else:
+        # Floyd sampling without replacement over arbitrary-size integer grid;
+        # always include zero. Every coordinate can vary, even on a tiny budget.
+        rng=random.Random(seed);count=max_evaluations-1;chosen=set()
+        for j in range(total-1-count,total-1):
+            t=rng.randrange(j+1);chosen.add(j if t in chosen else t)
+        def decode(index):
+            p=[]
+            for _ in range(dimensions):index,k=divmod(index,levels);p.append(k)
+            return tuple(reversed(p))
+        points=itertools.chain([(0,)*dimensions],(decode(i+1) for i in sorted(chosen)))
+    for p in points:
+        trace.append((p,_number(float(score(p)))))
+    p,loss=min(trace,key=lambda row:(row[1],row[0]))
+    return GridResult(p,loss,len(trace),len(trace)==total,tuple(trace))
+
+def numerical_objective(template:ParameterizedCircuit,library:RotationLibrary,score:Callable,*,policy:ExecutionPolicy=ExecutionPolicy(),tolerance:float=.05):
+    """Return a plain scalar callback for SciPy or other classical optimizers.
+
+    No SciPy dependency, implicit proof or automatic retry. A missing
+    approximation or execution budget propagates; optimize a discontinuous
+    objective with an appropriate derivative-free algorithm.
+    """
+    if type(template) is not ParameterizedCircuit or type(policy) is not ExecutionPolicy or type(library) is not RotationLibrary:
+        raise TypeError("typed template, library and execution policy required")
+    def objective(values):
+        # SciPy supplies NumPy scalars; convert real scalar values explicitly.
+        bound=template.bind(tuple(float(x) for x in values),library,tolerance=tolerance)
+        state,usage=execute(bound.program,policy)
+        return _number(float(score(state)))
+    return objective
