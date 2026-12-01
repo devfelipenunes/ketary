@@ -9,9 +9,9 @@ import runpy
 import sys
 from unittest.mock import patch
 
-import qcontract
-from qcontract_v0_preview.qiskit_adapter import from_qiskit
-from qcontract_v0_preview.bridge import prepare_program
+import _qcontract_native_api as qcontract
+from qcontract.qiskit_adapter import from_qiskit
+from qcontract.bridge import prepare_program
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / "docs/qcontract/applications"
 GROUPS = (
@@ -28,7 +28,7 @@ def canonical(obj):
 
 def main():
     assert sys.flags.isolated
-    import qcontract_v0_preview
+    import qcontract as qcontract_v0_preview
     for mod in (qcontract,qcontract_v0_preview):
         assert pathlib.Path(mod.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
     folder = pathlib.Path(sys.argv[1])

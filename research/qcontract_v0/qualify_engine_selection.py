@@ -2,14 +2,14 @@
 import json, pathlib, random, sys
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
-from research.qcontract_v0.models import ProgramIR,Operation,Observable
-from research.qcontract_v0.contracts import Claim,ContractIR
-from research.qcontract_v0.engine_selection import verify
-from research.qcontract_v0.wide_clifford import image
+from qcontract.models import ProgramIR,Operation,Observable
+from qcontract.contracts import Claim,ContractIR
+from qcontract.engine_selection import verify
+from qcontract.wide_clifford import image
 
 def main():
     assert sys.flags.isolated
-    import qcontract
+    import _qcontract_native_api as qcontract
     assert pathlib.Path(qcontract.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
     rows=[]
     for n in (2,8,16,32,64):

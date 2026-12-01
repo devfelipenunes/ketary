@@ -1,11 +1,11 @@
 """Installed next candidate acceptance and negative controls."""
 import json,sys,random
-from qcontract_v0_preview import Circuit,Observable,ContractIR,state_eigen,transition,verify
-from qcontract_v0_preview.domains import NamedDomain,CleanInput,Equivalent,Reference
-from qcontract_v0_preview.next_session import VerificationSession
-from qcontract_v0_preview.portable_clifford import produce
-from qcontract_v0_preview.portable_report import check_report
-from qcontract_v0_preview.wide_clifford import image
+from qcontract import Circuit,Observable,ContractIR,state_eigen,transition,verify
+from qcontract.domains import NamedDomain,CleanInput,Equivalent,Reference
+from qcontract.next_session import VerificationSession
+from qcontract.portable_clifford import produce
+from qcontract.portable_report import check_report
+from qcontract.wide_clifford import image
 def main():
     native="--native" in sys.argv
     session=VerificationSession(allow_native=native);checks=0

@@ -6,6 +6,7 @@ on:
       - 'packages/qcontract-core/**'
       - 'research/native_contract_engine/alpha/wheel_normalization.py'
       - 'research/qcontract_v0/**'
+      - 'experiments/next_session_acceptance.py'
       - 'docs/qcontract/preview_examples/**'
       - 'docs/qcontract/v0-developer-reference.md'
       - 'docs/qcontract/v0-alpha-onboarding.md'
@@ -35,6 +36,8 @@ jobs:
       - run: python -m pip wheel --no-deps --wheel-dir preview-wheel ./packages/qcontract-core
       - name: Install and qualify in clean venv
         run: python research/qcontract_v0/qualify_core_wheel.py install
+      - name: Verify installed session and absent private backend
+        run: python research/qcontract_v0/qualify_core_wheel.py session > canonical-session.json
       - name: Execute QContract entry documentation with installed core only
         run: python research/qcontract_v0/qualify_core_wheel.py docs
       - name: Audit wheel RECORD and source closure
@@ -54,3 +57,4 @@ jobs:
             preview-source-audit.json
             preview-first-use.json
             preview-projects.xml
+            canonical-session.json

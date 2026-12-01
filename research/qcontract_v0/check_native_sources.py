@@ -46,7 +46,7 @@ def main():
         assert one==two and snapshot(a)==snapshot(b)
         manifest=one["manifest"]
         assert one["modules"]==32 and len(manifest)==33
-        pkg=a/"src/qcontract"
+        pkg=a/"src/_qcontract_native_api"
         assert (pkg/"__init__.py").read_bytes()==(OWNER/"api.py").read_bytes()
         assert (pkg/"__init__.pyi").read_bytes()==(OWNER/"api.pyi").read_bytes()
         assert (a/"pyproject.toml").read_bytes()==(OWNER/"pyproject.toml").read_bytes()
