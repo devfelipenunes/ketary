@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'experiments/competitive_baseline_v0.py'
+      - 'experiments/competitive_dx_recheck.py'
       - '.github/workflows/qcontract-competitive-baseline.yml'
   workflow_dispatch:
 permissions:
@@ -57,12 +58,48 @@ jobs:
         run: |
           cpu=$(compare-env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
           taskset -c "$cpu" compare-env/bin/python -I experiments/competitive_baseline_v0.py "${{ matrix.suite }}" competitive-results.json
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-ubuntu-22.04
+          run-id: 46658095146
+          github-token: ${{ github.token }}
+          path: after
+      - name: Verify exact #706 qualified wheels and run unchanged benchmark
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path("after/bundle")
+          m=json.loads((p/"manifest.json").read_text())
+          assert m["commit"]=="4bc6d9fac5d98eee31c86a0be3e8ed7e8b4da821"
+          assert len(m["wheels"])==3
+          assert {r["sha256"] for r in m["wheels"]}=={"1b067d384c06a2e54b89277ea1f968675163079d6ece1958eb5224d4c741018d","443588561a9354fb445de71781a10957f75cbb839f968db1f783f7d35c08fa84","7768408b76bcc74ccff3ed8012b428ee9ea87a20e249a60a97488fd8e98f143c"}
+          for r in m["wheels"]:
+              assert pathlib.Path(r["file"]).name==r["file"]
+              assert hashlib.sha256((p/r["file"]).read_bytes()).hexdigest()==r["sha256"]
+          PY
+          python -m venv after-env
+          after-env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt after/bundle/*.whl qiskit==2.6.2 stim==1.15.0 mqt.qcec==3.12.0
+          after-env/bin/python -m pip check
+          after-env/bin/python -m pip freeze > after-environment.txt
+          for env in compare-env after-env; do
+            "$env/bin/python" -I -c 'import importlib.metadata as m,json;print(json.dumps(sorted((d.metadata["Name"].lower(),d.version) for d in m.distributions())))' > "$env-versions.json"
+          done
+          cmp compare-env-versions.json after-env-versions.json
+          cpu=$(after-env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
+          taskset -c "$cpu" after-env/bin/python -I experiments/competitive_baseline_v0.py "${{ matrix.suite }}" competitive-after.json
+          after-env/bin/python -I experiments/competitive_dx_recheck.py competitive-results.json competitive-after.json competitive-recheck.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: qcontract-pre-dx-${{ matrix.suite }}
           path: |
             competitive-results.json
+            competitive-after.json
+            competitive-recheck.json
+            after-environment.txt
+            compare-env-versions.json
+            after-env-versions.json
+            after/bundle/manifest.json
             environment.txt
             host.txt
             benchmark-commit.txt
