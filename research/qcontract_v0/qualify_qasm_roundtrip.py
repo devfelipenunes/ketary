@@ -1,8 +1,8 @@
 """Qualify OpenQASM 3 roundtrip with optional pinned parser; trusted inputs only."""
 import importlib.metadata as md
 import json,random
-from qcontract_v0_preview import Circuit
-from qcontract_v0_preview.qiskit_adapter import export_qasm3,import_qasm3,to_qiskit
+from qcontract import Circuit
+from qcontract.qiskit_adapter import export_qasm3,import_qasm3,to_qiskit
 from qiskit.quantum_info import Operator
 import numpy as np
 

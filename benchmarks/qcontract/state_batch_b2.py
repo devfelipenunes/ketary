@@ -7,7 +7,7 @@ the current public API; the candidate returns only exact expectations.
 import json,random,time,statistics,cProfile,pstats,io
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Clifford,PauliList
-from qcontract import prepare,StateEigen,Contract
+from _qcontract_native_api import prepare,StateEigen,Contract
 
 def label(n,p):
     x,z,s=p
@@ -19,8 +19,8 @@ def image_batch(p,observables,*,max_work):
     All inputs admitted first; equal per-item reservations; insufficient
     quota returns None, not zero. Logical work is not CPU or memory.
     """
-    from qcontract._core.independent20 import pauli
-    from qcontract._core.native9 import bounds
+    from _qcontract_native_api._core.independent20 import pauli
+    from _qcontract_native_api._core.native9 import bounds
     bounds(4096,max_work)
     if type(observables) is not tuple or not 1<=len(observables)<=64:raise ValueError("bounded tuple")
     n=p.width

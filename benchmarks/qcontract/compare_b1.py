@@ -9,7 +9,7 @@ import json,random,statistics,time,sys
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Clifford,Pauli,PauliList,SparsePauliOp,StabilizerState,Statevector
-from qcontract import Contract,StateEigen,prepare
+from _qcontract_native_api import Contract,StateEigen,prepare
 
 def measure(routes,reps=9):
     rng=random.Random(4602);out={k:[] for k in routes}
@@ -153,4 +153,4 @@ def near_clifford():
     return {"checks":checks,"rows":rows,"scope":"no magnitude truncation, 2^T term cap, numerical residual not proof; compare only decisive native results; numerical output vs reports"}
 if __name__=="__main__":
     suite=sys.argv[1]
-    print(json.dumps({"suite":suite,"versions":{k:md.version(k) for k in ("qcontract-alpha-local","qiskit","numpy","pauli-prop")},**{"clifford":clifford,"state":state,"near-clifford":near_clifford}[suite]()},indent=2,allow_nan=False))
+    print(json.dumps({"suite":suite,"versions":{k:md.version(k) for k in ("qcontract-p02-native-local","qiskit","numpy","pauli-prop")},**{"clifford":clifford,"state":state,"near-clifford":near_clifford}[suite]()},indent=2,allow_nan=False))
