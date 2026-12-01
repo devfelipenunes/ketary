@@ -15,7 +15,7 @@ def persist(root,name,p,plan,status,raw=None,extra=None):
     (d/"program.json").write_bytes(p.to_json());(d/"contract.json").write_bytes(plan.to_json())
     if raw is not None:(d/"evidence.json").write_bytes(raw)
     if extra:
-        for name,data in extra.items():(d/name).write_bytes(data)
+        for filename,data in extra.items():(d/filename).write_bytes(data)
     return {"case":name,"program":p.digest,"contract":plan.digest,"verdicts":status}
 def parity(root):
     rows=[]
@@ -94,6 +94,12 @@ def code(root):
 def main(out):
     root=Path(out);root.mkdir();rows=[]
     for fn in (parity,phase,code):rows.extend(fn(root))
+    assert len(rows)==25 and len({r["case"] for r in rows})==25
+    for r in rows:
+        d=root/r["case"]
+        assert d.is_dir()
+        assert hashlib.sha256((d/"program.json").read_bytes()).hexdigest()==r["program"]
+        assert hashlib.sha256((d/"contract.json").read_bytes()).hexdigest()==r["contract"]
     result={"schema":"qcontract.r11-reference-projects/v1","candidate":"3c89fb1299fbbf49541a12b6eaed21caf08b8cc3","rows":rows,"cases":len(rows),"passed":sum(r["passed"] for r in rows),"verdicts":sum(len(r["verdicts"]) for r in rows),"scope":"three authored teaching/reference families; independent dense oracles on finite ideal models; no hardware, independent developers or native portable proofs"}
     (root/"summary.json").write_text(json.dumps(result,indent=2));print(json.dumps(result))
 if __name__=="__main__":main(sys.argv[1])
