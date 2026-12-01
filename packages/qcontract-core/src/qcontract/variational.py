@@ -42,6 +42,51 @@ def _distance(a,b):
     return math.sqrt(min(sum(((w-v)**2,(x-i)**2,(y-j)**2,(z-k)**2)),
                          sum(((w+v)**2,(x+i)**2,(y+j)**2,(z+k)**2))))
 
+# A bounding-box tree over the actual stored quaternions, not an
+# approximation to the library or a new gate synthesis algorithm.
+def _build_index(entries):
+    bounds=tuple((min(p[i] for p,_ in entries),max(p[i] for p,_ in entries)) for i in range(4))
+    if len(entries)<=32:
+        return bounds,tuple(entries),None,None
+    axis=max(range(4),key=lambda i:bounds[i][1]-bounds[i][0])
+    ordered=sorted(entries,key=lambda row:row[0][axis])
+    mid=len(ordered)//2
+    return bounds,None,_build_index(ordered[:mid]),_build_index(ordered[mid:])
+
+def _box_distance(bounds,target):
+    # Each component is a lower bound on its corresponding distance to
+    # any point in the box. Consider both global signs of the quaternion.
+    def lower(sign):
+        gaps=[]
+        for (lo,hi),v in zip(bounds,target):
+            v*=sign
+            gaps.append(lo-v if v<lo else v-hi if v>hi else 0.)
+        return math.sqrt(sum(g*g for g in gaps))
+    return min(lower(1),lower(-1))
+
+def _nearest_index(root,target):
+    best=(math.inf,0,());examined=0
+    def visit(node,bound):
+        nonlocal best,examined
+        # Conservative slack for roundoff on bounded unit quaternions.
+        # Never discard equal-distance candidates: length and word
+        # still participate in the original deterministic tie break.
+        if bound>best[0]+1e-12:return
+        bounds,entries,left,right=node
+        if entries is not None:
+            for p,w in entries:
+                examined+=1
+                key=(_distance(p,target),len(w),w)
+                if key<best:best=key
+            return
+        a=_box_distance(left[0],target);b=_box_distance(right[0],target)
+        if a<=b:
+            visit(left,a);visit(right,b)
+        else:
+            visit(right,b);visit(left,a)
+    visit(root,_box_distance(root[0],target))
+    return best,examined
+
 _h=math.sqrt(.5)
 _GENERATORS=(("h",(0.,_h,0.,_h)),("s",(_h,0.,0.,_h)),("sdg",(_h,0.,0.,-_h)),
              ("t",(math.cos(math.pi/8),0.,0.,math.sin(math.pi/8))),
@@ -65,7 +110,10 @@ class RotationApproximation:
 class RotationLibrary:
     """Bounded reusable numerical search library; no global cache.
 
-    Search uses approximate quaternion deduplication. A miss does not prove
+    Search uses approximate quaternion deduplication. The index preserves
+    the numerical exhaustive choice; states_examined denotes the logical
+    library population (also for cached queries), not physical leaf visits.
+     A miss does not prove
     that no solution exists. Controlled use of a phase-insensitive result
     is NOT supported by this approximation.
     """
@@ -86,6 +134,7 @@ class RotationLibrary:
             if not nxt or len(entries)>=self.max_states:break
             front=nxt
         self._entries=tuple(entries)
+        self._index=_build_index(self._entries) if len(self._entries)>=512 else None
         self._nearest_cache=OrderedDict()  # local, bounded to 256 exact targets
 
     @property
@@ -102,7 +151,10 @@ class RotationLibrary:
         # target keys avoid merging nearby angles across a decision boundary.
         cached=self._nearest_cache.get(target)
         if cached is None:
-            error,_,word=min((_distance(p,target),len(w),w) for p,w in self._entries)
+            if self._index is None:
+                error,_,word=min((_distance(p,target),len(w),w) for p,w in self._entries)
+            else:
+                (error,_,word),_examined=_nearest_index(self._index,target)
             program=ProgramIR(1,tuple(Operation(g,(0,)) for g in word))
             self._nearest_cache[target]=(error,program)
             if len(self._nearest_cache)>256:self._nearest_cache.popitem(last=False)
