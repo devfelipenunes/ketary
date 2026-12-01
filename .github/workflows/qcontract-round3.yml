@@ -287,7 +287,9 @@ jobs:
         if: always()
         with:
           name: qcontract-round5-native-batch
-          path: round5-native-batch.json
+          path: |
+            round5-native-batch.json
+            round5-native-mismatches.json
           if-no-files-found: error
 
 
