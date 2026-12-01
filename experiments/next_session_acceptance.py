@@ -83,4 +83,29 @@ def main():
     checks+=7
     print(json.dumps({"status":"passed","native":native,"controls":checks,"incremental_hits":hot.hits,
                       "incremental_replayed_steps":hot.replayed_steps,"logical_steps":hot.logical_steps},indent=2))
-if __name__=="__main__":main()
+
+def verified_execution_probe(native):
+    from qcontract import Circuit, ContractIR, ExecutionPolicy
+    from qcontract.next_session import VerificationSession
+    from qcontract.execution_policy import execute
+    p=Circuit(2).h(0).t(0).cx(0,1).snapshot()
+    bad=Circuit.from_program(p).x(0).snapshot()
+    plan=ContractIR.states(2,paired="ZZ")
+    policy=ExecutionPolicy(max_support=4,max_work=1000)
+    session=VerificationSession(allow_native=True)
+    def reject(program,portable,message):
+        try:session.execute_verified(program,plan,engine="native",require_portable=portable,execution_policy=policy)
+        except ValueError as exc:assert message in str(exc),str(exc)
+        else:raise AssertionError("unestablished native execution admitted")
+    if native:
+        r=session.execute_verified(p,plan,engine="native",require_portable=False,execution_policy=policy)
+        assert r.report.accepted and not r.report.portable_evidence_complete
+        assert (r.result,r.usage)==execute(p,policy)
+        reject(p,True,"portable evidence unavailable")
+        reject(bad,False,"FAIL")
+    else:
+        reject(p,False,"native dependency absent")
+
+if __name__=="__main__":
+    verified_execution_probe("--native" in __import__("sys").argv)
+    main()

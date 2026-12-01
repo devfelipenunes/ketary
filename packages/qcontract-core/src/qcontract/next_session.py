@@ -11,7 +11,9 @@ from collections import defaultdict
 from .models import ProgramIR,Observable,canonical
 from .contracts import ContractIR,Claim
 from .preview import verify, compile_checked, run_checked, Artifact
-from .execution_policy import ExecutionPolicy
+from .execution_policy import ExecutionPolicy, ExecutionUsage, execute
+from .reference_backend import Result
+from .sparse_backend import SparseResult
 from .portable_report import _report_from_verdicts,check_report
 from ._next_prepared import Prepared,prepared_verify,basis_worthwhile
 from ._next_composition import CompositionSession,linear
@@ -72,6 +74,18 @@ class SessionReport:
             "portable_evidence_complete":self.portable_evidence_complete,
             "scope":"summary only; native decisions have no portable certificate here"})
 
+@dataclass(frozen=True,slots=True)
+class VerifiedNumericalExecution:
+    """Actual source-program execution following an accepted scoped report.
+
+    No compilation or proof of the numerical result is implied. Native
+    decisions do not acquire portable replay through this wrapper.
+    """
+    report: SessionReport
+    result: Result | SparseResult
+    usage: ExecutionUsage
+
+
 class VerificationSession:
     def __init__(self,*,allow_native=False,cache_entries=256,cache_bytes=16_000_000):
         if type(allow_native) is not bool:raise TypeError("explicit native opt-in")
@@ -81,6 +95,29 @@ class VerificationSession:
     def bind(self, plan: ContractIR, *, max_work: int = 2_000_000, evidence: bool = True) -> "ContractWorkflow":
         """Bind a frozen intent to the existing core-Clifford lifecycle."""
         return ContractWorkflow(self, plan, max_work, evidence)
+
+    def execute_verified(self, program: ProgramIR, plan: ContractIR, *,
+                         engine: str, require_portable: bool,
+                         execution_policy: ExecutionPolicy,
+                         max_work: int = 2_000_000) -> VerifiedNumericalExecution:
+        """Reverify the same immutable source before numerical execution.
+
+        Explicit engine and evidence policy are mandatory. No artifact
+        compilation, fallback or reuse of an externally supplied report.
+        Verification and numerical resource budgets remain separate.
+        """
+        if type(require_portable) is not bool:
+            raise TypeError("explicit portable evidence policy")
+        if type(execution_policy) is not ExecutionPolicy:
+            raise TypeError("typed execution policy")
+        report=self.evaluate(program,plan,engine=engine,evidence=require_portable,max_work=max_work)
+        report.require(evidence=require_portable)
+        if report.program_digest!=program.digest or report.contract_digest!=plan.digest:
+            raise RuntimeError("verification identity mismatch")
+        result,usage=execute(program,execution_policy)
+        if result.program_digest!=report.program_digest:
+            raise RuntimeError("execution identity mismatch")
+        return VerifiedNumericalExecution(report,result,usage)
 
     def clear(self):
         self._prepared=None;self._composition.clear()
