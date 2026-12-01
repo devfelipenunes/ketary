@@ -54,4 +54,4 @@ The requirement is independently chosen before the implementation. XX detects a 
 
 PASS means the stated ideal property was established within admitted semantics. FAIL refutes it; INCONCLUSIVE means no decision; UNSUPPORTED means outside the profile. A required check fails closed unless the chosen policy establishes it. The local Alpha identities are frozen separately; see [identity policy](v0-local-release-identity.md).
 
-The direct source package is the local core build path. The root project metadata remains reserved for the historical implementation; the two import namespaces remain distinct until final qualification. Do not give a public pip install command before release approval.
+The direct source package is the local core build path. The repository root is not an installable distribution; the independent core and optional native profiles remain distinct until final qualification. Do not give a public pip install command before release approval.

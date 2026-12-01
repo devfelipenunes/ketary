@@ -1,6 +1,6 @@
 # Security policy
 
-QContract and the historical SDK are experimental and unreleased.
+QContract is experimental and unreleased.
 Report suspected security issues privately through GitHub's private
 vulnerability reporting if enabled, or request a private channel from the
 repository maintainer without posting exploit details publicly.

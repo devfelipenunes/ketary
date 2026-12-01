@@ -13,7 +13,7 @@ decision; those require owner approval and availability/license checks.
 | Private extension | qcontract-native-alpha-local | 0.1.0 | qcontract_native_alpha |
 | Historical root | See root project metadata | 0.1.0.dev0 | Compatibility namespace |
 
-Do not install the root to obtain QContract. The core has zero mandatory
+The repository root is not an installable distribution. The core has zero mandatory
 dependencies, the native facade requires NumPy and the matching extension,
 and Qiskit remains optional for both QContract profiles. Supported Python
 range for these local builds is CPython 3.12 only. The wheel tags and

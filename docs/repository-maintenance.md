@@ -43,12 +43,20 @@ See [Alpha closure](qcontract/v0-alpha-closure.md), [release validation](release
 
 QContract is the only current product name. Use neutral historical terminology for archived material. Existing compatibility identifiers, archived hashes and repository URLs are not a second product brand. A complete technical namespace and repository URL migration requires a separate compatibility-qualified change; do not rewrite historical evidence or published commit identities.
 
-### Technical namespace rehearsal
+### Retirement decision
 
-A detached-worktree rehearsal inventories all tracked text, proposes an isolated historical import `qcontract_legacy` (not the current native `qcontract` or independent `qcontract_v0_preview`), and produces a patch and hashes. It preserves the actual repository slug and legal notices. Machine-readable and schema/identity-related changes are explicitly flagged; the patch is not authorized for integration until backward compatibility is reviewed. Core, dynamic and packaging CI exercise the transformed worktree; no remote writes or publication. The frozen candidate branches are not changed.
-### Wire compatibility gate
+Owner decision: do not maintain a second SDK or a historical Python namespace.
+The former root installable package, its dedicated test/example tree and
+obsolete experimental CI entrypoints are removed in this maintenance
+candidate. The original code, tests, fixtures and evidence remain recoverable
+at commit `8f5aa1c13e407be60a0b9a721a815034e1c5c877` and the previous
+maintenance checkpoint `fc763c4dea556659b84f2c15b8df91aafb3bdf9c`. No history rewriting.
 
-Mechanical rename passed core, dynamic and packaging in run 46556221126, but changed the v1 producer field and native digest domains. A separate experiment compares old and proposed local installations with 64 generated circuits and failing witnesses, first proving mechanical incompatibility, then preserving the original protocol keys with the new distribution lookup. Native/core package source trees and original fixture are restored in the temporary worktree. Keep historical protocol fields and hash domains as immutable format identifiers; do not rewrite prior artifacts. The experiment does not establish compatibility of every research format or authorization to integrate.
-### Scoped migration qualification
-
-Run 46556845965 confirmed exact v1 circuit and evidence bytes in both directions (64 circuits, 64 witnesses, 512 negative checks), while the mechanical rename rejected all 128 original artifacts. The namespace rehearsal now applies the compatibility correction before full core/dynamic/packaging tests and emits a separately hashed scoped patch. It retains the canonical core/native trees and original fixtures/selected historical data byte-for-byte. No direct application or publication is authorized; check the actual patch and qualify any committed migration separately.
+The current QContract core, optional native package sources, current
+qualification scripts and QContract workflows are preserved, including the
+native dependency audit. The retirement manifest lists every removed file.
+Some retained research files still refer to earlier formats or adapters;
+audit them before deletion. Historical wire/digest identifiers are not
+rebranded. Required-check configuration was inaccessible to the connection;
+this is a draft candidate, not permission to bypass protection or merge.
+Do not count the retired test suite as current QContract test coverage.

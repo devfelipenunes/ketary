@@ -1,0 +1,1493 @@
+{
+  "schema": "qcontract.repository-retirement/v1",
+  "base": "fc763c4dea556659b84f2c15b8df91aafb3bdf9c",
+  "archive_commit": "8f5aa1c13e407be60a0b9a721a815034e1c5c877",
+  "removed": [
+    {
+      "path": ".github/workflows/abstraction-atlas.yml",
+      "git_blob_sha": "b61c3d26fd6b24a61287794bae6e22902d8732cf"
+    },
+    {
+      "path": ".github/workflows/aligned-costs.yml",
+      "git_blob_sha": "c1a4d3383c90c07c22c7ec6703ce43027058f226"
+    },
+    {
+      "path": ".github/workflows/alpha-clean-rebuild.yml",
+      "git_blob_sha": "f232f6b3fe1308bdc3cf5f6b976ed8600443bf79"
+    },
+    {
+      "path": ".github/workflows/alpha-optional-notices.yml",
+      "git_blob_sha": "e13c00068e79a788293e1018c110967351865b59"
+    },
+    {
+      "path": ".github/workflows/alpha-third-closure.yml",
+      "git_blob_sha": "ea3b73173c15e6069aa099d4999c7129d0793940"
+    },
+    {
+      "path": ".github/workflows/batch-ingestion.yml",
+      "git_blob_sha": "c23dd0e1d3a07050922b9fc5b7de6e78697defb5"
+    },
+    {
+      "path": ".github/workflows/binding-validation-cost.yml",
+      "git_blob_sha": "ecd451c83b86ef864833fbd52e19723a34fb90ee"
+    },
+    {
+      "path": ".github/workflows/chunked-pauli.yml",
+      "git_blob_sha": "43bc9a1f3bc1d0416a4930eff6a286209e45cf3f"
+    },
+    {
+      "path": ".github/workflows/circuit-challenge.yml",
+      "git_blob_sha": "00b62874029a56911a869eb3dd56706aa32a4193"
+    },
+    {
+      "path": ".github/workflows/circuit-rewrite.yml",
+      "git_blob_sha": "30ee2d8b4b525ae1f4f228a0a0c3b2b313d0c9a4"
+    },
+    {
+      "path": ".github/workflows/combined-native.yml",
+      "git_blob_sha": "4827f48ae18e92d089d6b9a913742c167d20ee4d"
+    },
+    {
+      "path": ".github/workflows/competitive-idiomatic.yml",
+      "git_blob_sha": "7ba5343e6c5f48c47651a50787f1e7359b2b7a44"
+    },
+    {
+      "path": ".github/workflows/competitive-sdk.yml",
+      "git_blob_sha": "4fa201a2e3b798f258f4573a865d8d5e39c0283f"
+    },
+    {
+      "path": ".github/workflows/composition-suffix-transaction.yml",
+      "git_blob_sha": "966a707a40f513e8465d5ffb4bbb2d70ff41a479"
+    },
+    {
+      "path": ".github/workflows/comprehensive-benchmark.yml",
+      "git_blob_sha": "81aa12d7a5f0909f276bc059dabff11f5ed18be4"
+    },
+    {
+      "path": ".github/workflows/contract-engine-consolidated.yml",
+      "git_blob_sha": "bb8769f907db817459418362f950b9cfb11d491f"
+    },
+    {
+      "path": ".github/workflows/contract-engine-lab.yml",
+      "git_blob_sha": "103aa6f6dc6f03b73dda8aee4651915dfa5cbb6c"
+    },
+    {
+      "path": ".github/workflows/contract-engine-master.yml",
+      "git_blob_sha": "d2c8fa33fbc640aa750e39a04bf75c082f8d75c7"
+    },
+    {
+      "path": ".github/workflows/contract-engine-optimized.yml",
+      "git_blob_sha": "703ef0f550ba93fb7f9fe48e47b8b80490ae9544"
+    },
+    {
+      "path": ".github/workflows/contract-engine-pyo3.yml",
+      "git_blob_sha": "9696b8ec20501eebfe4f4b234699459e1c479596"
+    },
+    {
+      "path": ".github/workflows/contract-engine-qiskit.yml",
+      "git_blob_sha": "c9bfa1b8e78ea78b22dcbba092095131eb079fc3"
+    },
+    {
+      "path": ".github/workflows/contract-engine-qualification.yml",
+      "git_blob_sha": "eae1dd8233a87c806005599ed6d871abb740d051"
+    },
+    {
+      "path": ".github/workflows/contract-engine-roadmap.yml",
+      "git_blob_sha": "7752bea39495e041e65b6bc821935c6b5ca7afe0"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round18.yml",
+      "git_blob_sha": "9d01f93da642f78b7e7251ce2c3c1ce7526fe7d9"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round19.yml",
+      "git_blob_sha": "6839cd87e4641c5461cfc0038a3a10250f56a908"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round20.yml",
+      "git_blob_sha": "4a13b426930e278badd56e8c61ca5e6e580f5e8c"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round21.yml",
+      "git_blob_sha": "85ae57818f4cf2c319053d1fbc5690d6de1edb6a"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round22.yml",
+      "git_blob_sha": "6eb5fe30d99c0bbb3fc699d10a5b3d40a42f8589"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round23.yml",
+      "git_blob_sha": "19589c35f01e57b51237c2a3cb675f788236bc6a"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round24.yml",
+      "git_blob_sha": "982faff9ed5645bd448b185a3722be4b8a6cd52d"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round25.yml",
+      "git_blob_sha": "55faf5368a8f6015baa0c48873aab2a90940b106"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round26.yml",
+      "git_blob_sha": "7ea1ad4f335c2e082baed4832d2dc199d1e8234d"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round27.yml",
+      "git_blob_sha": "c2a3788ddf205b7647f236875d8eb55c316e105c"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round28.yml",
+      "git_blob_sha": "90ed912e3cc5d6e40a80eaec06bddb651553a11c"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round29.yml",
+      "git_blob_sha": "f7c6fbf13f74e5c847b734eab30e90eabb3f8956"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round30.yml",
+      "git_blob_sha": "2d6c3a32a9a3148e9965d59b0e7735ce9dbd2c13"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round31.yml",
+      "git_blob_sha": "218dec2df719592a44ebb4aaa00d1052b8f7cd66"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round32.yml",
+      "git_blob_sha": "6fcf355667fceca863918191c712ca1251ea25e2"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round5.yml",
+      "git_blob_sha": "007154ae21d0f6eacc9ee4b1e0a5671d7d8e5f9d"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round6.yml",
+      "git_blob_sha": "3295f7ed610f7d9c83d1902d9b5968f007221250"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round7.yml",
+      "git_blob_sha": "2e7bbd2d2b3037632b12e184e4e19e9c59ae2dd3"
+    },
+    {
+      "path": ".github/workflows/contract-engine-round8.yml",
+      "git_blob_sha": "cc138fd2e5c9885d6b617a08620ebbff43afa437"
+    },
+    {
+      "path": ".github/workflows/contract-engine-specialized.yml",
+      "git_blob_sha": "5ef7de325d8f14cd226e64da8926f835a49585b8"
+    },
+    {
+      "path": ".github/workflows/contract-engine-validation.yml",
+      "git_blob_sha": "0255baf8d2dade3be74c35d82dbf2d769357d6eb"
+    },
+    {
+      "path": ".github/workflows/copy-replay-inventory.yml",
+      "git_blob_sha": "586be81b9b552a852a71d9ed21ec2ff7c42e3640"
+    },
+    {
+      "path": ".github/workflows/current-architecture-inventory.yml",
+      "git_blob_sha": "c59c6a1cecbcc752648ae322aff52009b3760604"
+    },
+    {
+      "path": ".github/workflows/evolution-refinement.yml",
+      "git_blob_sha": "55c878f45b134fc9e3540274a7e8523069838172"
+    },
+    {
+      "path": ".github/workflows/explicit-simd-finite-scan.yml",
+      "git_blob_sha": "e11312091264f3a46ee905c9b9590c13f8a1f51e"
+    },
+    {
+      "path": ".github/workflows/explicit-sweep-parallelism.yml",
+      "git_blob_sha": "d9f5f8bec3224f9d8257df0d23ff02067dfa8ed7"
+    },
+    {
+      "path": ".github/workflows/expressive-composition-cost.yml",
+      "git_blob_sha": "e664b2ae39b15155a825e6f094ff02d038999fe8"
+    },
+    {
+      "path": ".github/workflows/extended-native.yml",
+      "git_blob_sha": "2c09387b7af3d230b833b9a2c40e515aed64b217"
+    },
+    {
+      "path": ".github/workflows/fluent-scalar-dispatch.yml",
+      "git_blob_sha": "de771f7bade633c160620f3b24db2b810b51669c"
+    },
+    {
+      "path": ".github/workflows/full-platform-qualification.yml",
+      "git_blob_sha": "abe91b307971219638c28b1b0fdf697dc6fa7e0a"
+    },
+    {
+      "path": ".github/workflows/hardware-matrix.yml",
+      "git_blob_sha": "32e98fee51114c0c11c6288e599a1202742467e3"
+    },
+    {
+      "path": ".github/workflows/hot-path-benchmark.yml",
+      "git_blob_sha": "6c2a0abc162a5c0df89ee5ccf13158c970e7155b"
+    },
+    {
+      "path": ".github/workflows/language-intent.yml",
+      "git_blob_sha": "bae3467d99e1c1009ffa3bd38414183850e4e3fa"
+    },
+    {
+      "path": ".github/workflows/longitudinal-benchmark.yml",
+      "git_blob_sha": "ddbafe21a0cb669c56dd10611b73bf3ca1b09eac"
+    },
+    {
+      "path": ".github/workflows/mutation-audit.yml",
+      "git_blob_sha": "ea4c4d059034bcd3eda899ff0452793bd18e551d"
+    },
+    {
+      "path": ".github/workflows/native-abi.yml",
+      "git_blob_sha": "00850c8bb34d238b5969a11ec25c6505b2b2a2b5"
+    },
+    {
+      "path": ".github/workflows/native-adjacent-fusion.yml",
+      "git_blob_sha": "e30fe179589c0bcd1f026c0937d17d9c3647b38f"
+    },
+    {
+      "path": ".github/workflows/native-contract-engine.yml",
+      "git_blob_sha": "c5587fbdb03f9fff6441033f2791f65ece0f6d1b"
+    },
+    {
+      "path": ".github/workflows/native-engine-audit.yml",
+      "git_blob_sha": "79549a7d7b29256d0e31bb48c86489e4c0e3e2a8"
+    },
+    {
+      "path": ".github/workflows/native-finite-scan.yml",
+      "git_blob_sha": "fc0a7699ab4554c45dd9b6ee0b5307f8ce1d40a7"
+    },
+    {
+      "path": ".github/workflows/native-stage-profile.yml",
+      "git_blob_sha": "fb11358a7db41a29502dd1a25b809e8731d1e72c"
+    },
+    {
+      "path": ".github/workflows/observable-workflows.yml",
+      "git_blob_sha": "d325bfe52d128f9601c36390cba65bd5d01f59a3"
+    },
+    {
+      "path": ".github/workflows/parameter-workflow.yml",
+      "git_blob_sha": "b74a4dcc7dc39d791a9156544ecb03799a434462"
+    },
+    {
+      "path": ".github/workflows/pauli-query-attribution.yml",
+      "git_blob_sha": "bf1ca1c04f0d722db228171a6eb0de638af1e422"
+    },
+    {
+      "path": ".github/workflows/performance-memory-closure.yml",
+      "git_blob_sha": "acf0efda415c5e608b2c5a2d7825caab0c32d7f6"
+    },
+    {
+      "path": ".github/workflows/performance-tail-and-singleton.yml",
+      "git_blob_sha": "2853e106dcafca4d6f4dac123fbf47be6a4c222e"
+    },
+    {
+      "path": ".github/workflows/platform-qualification.yml",
+      "git_blob_sha": "a068c71ce5f539ff71010dbc838dfbcb2197241f"
+    },
+    {
+      "path": ".github/workflows/prepared-native.yml",
+      "git_blob_sha": "27f2eebfaf63b06f2fedbe87f800d1d78a5c1c48"
+    },
+    {
+      "path": ".github/workflows/product-formula-cost.yml",
+      "git_blob_sha": "2bfd2c4f99ed5df4212760854c6c8312d6812444"
+    },
+    {
+      "path": ".github/workflows/production-mutations.yml",
+      "git_blob_sha": "7d0e8c0dd06a753436176a2ecc571e937cf96f66"
+    },
+    {
+      "path": ".github/workflows/published-circuit-study.yml",
+      "git_blob_sha": "1f9b6379bee4758cbaff09f470ce78c742160e16"
+    },
+    {
+      "path": ".github/workflows/qcontract-namespace-compatibility.yml",
+      "git_blob_sha": "689f00e1553ed591f3f4249ffa3dca32405f5583"
+    },
+    {
+      "path": ".github/workflows/qcontract-namespace-rehearsal.yml",
+      "git_blob_sha": "4339baee96c8f163df1296f82920d51c7f56267d"
+    },
+    {
+      "path": ".github/workflows/qiskit-capi-audit.yml",
+      "git_blob_sha": "dedc50042f5369454ea93ac4c52723d506ff21f5"
+    },
+    {
+      "path": ".github/workflows/qiskit-workflow-coverage.yml",
+      "git_blob_sha": "a158c317b9c73d123813bfbcf0c62e16658e2ea7"
+    },
+    {
+      "path": ".github/workflows/qml-workflows.yml",
+      "git_blob_sha": "e5107382b8ecc45e767c7311bcfced407104e049"
+    },
+    {
+      "path": ".github/workflows/query-plan-cost.yml",
+      "git_blob_sha": "cc3908094a4cfc82692f9aecb05d2ce025620501"
+    },
+    {
+      "path": ".github/workflows/revision-audit.yml",
+      "git_blob_sha": "e46dda1ccc35e25b50484a7f12c1c28eb3e79562"
+    },
+    {
+      "path": ".github/workflows/sampling-dispatch.yml",
+      "git_blob_sha": "1d27273671ccebace7d04c8325af0433367bb79b"
+    },
+    {
+      "path": ".github/workflows/scalar-pauli-clamp.yml",
+      "git_blob_sha": "5d7d214776380699e1b254a60ec1225f3b04186a"
+    },
+    {
+      "path": ".github/workflows/statevector-ownership.yml",
+      "git_blob_sha": "e4adfd7a0aa866e5e65c15de073c30f70569ca0f"
+    },
+    {
+      "path": ".github/workflows/symbolic-suffix.yml",
+      "git_blob_sha": "453bdb25c78adc42f5adc0e5754b118f46a3d3e4"
+    },
+    {
+      "path": ".github/workflows/trace-terminal-snapshot.yml",
+      "git_blob_sha": "5dfb3c1722cb1833436ceb6e8c6213ffa024078e"
+    },
+    {
+      "path": ".github/workflows/trace-wire-index-rss.yml",
+      "git_blob_sha": "22823f8724ff5663320d9c179fe62798123239da"
+    },
+    {
+      "path": ".github/workflows/translation-ablation.yml",
+      "git_blob_sha": "3e04859c0a58fa7b519a893171e446e58be70641"
+    },
+    {
+      "path": ".github/workflows/validate.yml",
+      "git_blob_sha": "5059d5c3a49307ca4255105ca54376c58b7a66c4"
+    },
+    {
+      "path": ".github/workflows/variance-cancellation-rss.yml",
+      "git_blob_sha": "de2d217a93172541eae1a997cd5d66c389391abf"
+    },
+    {
+      "path": ".github/workflows/variational-applications.yml",
+      "git_blob_sha": "f4807d97123188f6de8bf22ec6ef4370c8de7997"
+    },
+    {
+      "path": ".github/workflows/warm-sweep-pool.yml",
+      "git_blob_sha": "0378029ae51fd89c57ce301cb0cd72859319acf7"
+    },
+    {
+      "path": ".github/workflows/workflow-depth.yml",
+      "git_blob_sha": "a50c0a8db57c8c1dbce9e97e55dd621ac9900d2e"
+    },
+    {
+      "path": "benchmark.py",
+      "git_blob_sha": "45ed5ad75d97a41b1dd7460ada289b63718c54bf"
+    },
+    {
+      "path": "docs/legacy-sdk.md",
+      "git_blob_sha": "4ea86aed6464d609f9a2de0ac2b2bde6582fbd50"
+    },
+    {
+      "path": "examples/alpha_mathematical_workflow.py",
+      "git_blob_sha": "7874ff5228763c3496a56892128605c8c70d1b09"
+    },
+    {
+      "path": "examples/diagnose_phase.py",
+      "git_blob_sha": "711914ac90d08460d0101aa5ce11f0b5d71e6201"
+    },
+    {
+      "path": "examples/first_bell.py",
+      "git_blob_sha": "f4222de6a681ef44af024e7c978fd272a43a4615"
+    },
+    {
+      "path": "examples/first_verification.py",
+      "git_blob_sha": "d148e89ef1ad6e264fab771ff3c96a82464ef059"
+    },
+    {
+      "path": "examples/quantum_engineering.ipynb",
+      "git_blob_sha": "27bb92bb044b0bd31f2dfca086688dd3cf8b7235"
+    },
+    {
+      "path": "examples/run_documentation.py",
+      "git_blob_sha": "b261b0325e420d24dfdae5153f72c2f7d92bf80c"
+    },
+    {
+      "path": "examples/symbolic_qaoa.py",
+      "git_blob_sha": "e5c4dbabfe36b31552050902d68d39a65af6877d"
+    },
+    {
+      "path": "pyproject.toml",
+      "git_blob_sha": "d1561c09f369ff0d5fd27b45f754df496c98e97e"
+    },
+    {
+      "path": "scripts/qualify_namespace_compatibility.py",
+      "git_blob_sha": "70633d1bfa8b3cfdabeecea92120460404ced869"
+    },
+    {
+      "path": "scripts/rehearse_namespace_migration.py",
+      "git_blob_sha": "278b8249cd91e52d69b181513f200495a0afd090"
+    },
+    {
+      "path": "src/ketary/__init__.py",
+      "git_blob_sha": "3114c68f08d33d4411784f0e034592d813938d33"
+    },
+    {
+      "path": "src/ketary/__init__.pyi",
+      "git_blob_sha": "4e56f2ff811d319ca938c3c2caf13ef2a7330ed8"
+    },
+    {
+      "path": "src/ketary/_adapter.py",
+      "git_blob_sha": "f7d1434aa14a61f2638542b8d734159e39875d1c"
+    },
+    {
+      "path": "src/ketary/_algorithms.py",
+      "git_blob_sha": "3b205e889f660b836571eeee07e7078301184b5f"
+    },
+    {
+      "path": "src/ketary/_checks.py",
+      "git_blob_sha": "0388b39d264c044ac52dcc7f646af6c812ed1c18"
+    },
+    {
+      "path": "src/ketary/_circuit.py",
+      "git_blob_sha": "c32eb0654caa19fa7a07aa69fffdc7c761d478f7"
+    },
+    {
+      "path": "src/ketary/_classical.py",
+      "git_blob_sha": "349c1444e0462e7ddc158823efd4daf7f8dde3b5"
+    },
+    {
+      "path": "src/ketary/_contracts.py",
+      "git_blob_sha": "f43ba733db8bef12e96934a0767d3e2a7a7a9467"
+    },
+    {
+      "path": "src/ketary/_ergonomics.py",
+      "git_blob_sha": "5fb216e0d3f1644c84ea79a69009c2dcbb851b1d"
+    },
+    {
+      "path": "src/ketary/_execution.py",
+      "git_blob_sha": "7dd70d09ea64e1c7e18e98566f71fd7bfbc39d17"
+    },
+    {
+      "path": "src/ketary/_external.py",
+      "git_blob_sha": "cb4b5950dbd8615e31498d985545da70f998e7cf"
+    },
+    {
+      "path": "src/ketary/_gate_specs.py",
+      "git_blob_sha": "36f921cdd9c5b1df67742bc679e8a43e26030280"
+    },
+    {
+      "path": "src/ketary/_inspection.py",
+      "git_blob_sha": "8fb7fe91e334018f37c821292c323dbd537a0b44"
+    },
+    {
+      "path": "src/ketary/_observable.py",
+      "git_blob_sha": "60719d9d53c38caabd1b1a7f44950bdc3fb11b54"
+    },
+    {
+      "path": "src/ketary/_optimization.py",
+      "git_blob_sha": "08b48b741322a366d261c56b69e01887cd66b155"
+    },
+    {
+      "path": "src/ketary/_plan.py",
+      "git_blob_sha": "7ae2c8fd76731b29645582c7739fcaa13a1a509c"
+    },
+    {
+      "path": "src/ketary/_replay.py",
+      "git_blob_sha": "aedac7107318a1f4bb81aca619a2905727d212e7"
+    },
+    {
+      "path": "src/ketary/_reports.py",
+      "git_blob_sha": "e60204ea371882adab8982f2a896f81d98ef1220"
+    },
+    {
+      "path": "src/ketary/_resources.py",
+      "git_blob_sha": "39420029d3f09bee88b4981e136753c6e68c30be"
+    },
+    {
+      "path": "src/ketary/_result.py",
+      "git_blob_sha": "713d7d88f72776e150e7995a6e9ae29543805af9"
+    },
+    {
+      "path": "src/ketary/_statistical.py",
+      "git_blob_sha": "dcf048f7548a55b0150d55f6cbfb556bac394c98"
+    },
+    {
+      "path": "src/ketary/_topology.py",
+      "git_blob_sha": "d68183077cee53220a9916bfc419e24c36088526"
+    },
+    {
+      "path": "src/ketary/_trace.py",
+      "git_blob_sha": "ec7fe7b0d23edffff118c60a997fbf758c8bd294"
+    },
+    {
+      "path": "src/ketary/_transpilation.py",
+      "git_blob_sha": "6a6012b4e118afb29032a0b6d4960f7c5168816b"
+    },
+    {
+      "path": "src/ketary/_validation.py",
+      "git_blob_sha": "2603ee786ac58c893cbed29f790468f3cbd29cce"
+    },
+    {
+      "path": "src/ketary/_verification.py",
+      "git_blob_sha": "6d088a75b0a856ed484958a8579c8a6914184a9f"
+    },
+    {
+      "path": "src/ketary/_visualization.py",
+      "git_blob_sha": "022517c676aacb4d7613672cf1007a5745c2cd17"
+    },
+    {
+      "path": "src/ketary/py.typed",
+      "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "tests/fixtures/bell-relative-phase.json",
+      "git_blob_sha": "e16f3d55d23c63dbe72c34c3b46448cac82eaa7d"
+    },
+    {
+      "path": "tests/test_abstraction_advanced.py",
+      "git_blob_sha": "8fe0e435fabb9ec4868fdee625b713a7a3623397"
+    },
+    {
+      "path": "tests/test_abstraction_primitives.py",
+      "git_blob_sha": "e4ac7395b04cdccc1a19cb46448ac191b6227faa"
+    },
+    {
+      "path": "tests/test_agent_task_suite.py",
+      "git_blob_sha": "7e6c6ce878c3eae25399903777e9f1e6d768973d"
+    },
+    {
+      "path": "tests/test_aligned_pair_rotations.py",
+      "git_blob_sha": "a24e7c796a632cbf5791d3bf3fb7f7a1dc41dc97"
+    },
+    {
+      "path": "tests/test_alpha_application_atlas.py",
+      "git_blob_sha": "68ffa62e0bbbf68bdcb3d57d8e0da8dea0d10175"
+    },
+    {
+      "path": "tests/test_alpha_binding_profile.py",
+      "git_blob_sha": "41ef20445854396d0f3cb5c9138bb6abcf8828bf"
+    },
+    {
+      "path": "tests/test_alpha_buffer_normalization.py",
+      "git_blob_sha": "3bc3ac8ba8f6180e8c9f74bc749b2d6a42d9405c"
+    },
+    {
+      "path": "tests/test_alpha_chunk_kernels.py",
+      "git_blob_sha": "e1ed67aafbfee3b32df41039a97952e845ba3a31"
+    },
+    {
+      "path": "tests/test_alpha_composition_preflight.py",
+      "git_blob_sha": "f7b5e2091f0994452eb208113dbb9d902d0733af"
+    },
+    {
+      "path": "tests/test_alpha_control_oracle_corpus.py",
+      "git_blob_sha": "b1b07d08235596e889d414d9f8123d63d84897dc"
+    },
+    {
+      "path": "tests/test_alpha_controlled_profile.py",
+      "git_blob_sha": "2aec337c1f662b44cf5081ae130a5243a5356b52"
+    },
+    {
+      "path": "tests/test_alpha_exact_topk.py",
+      "git_blob_sha": "bab7d4773598ac35184d6998f4ad315bcb45a77d"
+    },
+    {
+      "path": "tests/test_alpha_example_smoke.py",
+      "git_blob_sha": "8e7c85dcad7fd1d18297a46fd8ba2fc7d0679540"
+    },
+    {
+      "path": "tests/test_alpha_final_technical.py",
+      "git_blob_sha": "d34bd6f90d39e2a17fb392f7143edfd03e6c6382"
+    },
+    {
+      "path": "tests/test_alpha_four_closure.py",
+      "git_blob_sha": "cd512ae99f644be48561063ea03c24066812da71"
+    },
+    {
+      "path": "tests/test_alpha_fourth_applications.py",
+      "git_blob_sha": "cbf6d3298a039cb9e5286a0a21d30dbc9f648a36"
+    },
+    {
+      "path": "tests/test_alpha_mixed_parity.py",
+      "git_blob_sha": "3cc368325d1d9a45878a9d17bcd3fdfeb0c21382"
+    },
+    {
+      "path": "tests/test_alpha_native_cost_lab.py",
+      "git_blob_sha": "ae063be68a2b88026613b2f0c52cc9c6971b8966"
+    },
+    {
+      "path": "tests/test_alpha_native_logical_fields.py",
+      "git_blob_sha": "7f0266201569a885a8b661493bae41ee0bd8a70c"
+    },
+    {
+      "path": "tests/test_alpha_operator_metrics_zero.py",
+      "git_blob_sha": "578caa176a3bc9ebcf906642e2ec1cc454c4b70d"
+    },
+    {
+      "path": "tests/test_alpha_parallel_applications.py",
+      "git_blob_sha": "7772713f227a8006a39792ee8d359bb1906e90c8"
+    },
+    {
+      "path": "tests/test_alpha_parallel_preflight.py",
+      "git_blob_sha": "097a591b1ed479967dc8caaa333deacee0a7abae"
+    },
+    {
+      "path": "tests/test_alpha_parameter_contract_closure.py",
+      "git_blob_sha": "c1e009c7a267ec4113004191469fe7b65b766302"
+    },
+    {
+      "path": "tests/test_alpha_parity_profile.py",
+      "git_blob_sha": "f86da6333f8cd822516e8a9fb1f6663aace7cd47"
+    },
+    {
+      "path": "tests/test_alpha_pauli_differential.py",
+      "git_blob_sha": "2cccce73686eb8b70ca904c11e147851c66ae967"
+    },
+    {
+      "path": "tests/test_alpha_pauli_mask_filter.py",
+      "git_blob_sha": "ab0b61369ed8f3115023dce53362cee3ee6585c2"
+    },
+    {
+      "path": "tests/test_alpha_probability_scratch.py",
+      "git_blob_sha": "8fc542537eb2c27e3213449f5956d192439034e2"
+    },
+    {
+      "path": "tests/test_alpha_qpe_direct_construction.py",
+      "git_blob_sha": "7f6648f216b360e8d01881965e23ab1b6c9b9bd4"
+    },
+    {
+      "path": "tests/test_alpha_qpe_power_profile.py",
+      "git_blob_sha": "f93912535ba64219de91e9a1ae5ca65f34018435"
+    },
+    {
+      "path": "tests/test_alpha_rebuild_compare.py",
+      "git_blob_sha": "bedde4649bfae09d2b3d940bed0134744e2cc447"
+    },
+    {
+      "path": "tests/test_alpha_reference_variational.py",
+      "git_blob_sha": "1ddc4019601a56064f0e31234c83598962148125"
+    },
+    {
+      "path": "tests/test_alpha_reference_verification_evolution.py",
+      "git_blob_sha": "4b478f0c4812360a400f50b71a8f608e7b3ba63d"
+    },
+    {
+      "path": "tests/test_alpha_register_addition.py",
+      "git_blob_sha": "984d5d455e6a809a101bd317826bb5ddd6001521"
+    },
+    {
+      "path": "tests/test_alpha_release_evidence.py",
+      "git_blob_sha": "e09d20526fce77cecb92d5ca821a54a282ea9ea3"
+    },
+    {
+      "path": "tests/test_alpha_replay_producer_validation.py",
+      "git_blob_sha": "8cec4d0703c4e867ed19053d0215e032c381bfa6"
+    },
+    {
+      "path": "tests/test_alpha_report_boundary.py",
+      "git_blob_sha": "f500e258e7a606827ac8a8beca311d5ec95f333c"
+    },
+    {
+      "path": "tests/test_alpha_result_observable_reuse.py",
+      "git_blob_sha": "5a3022f849861f950672a7c0ac82331aba2d5253"
+    },
+    {
+      "path": "tests/test_alpha_six_closure.py",
+      "git_blob_sha": "25c121bd504224bd731d95c7403a6a1ede20867a"
+    },
+    {
+      "path": "tests/test_alpha_state_check_preflight.py",
+      "git_blob_sha": "b339d19db520bf8e377a84162bc7171e1fb869c6"
+    },
+    {
+      "path": "tests/test_alpha_state_preparation_reference.py",
+      "git_blob_sha": "65cbdc9c03739f59aea1dbca77f5a9b19246c193"
+    },
+    {
+      "path": "tests/test_alpha_study_oracles.py",
+      "git_blob_sha": "b236007250f0efac64046e8a4f38505295e07d5c"
+    },
+    {
+      "path": "tests/test_alpha_synthesis_depth.py",
+      "git_blob_sha": "0ff1630467e5112d73b6ee30aaa85a4c76b541bd"
+    },
+    {
+      "path": "tests/test_alpha_synthesis_fallback_reuse.py",
+      "git_blob_sha": "770c2d465d7faa6a540b1e8c4b05e5bfb9b6177f"
+    },
+    {
+      "path": "tests/test_alpha_third_closure.py",
+      "git_blob_sha": "c47bde4b6996f4962e723fcd9e8475b0fca74355"
+    },
+    {
+      "path": "tests/test_alpha_toy_h2.py",
+      "git_blob_sha": "34096916b23e483d8d856824da7656d17b574224"
+    },
+    {
+      "path": "tests/test_alpha_tutorial_workflows.py",
+      "git_blob_sha": "e8e9371f52e85c4776509a6c8f542b9e0b175a8e"
+    },
+    {
+      "path": "tests/test_alpha_variational_graphs.py",
+      "git_blob_sha": "bcd373dc0a75760eff3632e6eb0554aee41fabb8"
+    },
+    {
+      "path": "tests/test_alpha_variational_multiobservable.py",
+      "git_blob_sha": "b491341a05f76a7e9a2bda98012711700d94b58a"
+    },
+    {
+      "path": "tests/test_angle_validation_cost.py",
+      "git_blob_sha": "0a128e671b30f36c87c7c001aef23f8467382200"
+    },
+    {
+      "path": "tests/test_api_admission_coverage_evidence.py",
+      "git_blob_sha": "dc84f5452d5d3709e28f8df4266a8c0977fe0ab3"
+    },
+    {
+      "path": "tests/test_api_consistency.py",
+      "git_blob_sha": "54c91c72fc802abfb43e52f3d9152064ecefd9d7"
+    },
+    {
+      "path": "tests/test_api_decision_policy.py",
+      "git_blob_sha": "5fd1e150debe4bf09df87d3e2e6f3ff682390596"
+    },
+    {
+      "path": "tests/test_architecture_audit_hardening.py",
+      "git_blob_sha": "9bbee60ced4d3c7dc6c0b61c8b5796d07aadbe52"
+    },
+    {
+      "path": "tests/test_architecture_boundaries.py",
+      "git_blob_sha": "b4dcbb51618a7fdc93babd4f45aa71d23ababa6c"
+    },
+    {
+      "path": "tests/test_architecture_inventory.py",
+      "git_blob_sha": "d685cef404a06fa3fa400a94d2e1974d9c0c745b"
+    },
+    {
+      "path": "tests/test_backlog_closure_inventory.py",
+      "git_blob_sha": "2d8ef29455aea167d8e327fc7bed8b9c25d12ed4"
+    },
+    {
+      "path": "tests/test_basis_table.py",
+      "git_blob_sha": "73aeaf059a9683885a87cda557df79b50bf8a341"
+    },
+    {
+      "path": "tests/test_batch_ingestion.py",
+      "git_blob_sha": "8d86d9e706eb5fd48c39b952d77419de6695e5cb"
+    },
+    {
+      "path": "tests/test_benchmark_workloads.py",
+      "git_blob_sha": "4def4d5af77df7551150e03939c5abb6f98327f5"
+    },
+    {
+      "path": "tests/test_binding_validation_cost.py",
+      "git_blob_sha": "55b83ca1ce4f559243f7a2580da525dfa9695ebd"
+    },
+    {
+      "path": "tests/test_chunked_pauli.py",
+      "git_blob_sha": "9de45eb6512bb5ae2aacd04634487c365546fae6"
+    },
+    {
+      "path": "tests/test_circuit_challenge.py",
+      "git_blob_sha": "c456f4e86bc472141a5fd33f863079699e73fc9d"
+    },
+    {
+      "path": "tests/test_circuit_patterns.py",
+      "git_blob_sha": "dd92d1c0464166d6bfef1547950b9ff94a1bd61e"
+    },
+    {
+      "path": "tests/test_circuit_rewrite_ladder.py",
+      "git_blob_sha": "52f6d4e128c1d5e2ae1e11b25cdb0f0e879cbd79"
+    },
+    {
+      "path": "tests/test_circuit_writing_study.py",
+      "git_blob_sha": "0e5e570624b18b5278a3b045e990115c623bfec6"
+    },
+    {
+      "path": "tests/test_closure_arithmetic_compare.py",
+      "git_blob_sha": "f2f0844964a896d34e9a243a55c9e1da5bc5e39c"
+    },
+    {
+      "path": "tests/test_closure_numeric_decoder_boundaries.py",
+      "git_blob_sha": "81b5717267511e8c5031d8619d12ad2488d184f2"
+    },
+    {
+      "path": "tests/test_closure_physical_dynamics.py",
+      "git_blob_sha": "5f290eb22587a89f78653798e04febf9415dd90a"
+    },
+    {
+      "path": "tests/test_closure_qec_metrics.py",
+      "git_blob_sha": "2974129b45ca74557118f1cc89632fc73f9ab7c8"
+    },
+    {
+      "path": "tests/test_closure_reversible_logic.py",
+      "git_blob_sha": "e4bb421e247b84707eba1e8db67e0bd8bd197197"
+    },
+    {
+      "path": "tests/test_commuting_evolution.py",
+      "git_blob_sha": "8184237a770026d8dcab39336844316b7061a2df"
+    },
+    {
+      "path": "tests/test_complete_workflows.py",
+      "git_blob_sha": "36a7d88875b37b0a5068eca9ad7b78b8a7a5622b"
+    },
+    {
+      "path": "tests/test_compose_performance_contract.py",
+      "git_blob_sha": "195dddf0ca8865734537ca0fde559ca9377c51a8"
+    },
+    {
+      "path": "tests/test_consolidation_oracles.py",
+      "git_blob_sha": "a6cdc60b5b673caee08b75790bf71241811b361f"
+    },
+    {
+      "path": "tests/test_constrained_qaoa.py",
+      "git_blob_sha": "f9de3791df72018c86968f85a60692cf84b9a7c4"
+    },
+    {
+      "path": "tests/test_controlled_composite_closure.py",
+      "git_blob_sha": "a7c86ecb0bc3466fc3ebbf31c97b0f227e49aa6b"
+    },
+    {
+      "path": "tests/test_copy_replay_inventory.py",
+      "git_blob_sha": "162e86acb81cc12c36d5f1252eda1567d6e61118"
+    },
+    {
+      "path": "tests/test_core_consolidation.py",
+      "git_blob_sha": "a8f4ab1d94b35c4d2b73fe671cbeb79c28cb9c0e"
+    },
+    {
+      "path": "tests/test_coverage_gaps.py",
+      "git_blob_sha": "f2e4f499d4580737072a0a3703c67f97cec028c0"
+    },
+    {
+      "path": "tests/test_coverage_verification_boundaries.py",
+      "git_blob_sha": "1d4f492622f674d2b667361b6372f47353ae0581"
+    },
+    {
+      "path": "tests/test_current_architecture_inventory.py",
+      "git_blob_sha": "a6b9569b45c94652dbbfa6e99e947fc3ca01f83c"
+    },
+    {
+      "path": "tests/test_dependency_inventory.py",
+      "git_blob_sha": "06ef89f5364075d9e1cdee887a663afc31b1b259"
+    },
+    {
+      "path": "tests/test_derivative_staging_transaction.py",
+      "git_blob_sha": "e2f2351376d451198199845c86df567d80ad934f"
+    },
+    {
+      "path": "tests/test_deutsch_jozsa.py",
+      "git_blob_sha": "8db2f9e51a7bff92ce76115f92dd13e7427ed2e9"
+    },
+    {
+      "path": "tests/test_documentation.py",
+      "git_blob_sha": "0fbc02aacff0a5d39c0b4610108cb339fb017930"
+    },
+    {
+      "path": "tests/test_dx_comparison.py",
+      "git_blob_sha": "546a26a93f915c8ad36377f5680e9138873a3a22"
+    },
+    {
+      "path": "tests/test_dx_coverage_promotions.py",
+      "git_blob_sha": "2786f5151a94e893891e66ff142a15e759c294e1"
+    },
+    {
+      "path": "tests/test_dx_decoders.py",
+      "git_blob_sha": "06c8111d8ef1d8b2915e27da4d58010e6b9f61b8"
+    },
+    {
+      "path": "tests/test_dx_execution_coverage.py",
+      "git_blob_sha": "f1a2e8ec96a73fbad723967482a2bff4afb60256"
+    },
+    {
+      "path": "tests/test_dx_language.py",
+      "git_blob_sha": "67bb5848945d49d664d78404274d2975abe69978"
+    },
+    {
+      "path": "tests/test_dynamic_batches.py",
+      "git_blob_sha": "cf084c8c3b321291edf0dba69770efb2779cadbf"
+    },
+    {
+      "path": "tests/test_epic_binding_retention.py",
+      "git_blob_sha": "923107501526e446301ed823d5253df26757d139"
+    },
+    {
+      "path": "tests/test_epic_oracle_control_sweep.py",
+      "git_blob_sha": "2ccc0c28b3a19578faf7071dcece9a4ffd315321"
+    },
+    {
+      "path": "tests/test_epic_product_emission.py",
+      "git_blob_sha": "f66eb769456ae2dc92e2b9e17d4850d9cc8e3da8"
+    },
+    {
+      "path": "tests/test_epic_runtime_first.py",
+      "git_blob_sha": "d712e9c7f3b77b5f5d8d00128b30edd69c2ccbbd"
+    },
+    {
+      "path": "tests/test_evolution_refinement.py",
+      "git_blob_sha": "0c7b7fb91613fb63edeb88e532e57f008ba37561"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "git_blob_sha": "2676f930765093e1fdb90136cf3d48ff3aa474ea"
+    },
+    {
+      "path": "tests/test_execution_boundary.py",
+      "git_blob_sha": "a499303d152f94e8cd6b74510520f1990948a2d2"
+    },
+    {
+      "path": "tests/test_experiment_batches.py",
+      "git_blob_sha": "ca3094f42a065a3c2a46097da9b7ea3bc1273996"
+    },
+    {
+      "path": "tests/test_expressive_composition.py",
+      "git_blob_sha": "68343b6cf8c250d6bda5e09eedb0e45477b36178"
+    },
+    {
+      "path": "tests/test_external_verifier.py",
+      "git_blob_sha": "658d192b564042296f80841b563fa2520d2280a4"
+    },
+    {
+      "path": "tests/test_five_front_integration.py",
+      "git_blob_sha": "586c057febc236c3739ea01692088ca7c93a1699"
+    },
+    {
+      "path": "tests/test_fluent_scalar_dispatch.py",
+      "git_blob_sha": "f504894c3a508feb5f1aa8c60fffff7464433213"
+    },
+    {
+      "path": "tests/test_generated_algebra_shrinking.py",
+      "git_blob_sha": "2ecbc8da02cc8a3d130c5e45c7e245b61bcacbc8"
+    },
+    {
+      "path": "tests/test_generative_semantics.py",
+      "git_blob_sha": "f548313f23d13e2015cba2692b82f63df4896e98"
+    },
+    {
+      "path": "tests/test_hamiltonian_phase_oracles.py",
+      "git_blob_sha": "5c908d3b6b23b8bc767e74d38767d800e2fb7f7c"
+    },
+    {
+      "path": "tests/test_high_level_benchmark.py",
+      "git_blob_sha": "cebe02c7bb6526402e9506e853152774cf1bec6a"
+    },
+    {
+      "path": "tests/test_integration_evidence_registry.py",
+      "git_blob_sha": "7bbe94d08a59e5463d60d8658f436339f1d087c7"
+    },
+    {
+      "path": "tests/test_l0_gates.py",
+      "git_blob_sha": "7239cabe7348caf8235e749c0f6632f19e87beae"
+    },
+    {
+      "path": "tests/test_language_corpus.py",
+      "git_blob_sha": "ed9a875e11e1901c588e7b7908729678dd5ea34a"
+    },
+    {
+      "path": "tests/test_language_promotions.py",
+      "git_blob_sha": "6cf75fe5a01ce965a09edd0d75cc0226cae098f1"
+    },
+    {
+      "path": "tests/test_logical_optimization.py",
+      "git_blob_sha": "1c732e2788b202e90a86b1bdd59d024f519b609b"
+    },
+    {
+      "path": "tests/test_logical_transpile.py",
+      "git_blob_sha": "10e0fc354648114cc987a87c5152e24a98ad9bb5"
+    },
+    {
+      "path": "tests/test_math_and_mode_oracles.py",
+      "git_blob_sha": "8caed8213c900e6684308c2775a8b350a8d2d12b"
+    },
+    {
+      "path": "tests/test_math_edges.py",
+      "git_blob_sha": "7052a8dc5e0cccb721f10a09e741ada4d12e6b4c"
+    },
+    {
+      "path": "tests/test_math_resources.py",
+      "git_blob_sha": "22181d12ec9e858ba08caed5fcd66b1f0c76e664"
+    },
+    {
+      "path": "tests/test_mathematical_contract_matrix.py",
+      "git_blob_sha": "711c0f25491f1f823692f8174681e8e4a0e39d3b"
+    },
+    {
+      "path": "tests/test_matrix_free_runtime.py",
+      "git_blob_sha": "fa233a6d7a06f55fdeaf40e87270333c3dd7af74"
+    },
+    {
+      "path": "tests/test_maturity_workflow.py",
+      "git_blob_sha": "ec3c88ff1b7acb0660e6f8a4084a55228fcef743"
+    },
+    {
+      "path": "tests/test_native_adjacent_gate_fusion.py",
+      "git_blob_sha": "cd30bdae29f24800d732512eb4dbc94cbca40878"
+    },
+    {
+      "path": "tests/test_native_backend_boundary.py",
+      "git_blob_sha": "88463284d3c67a69bf9607c12aead92427ec3e64"
+    },
+    {
+      "path": "tests/test_native_batch_transaction.py",
+      "git_blob_sha": "d34e24ba6a8a0483fde3c3cbeaec61dabe42ac32"
+    },
+    {
+      "path": "tests/test_native_expectation_boundary.py",
+      "git_blob_sha": "183ef4c8a8f42cc2c1afb87a380b50f6e7b10f9d"
+    },
+    {
+      "path": "tests/test_native_hot_paths.py",
+      "git_blob_sha": "b9b43ba8ef024a67a3c71f172f9d88161ea7a0ab"
+    },
+    {
+      "path": "tests/test_native_stage_profile.py",
+      "git_blob_sha": "340aeeb430b234521fecece4aa86f8765c956e22"
+    },
+    {
+      "path": "tests/test_native_variational_ansatz.py",
+      "git_blob_sha": "12a015f6be711ff61356fa897317fdd28d8eb821"
+    },
+    {
+      "path": "tests/test_numeric_architecture_closure.py",
+      "git_blob_sha": "6e8540d42b568904de44fb824c3cdf010d584cd0"
+    },
+    {
+      "path": "tests/test_observable_expressions.py",
+      "git_blob_sha": "0e58943cea056452ec37b177af5f7d229c925cfc"
+    },
+    {
+      "path": "tests/test_observable_on.py",
+      "git_blob_sha": "735b7e831389ea7f87941870b6c14c2201c798ce"
+    },
+    {
+      "path": "tests/test_observable_reuse.py",
+      "git_blob_sha": "d1047d7ffe58117eac830c778a4dae358794451a"
+    },
+    {
+      "path": "tests/test_observable_workflows.py",
+      "git_blob_sha": "b4da8b8ccaa272f9f293bc7d2c4702a056df47de"
+    },
+    {
+      "path": "tests/test_occurrence_gradient.py",
+      "git_blob_sha": "ea18deb1759069eb6eba1cda86e6bc4d17847e9e"
+    },
+    {
+      "path": "tests/test_operator_contract.py",
+      "git_blob_sha": "84f8d907031f33bab5f55dc825c9f5f843403138"
+    },
+    {
+      "path": "tests/test_ordered_pair_gates.py",
+      "git_blob_sha": "790ed27c2b37b55b731b410bec743481ed7098dd"
+    },
+    {
+      "path": "tests/test_parallel_math_qualification.py",
+      "git_blob_sha": "29cf71c820949ad7bada942724771d6d4ef89d03"
+    },
+    {
+      "path": "tests/test_parallel_verification_qualification.py",
+      "git_blob_sha": "d13534955e095071c3f59169a4059a80592d4b31"
+    },
+    {
+      "path": "tests/test_parameter_workflow.py",
+      "git_blob_sha": "5640b2f1753ce43c406d7f414f7d5e055b9eef74"
+    },
+    {
+      "path": "tests/test_pauli_query_reuse.py",
+      "git_blob_sha": "ee5baa713e9692f3db99c02ac6def00df2d984e8"
+    },
+    {
+      "path": "tests/test_pauli_synthesis.py",
+      "git_blob_sha": "f878b4d67ca68631a7179ed83115c25992515f30"
+    },
+    {
+      "path": "tests/test_prealpha_api.py",
+      "git_blob_sha": "324ba3aec06a511a212fa7a76aad7769db2fc4b0"
+    },
+    {
+      "path": "tests/test_prealpha_example.py",
+      "git_blob_sha": "58eefa3dbd3f171aef2f747210030c1297693d8c"
+    },
+    {
+      "path": "tests/test_preflight_verdict_hardening.py",
+      "git_blob_sha": "d9b6889665a437ccae5d56fbe5fc6d74d69d0e0e"
+    },
+    {
+      "path": "tests/test_priority_application_metrics.py",
+      "git_blob_sha": "e915160bf85c5486d747621999d7634cff077cca"
+    },
+    {
+      "path": "tests/test_priority_architecture_inventory.py",
+      "git_blob_sha": "7e3d2a4adcf5170ac35f9c4dfd5d06a272913117"
+    },
+    {
+      "path": "tests/test_priority_ci_contract.py",
+      "git_blob_sha": "54ed7bde7cb6c8c818cb45818688e23b2e886e3c"
+    },
+    {
+      "path": "tests/test_priority_qec_channel.py",
+      "git_blob_sha": "eed89a0b9ec055bd3774571ad1a16ca2eca673d9"
+    },
+    {
+      "path": "tests/test_priority_transaction_safety.py",
+      "git_blob_sha": "1ab74807131b5079e2b14b71e2944d4c3c4c495d"
+    },
+    {
+      "path": "tests/test_product_formula_cost_and_shrink.py",
+      "git_blob_sha": "f2cc9aef55836d8edace44e842b9fa3d3f422701"
+    },
+    {
+      "path": "tests/test_production_annotated_projection.py",
+      "git_blob_sha": "7b5df7adaf0842381fa8d5ae9c66c919303e0524"
+    },
+    {
+      "path": "tests/test_production_approx_geometry.py",
+      "git_blob_sha": "03ba7cdcf51c50f26c310432bb02e8b6ed0eef25"
+    },
+    {
+      "path": "tests/test_production_channels_complex.py",
+      "git_blob_sha": "1c5b156d1d4cb2313a7881367329be6fbc8c2b26"
+    },
+    {
+      "path": "tests/test_production_controlled_gradient.py",
+      "git_blob_sha": "38420faf9b264beb0414fffbb4e18a7a77674b45"
+    },
+    {
+      "path": "tests/test_production_dense_and_dynamic.py",
+      "git_blob_sha": "727f6beb2e6b02b6b141e72d8d7627715050509f"
+    },
+    {
+      "path": "tests/test_production_exact_coverage.py",
+      "git_blob_sha": "1744d151141017d9ecc549a9cb3644126b9c1f30"
+    },
+    {
+      "path": "tests/test_production_final_mutants.py",
+      "git_blob_sha": "ba8596831e3ae47fdd5e7a6cdc7ca3a8caf21468"
+    },
+    {
+      "path": "tests/test_production_generated_oracles.py",
+      "git_blob_sha": "c3a75b7c1d2a75a3b65ca6243eaa6ad547b974ea"
+    },
+    {
+      "path": "tests/test_production_hessian.py",
+      "git_blob_sha": "bb9cb2d3b43f3b7abdeb260ecd25082638f95d02"
+    },
+    {
+      "path": "tests/test_production_local_channels.py",
+      "git_blob_sha": "a48efeb0a1704c09f575f34fb0f8ab2b91ec73f6"
+    },
+    {
+      "path": "tests/test_production_math_oracles.py",
+      "git_blob_sha": "ae22e393a068fd8040a82174831a83241fdc72b1"
+    },
+    {
+      "path": "tests/test_production_mutation_evidence.py",
+      "git_blob_sha": "46e5426a0d424e54de1527a8ea4dea84682ee316"
+    },
+    {
+      "path": "tests/test_production_native_faults.py",
+      "git_blob_sha": "887d9aae810130430f2ffa98cf1d18bea274fccd"
+    },
+    {
+      "path": "tests/test_production_nested_dynamic.py",
+      "git_blob_sha": "2ef0cd286de69520e0d4c173e0e4b2161e5fe939"
+    },
+    {
+      "path": "tests/test_production_pauli_robustness.py",
+      "git_blob_sha": "1ffc1849b52e71a1148e326b10de251ae9373518"
+    },
+    {
+      "path": "tests/test_production_qgt.py",
+      "git_blob_sha": "3933ff2072084dac6c57de7ce30d1b075b79b3fb"
+    },
+    {
+      "path": "tests/test_production_semantic_mutants.py",
+      "git_blob_sha": "509cb263d6360e9e8746fadc096e72e75195a46a"
+    },
+    {
+      "path": "tests/test_production_workflow_batch1.py",
+      "git_blob_sha": "70f8793763ed8d3d08ca888b28dcfbc41573746e"
+    },
+    {
+      "path": "tests/test_production_workflow_batch2.py",
+      "git_blob_sha": "a96db23fe71078f25c87ca6abaa06963bf723aee"
+    },
+    {
+      "path": "tests/test_protocol_oracles.py",
+      "git_blob_sha": "de3dab0c3d0432fea04906559da8b5eba1b4e887"
+    },
+    {
+      "path": "tests/test_public_api.py",
+      "git_blob_sha": "a27256d9704ac2cdc1f115baf2e57c0ccf5346d1"
+    },
+    {
+      "path": "tests/test_public_defect_oracles.py",
+      "git_blob_sha": "f37eb0adbf6f0d97767abf10bad35fa64d6c13db"
+    },
+    {
+      "path": "tests/test_published_circuit_study.py",
+      "git_blob_sha": "64883cf5fe4836888ab2f79885a45e789bf21964"
+    },
+    {
+      "path": "tests/test_qec_logical_syndrome_oracles.py",
+      "git_blob_sha": "ebfdb4c4d201895c64976332a8851c9847fea784"
+    },
+    {
+      "path": "tests/test_qiskit.py",
+      "git_blob_sha": "fa80ebe07fd13be471ca3d4432bbe0cb07345169"
+    },
+    {
+      "path": "tests/test_qiskit_workflow_coverage.py",
+      "git_blob_sha": "a08e1d1b02b4b8a42c20852515e2a4a0d2597cd0"
+    },
+    {
+      "path": "tests/test_qml_workflow_qualification.py",
+      "git_blob_sha": "a2d1a0a72d41a3c5a0b2ab965520f6ef77fa07a7"
+    },
+    {
+      "path": "tests/test_quantum_checks.py",
+      "git_blob_sha": "4be2b2795691ec42b8fa046055a98e3ddbd4f3bf"
+    },
+    {
+      "path": "tests/test_query_plan_amortization.py",
+      "git_blob_sha": "628bc157d4fe54dbb716bc5b616386201cc08af9"
+    },
+    {
+      "path": "tests/test_query_plan_cost.py",
+      "git_blob_sha": "7c20fd24cb08aa6e2362406719e14654b2eadfdd"
+    },
+    {
+      "path": "tests/test_query_plan_snapshot.py",
+      "git_blob_sha": "6bb31109725d5649214d04428548d4cae9e1d004"
+    },
+    {
+      "path": "tests/test_replay.py",
+      "git_blob_sha": "72c8125a87d9663dafb4dd92e825d1ed916efe22"
+    },
+    {
+      "path": "tests/test_resource_bounds.py",
+      "git_blob_sha": "c6a6194ce9756a9a305def07e42234aa03582e81"
+    },
+    {
+      "path": "tests/test_result.py",
+      "git_blob_sha": "40bd4d398bf63b028447deafa9792657f621a0b1"
+    },
+    {
+      "path": "tests/test_sampling_dispatch.py",
+      "git_blob_sha": "9938f16267378db5fd8dbb036720bbcbf8f43882"
+    },
+    {
+      "path": "tests/test_scalar_pauli_clamp.py",
+      "git_blob_sha": "b3963de6898b4a797d1dc0e9cc1146ea67371ef7"
+    },
+    {
+      "path": "tests/test_sdk_advanced_algorithms.py",
+      "git_blob_sha": "298321d2688e5a9a2ee811f475feccbba1c561f3"
+    },
+    {
+      "path": "tests/test_sdk_algorithms.py",
+      "git_blob_sha": "c6cd573500a4fe41309eac618295fe75a30cc80d"
+    },
+    {
+      "path": "tests/test_sdk_alignment_and_simon.py",
+      "git_blob_sha": "ac3b4386a49a9f1b891bb68af2d4c452f93a06a1"
+    },
+    {
+      "path": "tests/test_sdk_classical_api.py",
+      "git_blob_sha": "daeb99269f6bbdcffd325fb4eef5d4428b341504"
+    },
+    {
+      "path": "tests/test_sdk_contracts_analysis.py",
+      "git_blob_sha": "e28fba263e63d86b4f28041b8156614dcb043f14"
+    },
+    {
+      "path": "tests/test_sdk_core_upgrade.py",
+      "git_blob_sha": "cc109ccdce53fa0226e4927866b919934ee7069c"
+    },
+    {
+      "path": "tests/test_sdk_final_regressions.py",
+      "git_blob_sha": "cd4eb07bd54efd299014678b975faf09b3f050e9"
+    },
+    {
+      "path": "tests/test_sdk_gates_math.py",
+      "git_blob_sha": "a42fe90994e15870d7607526978b3df3259533ed"
+    },
+    {
+      "path": "tests/test_sdk_hardening.py",
+      "git_blob_sha": "5eaff484cf13d92cc3d07a351522eb0da9bfb7f3"
+    },
+    {
+      "path": "tests/test_sdk_notebook.py",
+      "git_blob_sha": "c2c26e36a6073f3fe8496b4bd026e79b95dc69e8"
+    },
+    {
+      "path": "tests/test_sdk_symbolic.py",
+      "git_blob_sha": "50976de204a8a8e4f821f26b71177957e2f6a987"
+    },
+    {
+      "path": "tests/test_sdk_visualization.py",
+      "git_blob_sha": "5d220feed3e35f00973fa643914d845462a46b87"
+    },
+    {
+      "path": "tests/test_seeded_verification.py",
+      "git_blob_sha": "292b26e1328ed7e662a115aaff491fe2f97ecf26"
+    },
+    {
+      "path": "tests/test_shot_boundary_closure.py",
+      "git_blob_sha": "9fe76a08ec4dd4dec0385026fd2147cf9e0e3d96"
+    },
+    {
+      "path": "tests/test_statevector_ownership.py",
+      "git_blob_sha": "24dc9d621a793dd8df68b2bc14d81d99d5bbc142"
+    },
+    {
+      "path": "tests/test_statistical_and_plan.py",
+      "git_blob_sha": "146a2730929404700f09b8df7156002033b62e1c"
+    },
+    {
+      "path": "tests/test_sweep_binding_cost.py",
+      "git_blob_sha": "f6b23c3b07e480aaba353bc5cf27bd6efc58c352"
+    },
+    {
+      "path": "tests/test_sweep_preparation.py",
+      "git_blob_sha": "45cd684c4631d741c331880828c60d8066c0885a"
+    },
+    {
+      "path": "tests/test_symbolic_batch_runtime.py",
+      "git_blob_sha": "9b90f56d829a79b883ae6bad93beada4bc9042b1"
+    },
+    {
+      "path": "tests/test_symbolic_block_composition.py",
+      "git_blob_sha": "0002010a111fc45ae006babcacf091969f7f8898"
+    },
+    {
+      "path": "tests/test_symbolic_composition_cost.py",
+      "git_blob_sha": "3666dce96daedc91ce91797b8456882c8328e3fe"
+    },
+    {
+      "path": "tests/test_symbolic_evolution.py",
+      "git_blob_sha": "d551b462825c03576f1eebef48c928692262ec6a"
+    },
+    {
+      "path": "tests/test_symbolic_suffix.py",
+      "git_blob_sha": "d3f4bc1f04f98d160b7f152c2207b02a21658934"
+    },
+    {
+      "path": "tests/test_trace_diagnostics.py",
+      "git_blob_sha": "2f34acecc47d9e948ab4088c00d3f8297ece6fec"
+    },
+    {
+      "path": "tests/test_variance_cancellation_rss.py",
+      "git_blob_sha": "a95328c47f093f2115978d1acadf639e35e8b90b"
+    },
+    {
+      "path": "tests/test_variance_identity_shift.py",
+      "git_blob_sha": "5b63395157f736268e1420db721427d1cf6e1cfa"
+    },
+    {
+      "path": "tests/test_variational_applications.py",
+      "git_blob_sha": "bea26ca8259968e9301451463f435c80b4b0ac70"
+    },
+    {
+      "path": "tests/test_variational_conditioning_workflow.py",
+      "git_blob_sha": "f06e80eca8faf88d0f056d89d2f9e5a083d9be73"
+    },
+    {
+      "path": "tests/test_variational_objective_oracles.py",
+      "git_blob_sha": "b709096c54e978e341de7524c8e7a6fcad96e318"
+    },
+    {
+      "path": "tests/test_verification_foundations.py",
+      "git_blob_sha": "189fec7528d219d1b12093a5433813888571bb01"
+    },
+    {
+      "path": "tests/test_verification_workflow.py",
+      "git_blob_sha": "d81f07d58e6a10a89279f9ca4f4c01fb5feec05d"
+    },
+    {
+      "path": "tests/test_wave1_contract_matrix.py",
+      "git_blob_sha": "4894425fc2ff39f424b23012621a190bcb85cfd1"
+    },
+    {
+      "path": "tests/test_wave1_gate_metrics.py",
+      "git_blob_sha": "14b9c6d86e147e7958eb7c933cc86f842e8bc5de"
+    },
+    {
+      "path": "tests/test_wave1_integration_ledger.py",
+      "git_blob_sha": "c5a696694cb347f837caaef5f68443a056c50b86"
+    },
+    {
+      "path": "tests/test_wave2_entanglement_composition.py",
+      "git_blob_sha": "864f19f7d393b953fa645f980046de469203be84"
+    },
+    {
+      "path": "tests/test_wave2_verification_reports.py",
+      "git_blob_sha": "baf2fe47ce229f8a9dc096bad47a3e3095ae5f84"
+    },
+    {
+      "path": "tests/test_witness_restart_minimization.py",
+      "git_blob_sha": "d5b75ebed0873512c7735959494b24aa69ceff45"
+    },
+    {
+      "path": "tests/test_workflow_depth.py",
+      "git_blob_sha": "c46219949e7d4fd800ab14c5a93005be602ade19"
+    },
+    {
+      "path": "tests/typing/consumer.py",
+      "git_blob_sha": "6596b67e60fdccc9cb1f278df99f1aa05e7cfa3d"
+    },
+    {
+      "path": "tests_dynamic/test_alpha_phase_error_repetition.py",
+      "git_blob_sha": "85d7c949554f821e37350382c71402abe4ddcf90"
+    },
+    {
+      "path": "tests_dynamic/test_alpha_qec_syndrome.py",
+      "git_blob_sha": "53e45e63eb21166b50ebbdf30c858d03aaa4d9ff"
+    },
+    {
+      "path": "tests_dynamic/test_alpha_six_dynamic.py",
+      "git_blob_sha": "1b82fd552b29e8c404a789eeb49175b30f7af908"
+    },
+    {
+      "path": "tests_dynamic/test_dx_teleportation.py",
+      "git_blob_sha": "45b544bad518e7fc3e692a06cd5dc85dddddd636"
+    },
+    {
+      "path": "tests_dynamic/test_reset_vs_uncompute.py",
+      "git_blob_sha": "db3ec599abda2b674997ecf96020b0f1b12db5c4"
+    },
+    {
+      "path": "tests_dynamic/test_shot_provenance.py",
+      "git_blob_sha": "5a25efef954cb7923bbba10691117926d708afca"
+    },
+    {
+      "path": "tests_dynamic/test_shots.py",
+      "git_blob_sha": "6a635af914e5ec67a99af7d70618ea5a1af83f5f"
+    },
+    {
+      "path": "tests_dynamic/test_wave1_dynamic_protocols.py",
+      "git_blob_sha": "768447aa7255b731f4a3a12fa5cf372e1700ed80"
+    },
+    {
+      "path": "tests_external/test_qcec_native.py",
+      "git_blob_sha": "19333b4e26db995b463643ba0890cbe7f932241b"
+    }
+  ],
+  "retained_workflows": [
+    ".github/workflows/native-dependency-audit.yml",
+    ".github/workflows/qcontract-acceptance-traceability.yml",
+    ".github/workflows/qcontract-alpha.yml",
+    ".github/workflows/qcontract-canonical-core.yml",
+    ".github/workflows/qcontract-comparative-b1.yml",
+    ".github/workflows/qcontract-comparative-pilots.yml",
+    ".github/workflows/qcontract-external-corpus.yml",
+    ".github/workflows/qcontract-lean-pilot.yml",
+    ".github/workflows/qcontract-local-identity.yml",
+    ".github/workflows/qcontract-local-release-rehearsal.yml",
+    ".github/workflows/qcontract-local-rollback.yml",
+    ".github/workflows/qcontract-native-source.yml",
+    ".github/workflows/qcontract-paired-performance.yml",
+    ".github/workflows/qcontract-qcec-pilot.yml",
+    ".github/workflows/qcontract-stim-pilot.yml",
+    ".github/workflows/qcontract-v0-api-pilot.yml",
+    ".github/workflows/qcontract-v0-core.yml",
+    ".github/workflows/qcontract-v0-preview.yml",
+    ".github/workflows/qcontract-v0-qasm.yml"
+  ],
+  "scope": "Candidate only; current QContract package sources unchanged. No namespace replacement, remote branch deletion, merge, release or history rewrite. Required-check configuration not readable."
+}

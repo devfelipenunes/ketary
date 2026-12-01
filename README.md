@@ -46,10 +46,9 @@ This is not general 1024-wire simulation. Numerical execution is not proof.
 - `packages/qcontract-native-engine/pyo3/`: authoritative Rust extension.
 - `research/native_contract_engine/`: native research, compatibility shims and qualified local staging.
 - `research/qcontract_lean/`: scoped formal experiments.
-- Historical implementation: retained only for compatibility and regression evidence.
 
-The root project metadata is retained for historical compatibility and is not
-the QContract distribution. Use the canonical package above, not root `pip install .`.
+The repository root is not an installable distribution. Build the independent
+core or the optional native profile from its canonical package.
 ## Development status
 
 The default branch is the preserved local Alpha. Next-version work remains
@@ -63,12 +62,5 @@ isolated and is not part of the Alpha distribution.
 
 Dedicated-host performance and independent review remain separate gates.
 Do not treat research-only diagnostics as production or release approval.
-
-## Historical SDK
-
-The historical Qiskit-based SDK is retained for compatibility and regression.
-See the [legacy SDK guide](docs/legacy-sdk.md) for its original examples,
-installation instructions, and documentation links. It is not the current
-QContract core.
 
 Apache-2.0; see [LICENSE](LICENSE) and [third-party review](docs/third-party-review.md).

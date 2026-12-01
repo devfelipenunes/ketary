@@ -51,7 +51,7 @@ unqualified. #616, #618 and #619 have integrated; historical #573, #566,
 These are actual current identities, not a proposal to publish them.
 Do not rename the independent core to qcontract until the existing native
 facade namespace collision has a tested migration and compatibility policy.
-Keep Qiskit optional for QContract. Root project installation remains legacy.
+Keep Qiskit optional for QContract. Install only from a qualified canonical package.
 A final public identity, stable import surface and owner approval remain gates.
 Native mathematical source extraction still uses an explicit allowlist; a
 facade move alone is not full native source migration.
