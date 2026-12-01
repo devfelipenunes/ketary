@@ -2,6 +2,7 @@
 import importlib.util
 from pathlib import Path
 import sys
+import subprocess
 import qcontract as qc
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -18,7 +19,10 @@ def main():
         ns={}
         for block in blocks:
             exec(compile(block.split("```",1)[0],name,"exec"),ns)
-    print("All three independent entry documents passed without Qiskit or the retired SDK")
+    help_text=subprocess.check_output([sys.executable,"-I","-m","qcontract.preview_cli","--help"],text=True)
+    assert help_text.startswith("usage: qcontract "),help_text
+    assert "qcontract-preview" not in help_text
+    print("All three independent entry documents and canonical CLI help passed without Qiskit or the retired SDK")
 
 if __name__=="__main__":
     main()

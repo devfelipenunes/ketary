@@ -13,7 +13,7 @@ def read_bounded(path,cap):
     return raw
 
 def main(argv=None):
-    parser=argparse.ArgumentParser(prog="qcontract-preview")
+    parser=argparse.ArgumentParser(prog="qcontract")
     sub=parser.add_subparsers(dest="command",required=True)
     init=sub.add_parser("init");init.add_argument("directory")
     sub.add_parser("describe")
