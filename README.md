@@ -9,6 +9,8 @@ or public package publication is claimed.
 
 ## Start with the local Alpha
 
+[Five-minute first contract](docs/qcontract/first-contract.md) — specify a property, detect a phase error and replay evidence.
+
 Use Python 3.12 and a reviewed local wheel. From a verified checkout, build
 the independent core directly from its canonical package:
 

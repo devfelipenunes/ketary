@@ -1476,11 +1476,13 @@
     ".github/workflows/qcontract-comparative-b1.yml",
     ".github/workflows/qcontract-comparative-pilots.yml",
     ".github/workflows/qcontract-external-corpus.yml",
+    ".github/workflows/qcontract-integrated-evidence.yml",
     ".github/workflows/qcontract-lean-pilot.yml",
     ".github/workflows/qcontract-local-identity.yml",
     ".github/workflows/qcontract-local-release-rehearsal.yml",
     ".github/workflows/qcontract-local-rollback.yml",
     ".github/workflows/qcontract-native-source.yml",
+    ".github/workflows/qcontract-next-session.yml",
     ".github/workflows/qcontract-paired-performance.yml",
     ".github/workflows/qcontract-qcec-pilot.yml",
     ".github/workflows/qcontract-stim-pilot.yml",
@@ -1489,5 +1491,11 @@
     ".github/workflows/qcontract-v0-preview.yml",
     ".github/workflows/qcontract-v0-qasm.yml"
   ],
-  "scope": "Candidate only; current QContract package sources unchanged. No namespace replacement, remote branch deletion, merge, release or history rewrite. Required-check configuration not readable."
+  "scope": "Candidate only; current QContract package sources unchanged. No namespace replacement, remote branch deletion, merge, release or history rewrite. Required-check configuration not readable.",
+  "integration": {
+    "architecture": "74c20302eeffe50aafb1b7c08872507cca4fe4ad",
+    "optimization": "0a96cb80594a7f334b7a93fccb692911a90b5de4",
+    "maintenance": "36e2ea3dd474167267a9f32f9e6ab990be13df89",
+    "base": "8f5aa1c13e407be60a0b9a721a815034e1c5c877"
+  }
 }

@@ -1,0 +1,75 @@
+name: QContract next session integration
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'packages/qcontract-core/src/qcontract_v0_preview/next_session.py'
+      - 'packages/qcontract-core/src/qcontract_v0_preview/_next_*'
+      - 'experiments/next_session_acceptance.py'
+      - 'experiments/next_session_audit.py'
+      - 'experiments/next_evidence_efficiency.py'
+      - 'experiments/next_architecture_regression.py'
+      - 'experiments/next_evidence_mutations.py'
+      - 'experiments/next_final_endurance.py'
+      - 'packages/qcontract-core/src/qcontract_v0_preview/portable_report.py'
+      - '.github/workflows/qcontract-next-session.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrated:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [core, native]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - if: matrix.profile == 'native'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-ubuntu-22.04
+          run-id: 46487935537
+          github-token: ${{ github.token }}
+          path: frozen-alpha
+      - if: matrix.profile == 'native'
+        run: |
+          python - <<'PY'
+          import pathlib, hashlib
+          p=pathlib.Path("frozen-alpha/bundle")
+          expected={"qcontract_native_alpha_local-0.1.0-cp312-cp312-manylinux_2_34_x86_64.whl":"7768408b76bcc74ccff3ed8012b428ee9ea87a20e249a60a97488fd8e98f143c","qcontract_alpha_local-0.1.0a3-py3-none-any.whl":"4d2df97a51594b4738d6050eef3f632cab180f8e1052b5e2188ee64bb984a66c"}
+          for n,h in expected.items():assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h
+          PY
+          python -m pip install frozen-alpha/bundle/qcontract_alpha_local*.whl frozen-alpha/bundle/qcontract_native_alpha_local*.whl
+      - run: |
+          python -m pip wheel --no-deps --wheel-dir dist ./packages/qcontract-core
+          python -m pip install --no-deps dist/*.whl
+          python -m pip check
+      - run: python -I experiments/next_session_acceptance.py ${{ matrix.profile == 'native' && '--native' || '' }} > next-session.json
+      - run: python -I experiments/next_session_audit.py > next-session-audit.json
+      - run: python -I experiments/next_evidence_efficiency.py > next-evidence-efficiency.json
+      - run: python -I experiments/next_architecture_regression.py ${{ matrix.profile == 'native' && '--native' || '' }} > next-architecture-regression.json
+      - run: python -I experiments/next_evidence_mutations.py > next-evidence-mutations.json
+      - name: Final endurance and independent dense oracle
+        env:
+          QCONTRACT_QUALIFICATION_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python -I experiments/next_final_endurance.py ${{ matrix.profile == 'native' && '--native' || '' }} > next-final-endurance.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: next-session-${{ matrix.profile }}
+          path: |
+            next-session.json
+            next-session-audit.json
+            next-evidence-efficiency.json
+            next-architecture-regression.json
+            next-evidence-mutations.json
+            next-final-endurance.json
+          if-no-files-found: error
