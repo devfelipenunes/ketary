@@ -31,12 +31,18 @@ def main(out,profile):
                         rows.append({"width":w,"family":family,"n":n,"density":density,"budget":budget,"summary":hashlib.sha256(got.summary()).hexdigest()})
                     s.clear()
                     if len(p.operations)<=4096:
-                        r=s.evaluate(p,plan,evidence=True)
-                        # Evidence may be partial when per-report size budget caps large batches.
-                        if r.wide_evidence is not None:
-                            ck=check_report(p,plan,r.wide_evidence)
-                            assert ck.status==r.wide_evidence_status and ck.status!="invalid"
-                        rows.append({"width":w,"family":family,"n":n,"density":density,"evidence":hashlib.sha256(r.wide_evidence or b"").hexdigest(),"status":r.wide_evidence_status})
+                        try:
+                            r=s.evaluate(p,plan,evidence=True)
+                        except ValueError as exc:
+                            # Frozen Alpha can exhaust the report byte cap. Preserve
+                            # the exact fail-closed outcome in the parity comparison.
+                            assert str(exc) in ("report byte cap","certificate size")
+                            rows.append({"width":w,"family":family,"n":n,"density":density,"evidence_error":str(exc),"status":"rejected-by-cap"})
+                        else:
+                            if r.wide_evidence is not None:
+                                ck=check_report(p,plan,r.wide_evidence)
+                                assert ck.status==r.wide_evidence_status and ck.status!="invalid"
+                            rows.append({"width":w,"family":family,"n":n,"density":density,"evidence":hashlib.sha256(r.wide_evidence or b"").hexdigest(),"status":r.wide_evidence_status})
                     if profile=="candidate":
                         basis=getattr(s._prepared,"basis",None)
                         if basis is not None:selected+=1
