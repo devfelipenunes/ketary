@@ -65,4 +65,23 @@ This is a conservative engineering desk review, not independent sign-off. All 60
 | W12.04 | pending | dry-run, rollback and owner-approved release; no publication authorized Local metadata rehearsal only; no registry approval. |
 | W12.05 | partial | post-V0 non-goals documented; owner decision and final release limits pending |
 
+## Checkpoint update — R55–R66
+
+#664 a29a23f81870252d30700afe9320ca7280252b04: all 9 triggered workflows approved, including 3-platform Alpha, exact wheel matrix and B1–B5. #665 removes duplicate research runtime and preserves the 36 canonical source identities; 8/9 triggered workflows passed at review, Alpha pending. No claim of 15/15 or external sign-off.
+
+| Partial criteria | Remaining acceptance boundary after reviewed checkpoint |
+|---|---|
+| W01.01, W01.03, W01.04, W01.05 | Integrated PR against main, required-check settings, owner/API stability policy, independent onboarding and controlled performance. |
+| W02.02, W02.03, W02.04, W02.05 | Ten-family / 25 application / 157 preparation parity and isolated optional dependency gates now qualified; full typed authoring coverage and native binary/target claims still open. |
+| W03.01, W03.03, W03.04, W03.05 | Formal matrix embedding, reusable module composition and provenance, general migration scope; no new math feature in Alpha freeze. |
+| W04.02, W04.04, W04.05 | Obligation and policy binding, stable structured diagnostics and compatibility approval. |
+| W05.01, W05.02, W05.03, W05.04 | Cost-selection policy, bounded preparation/memory/process accounting, controlled matched comparison. |
+| W06.01, W06.03, W06.04, W06.05 | Portable evidence is scoped; native independent replay and stable issue codes not universal; broaden malformed-input coverage only within current semantics. |
+| W07.02, W07.03, W07.05 | Module contracts, general rewrite protocol, target mapping and native checked lifecycle not implied by core checks. |
+| W08.02, W08.03, W08.05 | Typed execution protocol/error freeze, optional execution and hardware adapter qualification. |
+| W09.03, W09.04 | Canonical entry docs passed, private native examples internal; final migration/authoring and independent use remain open. |
+| W10.01, W10.02, W10.05 | B1–B5 approved; dedicated host, matched external comparisons and unified losses matrix remain. |
+| W11.01, W11.04 | Schema approval and real pilot onboarding not established. |
+| W12.01, W12.02, W12.05 | Local identities, three-platform wheel closure and scoped OSV now qualified; governance, legal/provenance, owner limits and registry decisions remain. |
+
 Counts: {"partial":39,"verified":14,"external":5,"pending":2}. No new approval, no scope change, no external evaluation. Review retirement manifest and required checks separately before promotion.

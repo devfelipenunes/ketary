@@ -32,7 +32,13 @@ jobs:
           run-id: 46472646539
           github-token: ${{ github.token }}
           path: paired/candidate
-      - run: python -I scripts/release/compare_qualified_core.py paired/previous/bundle paired/candidate/bundle > paired-performance.json
+      - name: Check out the qualified historical test harness for the frozen bundles
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 60f7e2a34174c759e88d951125e370ab032a8a93
+          path: _frozen_harness
+          persist-credentials: false
+      - run: python -I _frozen_harness/scripts/release/compare_qualified_core.py paired/previous/bundle paired/candidate/bundle > paired-performance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: qcontract-paired-core-performance
