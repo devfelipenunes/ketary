@@ -1,6 +1,6 @@
 import pytest
-from qcontract_v0_preview import Circuit,Observable,ContractIR,state_eigen
-from qcontract_v0_preview.portable_report import check_report
+from qcontract import Circuit,Observable,ContractIR,state_eigen
+from qcontract.portable_report import check_report
 from .contract_ci import verify_required
 
 def test_ci_contract(tmp_path):

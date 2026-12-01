@@ -1,7 +1,7 @@
 """Downstream CI example: freeze intent, require an independently replayed PASS."""
 from pathlib import Path
-from qcontract_v0_preview import ProgramIR, ContractIR
-from qcontract_v0_preview.portable_report import make_report, check_report
+from qcontract import ProgramIR, ContractIR
+from qcontract.portable_report import make_report, check_report
 
 def verify_required(program: ProgramIR, intent: ContractIR, output: Path, *, max_work=2_000_000):
     """Always preserve produced evidence, then fail closed if not established."""

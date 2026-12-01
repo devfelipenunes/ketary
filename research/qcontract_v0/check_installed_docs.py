@@ -2,7 +2,7 @@
 import importlib.util
 from pathlib import Path
 import sys
-import qcontract_v0_preview as qc
+import qcontract as qc
 
 ROOT=Path(__file__).resolve().parents[2]
 

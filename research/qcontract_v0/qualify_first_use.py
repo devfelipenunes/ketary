@@ -6,14 +6,14 @@ import subprocess
 import sys
 import tempfile
 import time
-from qcontract_v0_preview import Circuit, ProgramIR, ContractIR
+from qcontract import Circuit, ProgramIR, ContractIR
 
 def main():
     assert sys.flags.isolated and sys.version_info[:2]==(3,12)
     assert importlib.util.find_spec("ketary") is None
     assert importlib.util.find_spec("qiskit") is None
-    assert importlib.util.find_spec("qcontract") is None
-    cli=Path(sys.executable).parent/("qcontract-preview.exe" if sys.platform=="win32" else "qcontract-preview")
+    assert importlib.util.find_spec("_qcontract_native_api") is None
+    cli=Path(sys.executable).parent/("qcontract.exe" if sys.platform=="win32" else "qcontract")
     assert cli.is_file(),cli
     start=time.monotonic()
     with tempfile.TemporaryDirectory() as tmp:

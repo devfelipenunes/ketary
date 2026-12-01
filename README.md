@@ -20,7 +20,7 @@ by path with `python -m pip install --no-index --no-deps <wheel-path>`.
 No Qiskit, NumPy or Rust is required for this first exercise.
 
 ```python
-from qcontract_v0_preview import Circuit, Observable, ContractIR, state_eigen, verify
+from qcontract import Circuit, Observable, ContractIR, state_eigen, verify
 
 # Specify the required property before implementing it.
 intent = ContractIR(2, (

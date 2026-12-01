@@ -10,7 +10,7 @@ We need the ideal two-qubit output state to have XX expectation +1.
 This requirement is chosen before constructing the circuit.
 
 ```python
-from qcontract_v0_preview import Circuit, Observable, ContractIR, state_eigen, verify
+from qcontract import Circuit, Observable, ContractIR, state_eigen, verify
 
 intent = ContractIR(2, (
     state_eigen("X correlation", observable=Observable.from_label("XX")),

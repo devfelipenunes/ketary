@@ -3,11 +3,11 @@
 The claims are specified directly from the intended behavior, not generated
 from circuit output. These are authored regression fixtures, not user trials.
 """
-from qcontract_v0_preview import (
+from qcontract import (
     Circuit, Observable, ContractIR, transition, state_eigen,
     verify, compile_checked, run_checked, resources,
 )
-from qcontract_v0_preview.portable_report import make_report, check_report
+from qcontract.portable_report import make_report, check_report
 import pytest
 
 
