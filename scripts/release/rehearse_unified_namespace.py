@@ -155,9 +155,29 @@ for program, budget in ((p, 100), (bad, 100), (p, 1), (t, 100)):
     rows.append({"producer":json.loads(raw)["rows"][0]["status"],
                  "checker":checked.status, "digest":hashlib.sha256(raw).hexdigest()})
     assert report.check_report(program,c,raw+b" ").status == "invalid"
+raw = report.make_report(p,c,max_work=100)
+def canonical(obj):
+    return json.dumps(obj,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8")
+mutations = [
+    ("program", "0"*64), ("contract","0"*64), ("width",3),
+    ("schema","unknown"), ("max_work",True), ("evidence_work",0),
+]
+for key,value in mutations:
+    obj=json.loads(raw)
+    obj[key]=value
+    assert report.check_report(p,c,canonical(obj)).status=="invalid", key
+for key,value in (("name","different"),("status","FAIL"),("quota",0),
+                  ("logical_work",999999),("image",[0,0,0]),("route","unsupported")):
+    obj=json.loads(raw)
+    obj["rows"][0][key]=value
+    assert report.check_report(p,c,canonical(obj)).status=="invalid", key
+assert report.check_report(bad,c,raw).status=="invalid"
+assert report.check_report(p,c,b'{"rows":[],"rows":[]}').status=="invalid"
+assert report.check_report(p,c,b'not-json').status=="invalid"
+assert report.check_report(p,c,raw,max_work=1).status=="partial"
 assert [r["producer"] for r in rows] == ["PASS","FAIL","INCONCLUSIVE","UNSUPPORTED"]
 assert [r["checker"] for r in rows] == ["valid","valid","partial","partial"]
-print(json.dumps({"exports":exports,"signatures":signatures,"reports":rows},sort_keys=True))
+print(json.dumps({"exports":exports,"signatures":signatures,"reports":rows,"adversarial_controls":16},sort_keys=True))
 """
 
 
