@@ -99,6 +99,36 @@ rewrite checking and numerical execution have separate existing bounds;
 pass an ExecutionPolicy to select and bound the numerical backend.
 This is an experimental convenience, not a sandbox or hardware runner.
 
+### Repair with mathematical feedback
+
+Keep the original intent immutable. Inspect a failed implementation with
+`flow.explain(program)`. The returned typed rows show the signed observable,
+required input observable (transition only), computed conjugated image
+when independently replayed, route, quota and evidence status. An absent
+image is not a guessed value. For state conditions, the image must stabilize
+the zero input with eigenvalue +1; it is not the final circuit state.
+Labels here include an explicit sign and use rightmost wire zero.
+
+```python
+from qcontract import Circuit, ContractIR
+from qcontract.next_session import VerificationSession
+intent = ContractIR.states(2, XX="XX", ZZ="ZZ")
+flow = VerificationSession().bind(intent)
+faulty = Circuit(2).h(0).cx(0, 1).z(0).snapshot()
+feedback = flow.explain(faulty)
+assert feedback[0].status == "FAIL"
+assert feedback[0].computed_image == "-IZ"
+# In this example we know a Z was added by mistake. Undo it.
+fixed = Circuit.from_program(faulty).z(0).snapshot()
+artifact = flow.compile(fixed)
+result = flow.run(artifact)
+```
+
+`explain` explicitly requests portable evidence for diagnosis, even if
+the bound workflow uses verdict-only acceptance. It does not modify the
+contract, identify a faulty gate, suggest a universal repair, or certify
+non-Clifford/native domains. Repair decisions remain with the developer.
+
 For a bounded Clifford transition, use the existing certificate producer
 and independent replay via the session:
 
