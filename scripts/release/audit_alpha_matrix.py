@@ -9,9 +9,10 @@ import csv
 import hashlib
 import io
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
 import zipfile
+import stat
 
 PREFIXES = ("qcontract_native_alpha_local-", "qcontract_p02_native_local-",
             "qcontract_p02_core_local-")
@@ -28,10 +29,21 @@ def digest(data):
 
 
 def inventory(z):
-    names = z.namelist()
-    require(len(names) == len(set(names)), "duplicate archive members")
-    require(all(not n.startswith("/") and ".." not in PurePosixPath(n).parts
-                and "\\" not in n for n in names), "unsafe archive path")
+    names=z.namelist()
+    require(len(names)==len(set(names)), 'duplicate archive members')
+    canonical=set()
+    for info in z.infolist():
+        n=info.filename
+        path=n[:-1] if info.is_dir() else n
+        parts=path.split('/')
+        require(bool(path) and all(p not in ('','.','..') for p in parts)
+                and '\\' not in n and ':' not in n and '\x00' not in info.orig_filename
+                and all(p==p.rstrip(' .') for p in parts), 'unsafe archive path')
+        key=path.casefold()
+        require(key not in canonical,'ambiguous archive path')
+        canonical.add(key)
+        mode=stat.S_IFMT(info.external_attr>>16) if info.create_system==3 else 0
+        require(mode in (0,stat.S_IFDIR if info.is_dir() else stat.S_IFREG),'unsupported archive member type')
     return set(names)
 
 
