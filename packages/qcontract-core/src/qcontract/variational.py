@@ -5,6 +5,7 @@ distance, NOT portable mathematical certificates. Every returned circuit
 contains only existing gates. Search limits and misses are explicit.
 """
 from dataclasses import dataclass
+from collections import OrderedDict
 import itertools
 import math
 import random
@@ -35,8 +36,11 @@ def _canonical(q):
 def _distance(a,b):
     # Chordal distance on SU(2) modulo the two choices of global sign.
     # For SU(2) this equals the minimum operator-norm distance over phase.
-    return min(math.sqrt(sum((x-y)**2 for x,y in zip(a,b))),
-               math.sqrt(sum((x+y)**2 for x,y in zip(a,b))))
+    w,x,y,z=a;v,i,j,k=b
+    # Keep the same square, summation order and sqrt rounding as the
+    # exhaustive reference; only remove generator/zip allocation.
+    return math.sqrt(min(sum(((w-v)**2,(x-i)**2,(y-j)**2,(z-k)**2)),
+                         sum(((w+v)**2,(x+i)**2,(y+j)**2,(z+k)**2))))
 
 _h=math.sqrt(.5)
 _GENERATORS=(("h",(0.,_h,0.,_h)),("s",(_h,0.,0.,_h)),("sdg",(_h,0.,0.,-_h)),
@@ -82,6 +86,7 @@ class RotationLibrary:
             if not nxt or len(entries)>=self.max_states:break
             front=nxt
         self._entries=tuple(entries)
+        self._nearest_cache=OrderedDict()  # local, bounded to 256 exact targets
 
     @property
     def size(self)->int:return len(self._entries)
@@ -93,8 +98,17 @@ class RotationLibrary:
         a=math.remainder(angle,2*math.pi)/2
         q=[math.cos(a),0.,0.,0.];q["xyz".index(axis)+1]=math.sin(a)
         target=tuple(q)
-        error,_,word=min((_distance(p,target),len(w),w) for p,w in self._entries)
-        program=ProgramIR(1,tuple(Operation(g,(0,)) for g in word))
+        # Cache the nearest choice, not its tolerance or acceptance. Exact
+        # target keys avoid merging nearby angles across a decision boundary.
+        cached=self._nearest_cache.get(target)
+        if cached is None:
+            error,_,word=min((_distance(p,target),len(w),w) for p,w in self._entries)
+            program=ProgramIR(1,tuple(Operation(g,(0,)) for g in word))
+            self._nearest_cache[target]=(error,program)
+            if len(self._nearest_cache)>256:self._nearest_cache.popitem(last=False)
+        else:
+            error,program=cached
+            self._nearest_cache.move_to_end(target)
         return RotationApproximation(axis,angle,tol,program,error,len(self._entries),error<=tol)
 
 @dataclass(frozen=True,slots=True)

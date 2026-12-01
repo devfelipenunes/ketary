@@ -19,6 +19,34 @@ def require(ok,msg):
 def phase_norm(u,v):
     a=u/np.sqrt(np.linalg.det(u));b=v/np.sqrt(np.linalg.det(v))
     return float(min(np.linalg.norm(a-b,2),np.linalg.norm(a+b,2)))
+def lookup_control(lib):
+    # Same library entries, reference and optimized searches interleaved.
+    # Warm requests vary tolerance to ensure cache does not retain acceptance.
+    from qcontract.variational import _distance
+    rng=random.Random(129)
+    def ref(a,b):
+        return min(math.sqrt(sum((x-y)**2 for x,y in zip(a,b))),
+                   math.sqrt(sum((x+y)**2 for x,y in zip(a,b))))
+    rows=[]
+    for axis in "xyz":
+        for angle in [rng.uniform(-math.pi,math.pi) for _ in range(12)]:
+            a=math.remainder(angle,2*math.pi)/2
+            q=[math.cos(a),0.,0.,0.];q["xyz".index(axis)+1]=math.sin(a)
+            target=tuple(q)
+            start=time.perf_counter_ns()
+            expected,_,word=min((ref(p,target),len(w),w) for p,w in lib._entries)
+            baseline=time.perf_counter_ns()-start
+            start=time.perf_counter_ns()
+            r=lib.synthesize(axis,angle,tolerance=.1)
+            cold=time.perf_counter_ns()-start
+            require(r.estimated_error==expected and tuple(o.gate for o in r.program.operations)==word,"lookup choice drift")
+            warm=[]
+            for tol in (.001,.1,.05,.001,.1):
+                start=time.perf_counter_ns();v=lib.synthesize(axis,angle,tolerance=tol);warm.append(time.perf_counter_ns()-start)
+                require(v.program==r.program and v.estimated_error==expected and v.within_tolerance==(expected<=tol),"cached tolerance drift")
+            rows.append(dict(axis=axis,angle=angle,estimated_error=expected,reference_ns=baseline,cold_ns=cold,warm_ns=warm))
+    return dict(rows=rows,median_cold_speedup=statistics.median(r["reference_ns"]/r["cold_ns"] for r in rows),median_warm_speedup=statistics.median(r["reference_ns"]/statistics.median(r["warm_ns"]) for r in rows),scope="same entries and exact selected word/error, sequential shared CI; warm cache hit, not novel-target speedup")
+
 def prepare():
     t=time.perf_counter_ns()
     lib=RotationLibrary(max_depth=20,max_states=32768)
@@ -33,7 +61,7 @@ def prepare():
             require(r.within_tolerance==(error<=.10),"tolerance classification")
             rows.append(dict(axis=axis,k=k,angle=angle,estimate=r.estimated_error,independent_error=error,accepted=r.within_tolerance,gates=len(r.program.operations),elapsed_ns=elapsed))
             if r.within_tolerance:maps[axis,k]=r.require().program
-    return lib,maps,dict(states=lib.size,prepare_ns=prep,rotations=rows)
+    return lib,maps,dict(states=lib.size,prepare_ns=prep,rotations=rows,lookup_control=lookup_control(lib))
 def paired(n,ops):
     a=A["qiskit_state"](n,ops);b=A["qc_state"](n,ops);c=A["oracle"](n,ops)
     delta=float(max(np.max(abs(a-c)),np.max(abs(b-c))))
