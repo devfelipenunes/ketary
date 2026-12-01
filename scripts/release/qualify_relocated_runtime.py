@@ -12,6 +12,7 @@ import sys
 import tempfile
 import zipfile
 
+from qualify_p02_installed_coverage import core_controls, ffi_controls
 from rehearse_unified_namespace import (
     ROOT, OLD, NATIVE, stage_core, stage_native, build, interpreter, run, smoke,
 )
@@ -110,13 +111,20 @@ def main():
         exe = interpreter(env)
         run(exe, "-m", "pip", "install", "--no-index", "--no-deps", cw)
         before = smoke(exe, "qcontract", NATIVE)
+        core_evidence = core_controls(exe, interpreter(qualified/"core-first-use-venv"))
+        run(exe, "-m", "pip", "install", "--only-binary=:all:", "-c",
+            ROOT / "constraints/linux-py312.txt", extension, nw)
+        run(exe, "-m", "pip", "check")
+        ffi_evidence = ffi_controls(exe)
+        domains_without_qiskit = capture(exe, scripts / "qualify_domains.py")
+
         run(exe, "-m", "pip", "install", "--only-binary=:all:", "-c",
             ROOT / "constraints/linux-py312.txt", extension, str(nw) + "[qiskit]")
         run(exe, "-m", "pip", "check")
         native_status = json.loads(run(exe, "-I", "-c", NATIVE_SMOKE, capture_output=True, text=True).stdout)
         domains = capture(exe, scripts / "qualify_domains.py")
         expected_domains = capture(baseline, ROOT / "research/qcontract_v0/qualify_domains.py")
-        assert domains == expected_domains, "ten-family report parity"
+        assert domains == expected_domains == domains_without_qiskit, "ten-family report parity, with and without Qiskit"
         apps = capture(exe, scripts / "qualify_application_migration.py", qualified)
         expected_apps = json.loads((qualified / "v0-application-bridge-parity.json").read_text(encoding="utf-8"))
         assert apps == expected_apps, "application and preparation report parity"
@@ -134,6 +142,8 @@ def main():
                   "applications":apps,"record_entries":records,
                   "core_after_native_uninstall":after,
                   "core_uninstall_preserves_native":True,"pure_wheel_clean_rebuilds":2,
+                  "installed_core_controls":core_evidence,"ffi_controls":ffi_evidence,
+                  "native_without_qiskit":domains_without_qiskit,
                   "scope":"temporary relocated wheels, existing ten-family and 25-application preparation parity; no public release"}
         (qualified / "p02-relocated-runtime.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         # Preserve the exact tested bytes, separate from the original Alpha bundle.
