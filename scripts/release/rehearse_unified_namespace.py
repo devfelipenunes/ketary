@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -23,16 +24,20 @@ def edit(path, old, new, count=None):
     source = path.read_text(encoding="utf-8")
     if count is not None and source.count(old) != count:
         raise ValueError((str(path), old, source.count(old)))
-    path.write_text(source.replace(old, new), encoding="utf-8")
+    path.write_bytes(source.replace(old, new).encode("utf-8"))
 
 
 def build(project, out):
     run(sys.executable, "-m", "pip", "wheel", "--no-deps",
-        "--no-build-isolation", "--wheel-dir", out, project)
+        "--no-build-isolation", "--wheel-dir", out, project,
+        env=dict(os.environ, SOURCE_DATE_EPOCH="1700000000"))
     wheels = list(out.glob("*.whl"))
     if len(wheels) != 1:
         raise ValueError(wheels)
-    return wheels[0]
+    wheel = wheels[0]
+    assert wheel.name.endswith('-py3-none-any.whl')
+    runpy.run_path(str(ROOT / 'research/native_contract_engine/alpha/wheel_normalization.py'))['canonical_python_zip'](wheel)
+    return wheel
 
 
 def stage_core(dest):
@@ -42,6 +47,8 @@ def stage_core(dest):
     pkg = dest / "src" / OLD
     pkg.rename(dest / "src/qcontract")
     pkg = dest / "src/qcontract"
+    for p in pkg.rglob("*.py"):
+        p.write_bytes(p.read_text(encoding="utf-8").encode("utf-8"))
     edit(dest / "pyproject.toml", OLD, "qcontract")
     edit(dest / "pyproject.toml", "qcontract-v0-preview-local", "qcontract-p02-core-local", 1)
     edit(dest / "pyproject.toml", "qcontract-preview", "qcontract", 1)
@@ -50,7 +57,7 @@ def stage_core(dest):
     edit(pkg / "preview.py", 'find_spec("qcontract")', 'find_spec("' + NATIVE + '")', 1)
     exports = json.loads((ROOT / "docs/qcontract/v0-api-baseline.json").read_text(encoding="utf-8"))["core"]["exports"]
     init = pkg / "__init__.py"
-    init.write_text(init.read_text(encoding="utf-8") + "\n__all__ = " + repr(exports) + "\n", encoding="utf-8")
+    init.write_bytes((init.read_text(encoding="utf-8") + "\n__all__ = " + repr(exports) + "\n").encode("utf-8"))
     # The worker subprocess must invoke its relocated module, not a second SDK.
     # Only explicit old module references are renamed; qcontract.* wire schemas
     # are not touched.
