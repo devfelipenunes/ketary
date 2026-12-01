@@ -2,11 +2,11 @@
 import copy,json,random
 from collections import Counter
 from unittest.mock import patch
-from qcontract_v0_preview import Circuit,Observable,ContractIR,state_eigen,transition
-from qcontract_v0_preview.models import canonical
-from qcontract_v0_preview.portable_report import make_report,check_report,CheckedReport,CheckedRow
-from qcontract_v0_preview.portable_clifford import produce,replay
-from qcontract_v0_preview.next_session import VerificationSession
+from qcontract import Circuit,Observable,ContractIR,state_eigen,transition
+from qcontract.models import canonical
+from qcontract.portable_report import make_report,check_report,CheckedReport,CheckedRow
+from qcontract.portable_clifford import produce,replay
+from qcontract.next_session import VerificationSession
 
 def changed(obj,path,value):
     d=copy.deepcopy(obj);node=d
@@ -55,12 +55,12 @@ def main():
             assert check_report(p,plan,raw,max_work=1).status=="partial"
             counts["replay_budget"]+=1
             # An internal producer or checker failure must not become a returned acceptance.
-            with patch("qcontract_v0_preview.next_session._report_from_verdicts",return_value=bad[1]):
+            with patch("qcontract.next_session._report_from_verdicts",return_value=bad[1]):
                 try:s.evaluate(p,plan,evidence=True)
                 except RuntimeError:counts["producer_fail_closed"]+=1
                 else:raise AssertionError("invalid producer accepted")
             mismatched=CheckedReport("valid",(CheckedRow("phase","valid",wrong),CheckedRow("correlation","valid","PASS")))
-            with patch("qcontract_v0_preview.next_session.check_report",return_value=mismatched):
+            with patch("qcontract.next_session.check_report",return_value=mismatched):
                 try:s.evaluate(p,plan,evidence=True)
                 except RuntimeError:counts["checker_disagreement"]+=1
                 else:raise AssertionError("checker disagreement accepted")

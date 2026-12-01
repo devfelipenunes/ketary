@@ -2,12 +2,12 @@
 import json,sys,random
 from fractions import Fraction
 from unittest.mock import patch
-from qcontract_v0_preview import Circuit,Observable,ContractIR,state_eigen,transition,verify
-from qcontract_v0_preview.domains import (NamedDomain,CleanInput,Equivalent,Reference,RelativeAction,Separable,ZBranch,Dyadic,SumTransition,NoiseAfter,Correctable)
-from qcontract_v0_preview.next_session import VerificationSession
-from qcontract_v0_preview.portable_clifford import produce
-from qcontract_v0_preview.portable_report import check_report
-from qcontract_v0_preview.wide_clifford import image
+from qcontract import Circuit,Observable,ContractIR,state_eigen,transition,verify
+from qcontract.domains import (NamedDomain,CleanInput,Equivalent,Reference,RelativeAction,Separable,ZBranch,Dyadic,SumTransition,NoiseAfter,Correctable)
+from qcontract.next_session import VerificationSession
+from qcontract.portable_clifford import produce
+from qcontract.portable_report import check_report
+from qcontract.wide_clifford import image
 
 def mixed(native):
     count=0;rows=[]
@@ -57,7 +57,7 @@ def mixed(native):
         assert s.evaluate(p,plan,references=references).rows[2].verdict=="PASS"
         count+=1
     else:
-        with patch("qcontract_v0_preview.next_session.verify",side_effect=AssertionError("unexpected native call")):
+        with patch("qcontract.next_session.verify",side_effect=AssertionError("unexpected native call")):
             r=VerificationSession(allow_native=True).evaluate(p,ContractIR(2,claims),references=references)
             assert r.rows[2].reason=="native dependency absent"
         count+=1

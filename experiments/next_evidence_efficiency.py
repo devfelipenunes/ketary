@@ -1,10 +1,10 @@
 """Byte parity, independent replay, and process-isolated memory measurement."""
 import json,sys,random,time,statistics,subprocess,resource
 from unittest.mock import patch
-from qcontract_v0_preview import Circuit,Observable,ContractIR,state_eigen,transition,verify
-from qcontract_v0_preview.next_session import VerificationSession
-from qcontract_v0_preview.portable_report import make_report,check_report,_report_from_verdicts
-from qcontract_v0_preview.models import canonical
+from qcontract import Circuit,Observable,ContractIR,state_eigen,transition,verify
+from qcontract.next_session import VerificationSession
+from qcontract.portable_report import make_report,check_report,_report_from_verdicts
+from qcontract.models import canonical
 from dataclasses import replace
 
 def parity():
@@ -19,7 +19,7 @@ def parity():
             for budget in (4,32,2000000):
                 legacy=make_report(p,plan,max_work=budget)
                 # Production path must not call the legacy verifier to recreate decisions.
-                with patch("qcontract_v0_preview.portable_report.verify",side_effect=AssertionError("redundant verification")):
+                with patch("qcontract.portable_report.verify",side_effect=AssertionError("redundant verification")):
                     report=VerificationSession().evaluate(p,plan,max_work=budget,evidence=True)
                 assert report.wide_evidence==legacy
                 checked=check_report(p,plan,legacy)

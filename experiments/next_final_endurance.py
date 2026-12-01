@@ -12,11 +12,11 @@ from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
-from qcontract_v0_preview import Circuit, Observable, ContractIR, state_eigen, transition
-from qcontract_v0_preview.domains import NamedDomain, CleanInput
-from qcontract_v0_preview.next_session import VerificationSession
-from qcontract_v0_preview.portable_clifford import produce
-from qcontract_v0_preview.portable_report import check_report
+from qcontract import Circuit, Observable, ContractIR, state_eigen, transition
+from qcontract.domains import NamedDomain, CleanInput
+from qcontract.next_session import VerificationSession
+from qcontract.portable_clifford import produce
+from qcontract.portable_report import check_report
 
 
 def rss_kib():
@@ -135,7 +135,7 @@ def endurance(iterations, native):
             assert r.accepted == native and r.rows[0].verdict == ("PASS" if native else None)
             counts["native_route_controls"] += 1
         if i % 997 == 0:
-            with patch("qcontract_v0_preview.next_session._report_from_verdicts",return_value=b"{}"):
+            with patch("qcontract.next_session._report_from_verdicts",return_value=b"{}"):
                 try:
                     s.evaluate(p,plan,evidence=True)
                 except RuntimeError:

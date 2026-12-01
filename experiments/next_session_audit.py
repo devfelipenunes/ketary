@@ -1,10 +1,10 @@
 """Integrated benchmark and security controls, trusted process, shared CI."""
 import json,random,time,statistics,sys
-from qcontract_v0_preview import Circuit,Observable,ContractIR,state_eigen,transition,verify
-from qcontract_v0_preview.domains import NamedDomain,CleanInput
-from qcontract_v0_preview.next_session import VerificationSession
-from qcontract_v0_preview.portable_report import make_report,check_report
-from qcontract_v0_preview.portable_clifford import produce
+from qcontract import Circuit,Observable,ContractIR,state_eigen,transition,verify
+from qcontract.domains import NamedDomain,CleanInput
+from qcontract.next_session import VerificationSession
+from qcontract.portable_report import make_report,check_report
+from qcontract.portable_clifford import produce
 
 def audit():
     s=VerificationSession();p=Circuit(2).h(0).cx(0,1).snapshot()
@@ -47,8 +47,8 @@ def audit():
 def boundary_and_soak():
     """Exact limits and repeated reuse; no wall-clock or RSS guarantee."""
     from collections import Counter
-    from qcontract_v0_preview.models import ProgramIR,Operation,MAX_GATES,MAX_WIRES
-    from qcontract_v0_preview.portable_clifford import MAX_TRACE
+    from qcontract.models import ProgramIR,Operation,MAX_GATES,MAX_WIRES
+    from qcontract.portable_clifford import MAX_TRACE
     counts=Counter()
     def rejects(exc,fn):
         try:fn()
