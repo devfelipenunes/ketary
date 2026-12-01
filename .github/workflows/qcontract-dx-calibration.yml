@@ -12,6 +12,7 @@ on:
       - 'experiments/h2_discrete_search_control.py'
       - 'experiments/application_suite.py'
       - 'experiments/variational_workloads.py'
+      - 'experiments/adaptive_grid_recheck.py'
       - 'experiments/open_model_dx_probe.py'
       - 'experiments/open_model_docs_control.py'
       - 'experiments/dense_execution_recheck.py'
@@ -249,12 +250,16 @@ jobs:
         run: |
           cpu=$(var-env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
           taskset -c "$cpu" var-env/bin/python -I experiments/variational_workloads.py "${{ matrix.task }}" var-results.json frozen-lih
+          if [ "${{ matrix.task }}" = "chemistry" ] || [ "${{ matrix.task }}" = "qaoa" ]; then
+            taskset -c "$cpu" var-env/bin/python -I experiments/adaptive_grid_recheck.py "${{ matrix.task }}" adaptive-budget.json frozen-lih
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: qcontract-variational-${{ matrix.task }}
           path: |
             var-results.json
+            adaptive-budget.json
             var-environment.txt
             var-commit.txt
             var-audit.json
