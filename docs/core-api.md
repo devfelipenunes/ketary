@@ -1,4 +1,4 @@
-# Ketary Core: design contract (experimental)
+# Historical SDK Core: design contract (experimental)
 
 Build, understand, verify. The core is a recommended subset of the same
 existing Python API, not a separate package, facade, compiler or execution
@@ -30,7 +30,7 @@ Native means explicit Qiskit interoperability; Compatibility means retained
 older entry points. See the complete [surface inventory](api-surface.md).
 Neither designation implies a stable release or hides methods from IDEs.
 
-## The Zen of Ketary
+## Design principles of the historical SDK
 
 1. Express the problem before the mechanism.
 2. Prefer one canonical spelling; keep compatibility intentionally.

@@ -1,6 +1,6 @@
 # Mathematical conventions
 
-Ketary uses Qiskit's little-endian wire numbering: in a full label q[n-1]
+The historical SDK uses Qiskit's little-endian wire numbering: in a full label q[n-1]
 is the leftmost character, q[0] is the rightmost. Ordered subsystem queries
 instead follow the supplied wire order. All angles are radians.
 

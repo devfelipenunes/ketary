@@ -21,7 +21,7 @@ phase alignment uses the complex overlap, not minimization of spectral
 distance over all phases. Selected-input comparison aligns each state
 separately when phase is ignored. No detected counterexample is not proof:
 sample-only matching is INCONCLUSIVE. Numerical tolerance is not formal proof.
-QCEC's result is separate from Ketary's strict-phase metric.
+QCEC's result is separate from the historical SDK's strict-phase metric.
 
 `CheckResult` is not truthy; use `.status` or `.require()`.
 `VerificationReport.require()` raises for non-PASS. Dictionary reports

@@ -1,7 +1,7 @@
-# Explanation: why Ketary is an abstraction, not a simulator
+# Explanation: why historical SDK is an abstraction, not a simulator
 
 QuantumCircuit is authoritative. Construction calls native gates;
-statevector execution delegates to Qiskit. Ketary adds reusable snapshots,
+statevector execution delegates to Qiskit. historical SDK adds reusable snapshots,
 mathematical inspection, checks, explicit diagnostics and resource guards.
 
 For a pure state, the Born rule gives |amplitude| squared. Fidelity is

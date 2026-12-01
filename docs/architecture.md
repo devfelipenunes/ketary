@@ -1,4 +1,4 @@
-# Ketary architecture
+# Historical SDK architecture
 
 Status: experimental Python 3.12 SDK, 0.1.0.dev0. Architecture baseline:
 CORE01–CORE10, [PR #41](https://github.com/devfelipenunes/ketary/pull/41).
@@ -7,7 +7,7 @@ explicitly distinguished from current boundaries.
 
 ## 1. Architectural style and rationale
 
-Ketary is an in-process modular SDK, with a public facade and selective
+The historical SDK is an in-process modular SDK, with a public facade and selective
 ports-and-adapters-inspired boundaries. It is not a strictly backend-independent
 hexagonal architecture. Qiskit's QuantumCircuit is the authoritative mutable
 program. Qiskit Statevector and NumPy supply numerical execution and math.
@@ -27,7 +27,7 @@ currently implemented.
 
 ```mermaid
 flowchart LR
-    U["Python developer / notebook / application"] -->|"import ketary; explicit calls"| K["Ketary SDK (in process)"]
+    U["Python developer / notebook / application"] -->|"import ketary; explicit calls"| K["historical SDK SDK (in process)"]
     K -->|"QuantumCircuit / Statevector / Operator"| Q["Qiskit"]
     K -->|"arrays / numerical operations"| N["NumPy"]
     K -.->|"optional run_shots"| A["Qiskit Aer"]
@@ -125,7 +125,7 @@ opt-in; the first observed divergence is not necessarily the cause.
   conditionals; optional Aer returns ShotResult. Not interchangeable with
   Result, not accepted by logical unitary replay or transforms.
 - Optional external QCEC: separate native equivalence relation and deadline;
-  does not promote a result into Ketary strict-phase equivalence.
+  does not promote a result into historical SDK strict-phase equivalence.
 
 ## 7. Quality attributes and limitations
 

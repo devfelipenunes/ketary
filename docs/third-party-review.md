@@ -1,6 +1,6 @@
 # Third-party dependency review (experimental)
 
-Ketary's own code is Apache-2.0. The wheel is intended to contain only Ketary
+the historical SDK's own code is Apache-2.0. The wheel is intended to contain only historical SDK
 and its distribution metadata, not vendored runtime libraries or binary
 dependencies. Pip resolves dependencies separately. Do not remove their
 licenses or notices. Bundling another distribution, container, or native

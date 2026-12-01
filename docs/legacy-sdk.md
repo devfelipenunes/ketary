@@ -21,7 +21,7 @@ print(result.math.probabilities())
 
 ## QContract — quantum contract-first development
 
-The historical experimental QContract layer described below keeps Qiskit as the source circuit model; the independent core above supersedes that product direction.
+The historical experimental QContract layer described below keeps Qiskit as the source circuit model; the independent core supersedes that product direction.
 Design a mathematical guarantee and its admitted scope before writing gates,
 then verify, challenge the contract with defects and allowed variations, and
 retain evidence. Start with the [QContract guide](qcontract/README.md)
