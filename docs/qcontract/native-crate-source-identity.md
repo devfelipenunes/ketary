@@ -1,0 +1,3 @@
+# Canonical native crate identity (R04 candidate)
+
+Use exactly the nine previously staged source files. Four files change solely by the existing staging substitution, with the previously qualified package and extension names unchanged. The other five remain byte-identical. Stage now copies canonical LF bytes, rather than renaming source text. All nine hashes must match the R03 source audit and the frozen staged reference. No dependency changes, public registry name or API change. Full three-platform source and Alpha checks remain mandatory. This does not establish bitwise reproducibility of native binaries.

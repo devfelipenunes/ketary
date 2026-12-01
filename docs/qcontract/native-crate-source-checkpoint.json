@@ -1,0 +1,17 @@
+{
+  "schema": "qcontract.native-crate-source-checkpoint/v1",
+  "reference_commit": "b32ab6429af8c4a277a99dcb58422c45290c4b73",
+  "reference_evaluation_run": 46580828471,
+  "qualified_staged_sha256": {
+    "Cargo.lock": "dbbcfe5ef8babff0a82f5374a403e86e3e2bfcccfb0700b4894c36dcb5063f6b",
+    "Cargo.toml": "17c8ae18548224b2b77ec5752d994e4b8aac77059e918cc6713e0b4350e24a60",
+    "LICENSE": "c1b9df1275e769f3dbab000d1e457a2d4b0f28eb5da6c77e48dc37eeba202ed7",
+    "pyproject.toml": "c68ad56b23881a36f490883fb149100bec68ea946930aeb6797530874717975a",
+    "src/core.rs": "b9948fd68cf1db83a8e924555978cfca0377d106085538f69011e7e1b05736f8",
+    "src/lib.rs": "e62fc7b969a4a7733d0807aff2381a1d0436ed46d134aeade544c8040511b098",
+    "src/monomial.rs": "e4a98072217c00aebc38d66dda7969ee8c099e7619de837af4045e426a968dc4",
+    "src/simd25.rs": "6dbdcaeb238dddaa2fd294de601404cfc85af61c00b501d0ebf6b92d7c1ed8f6",
+    "src/tableau22.rs": "3f8b8472d6ab8f44019b9f58014de84199522d8c968ddc30b70cd859a218d049"
+  },
+  "scope": "Previously qualified staged source bytes, independently audited; not binary reproducibility"
+}

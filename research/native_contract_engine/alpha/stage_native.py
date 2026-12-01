@@ -1,8 +1,4 @@
-"""Stage an Alpha-only native crate without touching historical lab names.
-
-The source bodies are copied byte-for-byte after canonical LF conversion
-and a constrained namespace substitution. No dependency versions change.
-"""
+"""Copy the canonical native crate with LF normalization; no namespace rewrite."""
 import hashlib,json,pathlib,sys
 ROOT=pathlib.Path(__file__).resolve().parents[3]
 SOURCE=ROOT/"packages"/"qcontract-native-engine"/"pyo3"
@@ -12,7 +8,7 @@ def stage(dest):
     manifest={}
     for name in FILES:
         raw=(SOURCE/name).read_text(encoding="utf-8")
-        text=raw if name=="LICENSE" else raw.replace("ketary-native-research","qcontract-native-alpha-local").replace("ketary_native_research","qcontract_native_alpha")
+        text=raw
         p=dest/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(text.encode("utf-8"))
         manifest[name]={"source_sha256":hashlib.sha256(raw.encode()).hexdigest(),"staged_sha256":hashlib.sha256(text.encode()).hexdigest()}
     return manifest

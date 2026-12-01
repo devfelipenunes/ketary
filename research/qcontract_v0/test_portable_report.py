@@ -1,4 +1,5 @@
 import json,unittest
+from unittest.mock import patch
 from research.qcontract_v0.models import ProgramIR,Operation,Observable,canonical
 from research.qcontract_v0.contracts import Claim,ContractIR
 from research.qcontract_v0.portable_report import make_report,check_report
@@ -22,6 +23,34 @@ class ReportTests(unittest.TestCase):
             self.assertEqual([x.status for x in partial.rows],["valid","exhausted","exhausted"])
             self.assertEqual(check_report(p,c,make_report(p,c,max_work=1)).status,"partial")
             self.assertEqual(check_report(p,c,make_report(p,c,evidence_work=1)).status,"partial")
+    def test_reserve_all_mandatory_rows_under_cap(self):
+        p,c=self.fixture(64)
+        full=make_report(p,c);obj=json.loads(full)
+        first_only={**obj,"rows":[obj["rows"][0]]}
+        minimal={**obj,"rows":[{**r,"image":None,"evidence":None} for r in obj["rows"]]}
+        # Old producer can fit the first certificate by itself, then
+        # exceed the cap when appending mandatory trailing metadata.
+        cap=len(canonical(first_only))+1
+        self.assertLess(len(canonical(minimal)),cap)
+        self.assertLess(cap,len(full))
+        with patch.dict(make_report.__globals__,{"MAX_BYTES":cap}):
+            raw=make_report(p,c)
+            self.assertLessEqual(len(raw),cap)
+            got=check_report(p,c,raw)
+            self.assertEqual(got.status,"partial")
+            self.assertEqual(len(got.rows),len(c.claims))
+            expected=("PASS","PASS","FAIL")
+            for i,row in enumerate(got.rows):
+                if row.status=="valid":self.assertEqual(row.verdict,expected[i])
+                else:
+                    self.assertEqual(row.status,"unavailable")
+                    self.assertIsNone(row.verdict)
+            self.assertTrue(any(r.status=="unavailable" for r in got.rows))
+            # All row names and original producer verdicts retained.
+            self.assertEqual([r["status"] for r in json.loads(raw)["rows"]],list(expected))
+        # Normal unbounded output bytes remain unchanged.
+        self.assertEqual(make_report(p,c),full)
+
     def test_tampering(self):
         p,c=self.fixture()
         raw=make_report(p,c)

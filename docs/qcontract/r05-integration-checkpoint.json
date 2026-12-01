@@ -1,0 +1,26 @@
+{
+  "schema": "qcontract.r05-integration/v1",
+  "base": "b32ab6429af8c4a277a99dcb58422c45290c4b73",
+  "reference_alpha": "7caf237e39a25662c992eac75496a6aa4e20931a",
+  "parents": [
+    {
+      "pr": 671,
+      "sha": "5825776def1e5646e4eab5c6a2defedf7edee18a"
+    },
+    {
+      "pr": 672,
+      "sha": "26605067c2a5398e2b398c53f3573e524fe6f934"
+    },
+    {
+      "pr": 673,
+      "sha": "0850a4373d95d74e053ff9c583b4e529d5b885b4"
+    }
+  ],
+  "evidence": {
+    "paired_session_run": 46582640423,
+    "report_cap_run": 46582728698,
+    "native_source_run": 46581029882
+  },
+  "intent": "Integrated draft, no main merge or release",
+  "expected_semantic_difference": "A previously rejected oversized report may become bounded partial; all other summary/evidence records unchanged; never infer independent PASS from unavailable evidence."
+}
