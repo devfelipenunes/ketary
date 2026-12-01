@@ -31,9 +31,9 @@ for d in m.distributions():
             if p.is_file():
                 files.append({'path':str(f),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
     rows.append({'name':d.metadata['Name'],'version':d.version,
-                 'requires':d.requires or [],'license_expression':d.metadata.get('License-Expression'),
-                 'license':d.metadata.get('License'),'license_files':d.metadata.get_all('License-File') or [],
-                 'observed_license_files':files})
+                 'requires':sorted(d.requires or []),'license_expression':d.metadata.get('License-Expression'),
+                 'license':d.metadata.get('License'),'license_files':sorted(d.metadata.get_all('License-File') or []),
+                 'observed_license_files':sorted(files,key=lambda r:r['path'])})
 print(json.dumps(sorted(rows,key=lambda r:r['name'].lower())))"""
 
 SMOKE = """from pathlib import Path
@@ -124,7 +124,9 @@ def main():
         require(ENGINE in negative.stderr.lower().replace('_','-'),'missing engine diagnostic')
         recovered=run('recovered-core',False,False)
         original=rows[0]
-        require(recovered['components']==original['components'],'fresh core recovery inventory')
+        if recovered['components']!=original['components']:
+            output.write_text(json.dumps({'schema':'qcontract.r17.recovery-mismatch/v1','profiles':rows,'recovered':recovered},indent=2)+'\n')
+            raise RuntimeError('fresh core recovery inventory mismatch; see local-install.json')
         report={'schema':'qcontract.r17.local-install/v1','commit':COMMIT,'platform':sys.platform,
                 'python':sys.version.split()[0],'wheel_hashes':sorted(HASHES),'staged_dependencies':staged,
                 'profiles':rows,'negative':{'missing_engine':'rejected'},'recovery':'fresh core inventory identical',
