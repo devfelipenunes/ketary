@@ -95,4 +95,17 @@ def exportFixtures : IO Unit := do
 
 #eval exportFixtures
 #print axioms local_generator_agreement
+def inverseGate : Gate → Gate
+  | .s => .sdg
+  | .sdg => .s
+  | g => g
+
+-- Exhaustive kernel proof for the local signed model, not a full matrix proof.
+theorem local_inverse (g : Gate) (a : Signed) :
+    propagate (inverseGate g) (propagate g a) = a := by
+  cases a with
+  | mk xc xt zc zt negative =>
+    cases g <;> cases xc <;> cases xt <;> cases zc <;> cases zt <;> cases negative <;> decide
+
+#print axioms local_inverse
 end QContractResearch
