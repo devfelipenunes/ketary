@@ -1,0 +1,3 @@
+# R04 report byte-cap candidate
+
+Discovered by adaptive parity run 46581290968 on frozen baseline before candidate execution: report producer can admit a certificate that leaves too little room for subsequent mandatory metadata. Existing behavior is fail-closed ValueError, not false PASS. Reserve mandatory rows first, then admit certificates in existing order against actual remaining bytes. Unavailable rows retain producer metadata but no independently verified verdict. Preserve ordinary report bytes, quotas, checker and independent replay. New regression test uses a reduced cap to reproduce the boundary. Separate candidate; no main merge, release or API expansion.
