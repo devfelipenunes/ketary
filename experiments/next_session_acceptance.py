@@ -47,6 +47,22 @@ def main():
         r=VerificationSession(allow_native=True).evaluate(p,plan)
         assert r.rows[0].reason=="native dependency absent" and not r.accepted
     checks+=2
+    # Explicit native dispatch is exercised in both installed profiles.
+    bell=Circuit(2).h(0).cx(0,1).snapshot()
+    named=ContractIR.states(2,XX="XX",ZZ="ZZ")
+    explicit=VerificationSession(allow_native=True)
+    for program in (bell,Circuit.from_program(bell).z(0).snapshot()):
+        r=explicit.evaluate(program,named,engine="native",evidence=True)
+        assert all(v.route=="native" for v in r.rows)
+        assert r.wide_evidence is None and not r.portable_evidence_complete
+        if native:
+            direct=verify(program,named,engine="native")
+            assert [(v.name,v.verdict,v.quota,v.logical_work) for v in r.rows]==[(v.name,v.status,v.quota,v.logical_work) for v in direct]
+            assert r.accepted==(program==bell)
+        else:
+            assert all(v.verdict is None and v.reason=="native dependency absent" for v in r.rows)
+            assert not r.accepted
+        checks+=4
     z,x=map(Observable.from_label,("Z","X"))
     leaves=[]
     for i in range(64):

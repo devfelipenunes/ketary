@@ -82,16 +82,24 @@ class VerificationSession:
     def compose(self,leaves,*,max_work=2_000_000,incremental=True):
         if type(incremental) is not bool:raise TypeError("incremental flag")
         return self._composition.check(leaves,max_work=max_work) if incremental else linear(leaves,max_work=max_work)
-    def evaluate(self,program,plan,*,max_work=2_000_000,references=None,evidence=False):
+    def evaluate(self,program,plan,*,max_work=2_000_000,references=None,evidence=False,engine="auto"):
         if type(program) is not ProgramIR or type(plan) is not ContractIR or program.width!=plan.width:
             raise ValueError("matching program and contract")
         if type(max_work) is not int or not 1<=max_work<=2_000_000:raise ValueError("logical work")
         if type(evidence) is not bool:raise TypeError("evidence flag")
+        if type(engine) is not str or engine not in ("auto","wide-clifford","native"):
+            raise ValueError("unknown engine")
         q=max_work//len(plan.claims)
         clifford=all(o.gate not in ("t","tdg") for o in program.operations)
         groups=defaultdict(list);rows={}
         for c in plan.claims:
-            route="wide-clifford" if clifford and type(c) is Claim else ("native" if program.width<=64 else "unsupported")
+            wide=clifford and type(c) is Claim
+            if engine=="wide-clifford":
+                route="wide-clifford" if wide else "unsupported"
+            elif engine=="native":
+                route="native" if program.width<=64 else "unsupported"
+            else:
+                route="wide-clifford" if wide else ("native" if program.width<=64 else "unsupported")
             groups[route].append(c)
         raw=None;replay_status="unavailable";wide_digest=None
         program_digest=None
