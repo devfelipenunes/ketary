@@ -8,6 +8,7 @@ on:
       - 'experiments/r12_reference_algorithms.py'
       - 'scripts/release/r12_distribution_plan.py'
       - 'scripts/release/r15_proposal_controls.py'
+      - 'scripts/release/r16_fixture_resolver.py'
       - 'docs/qcontract/r12-distribution-proposal.json'
       - 'docs/qcontract/r12-distribution-plan.md'
       - 'docs/qcontract/r11-pilot-readiness.md'
@@ -148,6 +149,7 @@ jobs:
           python -m pip install --only-binary=:all: packaging==26.4
           python -I scripts/release/r12_distribution_plan.py public-plan.json
           python -I scripts/release/r15_proposal_controls.py proposal-controls.json
+          python -I scripts/release/r16_fixture_resolver.py resolver-fixtures.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -157,4 +159,5 @@ jobs:
             reference-algorithms/
             public-plan.json
             proposal-controls.json
+            resolver-fixtures.json
           if-no-files-found: error
