@@ -1,8 +1,8 @@
-"""Single-source staging for an isolated, local-only QContract Alpha wheel.
+"""Copy the committed private runtime for local-only QContract qualification.
 
 Do not ship the research directory, benchmark executables, ctypes loaders,
 or competing historical frontends. Select dependency closure explicitly.
-Keep historical import entrypoints for regression evidence; canonical source owns the mathematical bodies. This is a provisional
+Reference modules are retained for independent migration comparison. This is a provisional
 distribution, not an upload or permanent namespace allocation.
 """
 import ast,hashlib,json,pathlib,re,sys
@@ -72,24 +72,43 @@ def rewrite(src,module):
             if any(a.name.split(".")[0] in set(MODULES)|{"benchmark","test_engine","common5","ctypes"} for a in node.names):raise ValueError((module,node.names))
     return src
 
-def stage(dest):
-    dest=pathlib.Path(dest).resolve()
-    if dest.exists():raise ValueError("stage directory must not exist")
-    pkg=dest/"src"/"_qcontract_native_api";private=pkg/"_core";private.mkdir(parents=True)
-    (private/"__init__.py").write_bytes(b'"""Private generated runtime; not a supported import path."""\n')
+def verify_canonical():
+    """Check the committed runtime against the old extractor, not build from it."""
+    pkg=PROJECT/"src"/"_qcontract_native_api"
+    private=pkg/"_core"
+    assert {p.name for p in private.glob("*.py")}=={n+".py" for n in MODULES}|{"__init__.py"}
     manifest={}
     for name in MODULES:
-        p=RUNTIME_SOURCES/(name+".py");raw=canonical_text(p);src=rewrite(extract(raw.decode("utf-8"),name),name)
-        (private/(name+".py")).write_bytes(src.encode("utf-8"))
-        manifest[name]={"source_sha256":hashlib.sha256(raw).hexdigest(),"runtime_sha256":hashlib.sha256(src.encode()).hexdigest()}
-    api=canonical_text(PROJECT/"api.py");(pkg/"__init__.py").write_bytes(api)
-    stub=canonical_text(PROJECT/"api.pyi");(pkg/"__init__.pyi").write_bytes(stub)
-    (pkg/"py.typed").write_bytes(b"")
+        p=RUNTIME_SOURCES/(name+".py")
+        raw=canonical_text(p)
+        expected=rewrite(extract(raw.decode("utf-8"),name),name).encode("utf-8")
+        actual=canonical_text(private/(name+".py"))
+        if actual!=expected:raise ValueError("canonical runtime differs from reference: "+name)
+        manifest[name]={"source_sha256":hashlib.sha256(raw).hexdigest(),"runtime_sha256":hashlib.sha256(actual).hexdigest()}
+    api=canonical_text(pkg/"__init__.py");stub=canonical_text(pkg/"__init__.pyi")
+    assert api==canonical_text(PROJECT/"api.py")
+    assert stub==canonical_text(PROJECT/"api.pyi")
+    assert (pkg/"py.typed").read_bytes()==b""
     manifest["public_api"]={"source_sha256":hashlib.sha256(api).hexdigest(),"stub_sha256":hashlib.sha256(stub).hexdigest()}
+    return manifest
+
+
+def stage(dest):
+    import shutil
+    dest=pathlib.Path(dest).resolve()
+    if dest.exists():raise ValueError("stage directory must not exist")
+    manifest=verify_canonical()
+    pkg=dest/"src"/"_qcontract_native_api"
+    source=PROJECT/"src"/"_qcontract_native_api"
+    for p in sorted(source.rglob("*")):
+        if p.is_file() and (p.suffix in (".py",".pyi") or p.name=="py.typed"):
+            target=pkg/p.relative_to(source)
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(canonical_text(p))
     (pkg/"runtime-manifest.json").write_bytes(json.dumps(manifest,sort_keys=True,indent=2).encode("utf-8"))
-    (dest/"LICENSE").write_bytes(canonical_text(ROOT/"LICENSE"))
-    (dest/"README.md").write_bytes(canonical_text(ROOT/"docs"/"qcontract-alpha-guide.md"))
-    (dest/"pyproject.toml").write_bytes(canonical_text(PROJECT/"pyproject.toml"))
-    return {"modules":len(MODULES),"manifest":manifest,"distribution":"qcontract-p02-native-local","import":"_qcontract_native_api","scope":"local candidate only"}
+    for name in ("LICENSE","README.md","pyproject.toml"):
+        (dest/name).write_bytes(canonical_text(PROJECT/name))
+    return {"modules":len(MODULES),"manifest":manifest,"distribution":"qcontract-p02-native-local","import":"_qcontract_native_api","scope":"tracked private runtime; local candidate only"}
+
 
 if __name__=="__main__":print(json.dumps(stage(sys.argv[1]),indent=2))
