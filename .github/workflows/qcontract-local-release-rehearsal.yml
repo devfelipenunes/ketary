@@ -9,6 +9,7 @@ on:
       - 'scripts/release/r12_distribution_plan.py'
       - 'scripts/release/r15_proposal_controls.py'
       - 'scripts/release/r16_fixture_resolver.py'
+      - 'scripts/release/r17_local_install.py'
       - 'docs/qcontract/r12-distribution-proposal.json'
       - 'docs/qcontract/r12-distribution-plan.md'
       - 'docs/qcontract/r11-pilot-readiness.md'
@@ -150,6 +151,8 @@ jobs:
           python -I scripts/release/r12_distribution_plan.py public-plan.json
           python -I scripts/release/r15_proposal_controls.py proposal-controls.json
           python -I scripts/release/r16_fixture_resolver.py resolver-fixtures.json
+      - name: Install exact local wheels offline in isolated profiles
+        run: python -I scripts/release/r17_local_install.py qualified/bundle constraints/linux-py312.txt local-install.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -160,4 +163,5 @@ jobs:
             public-plan.json
             proposal-controls.json
             resolver-fixtures.json
+            local-install.json
           if-no-files-found: error
