@@ -9,6 +9,7 @@ on:
       - 'research/native_contract_engine/**'
       - 'experiments/next_session_acceptance.py'
       - 'experiments/r04_adaptive*.py'
+      - 'experiments/r05_*.py'
       - 'experiments/next_session_audit.py'
       - 'experiments/next_evidence_efficiency.py'
       - 'experiments/next_architecture_regression.py'
@@ -126,6 +127,8 @@ jobs:
           baseline-env/bin/python -I experiments/r04_adaptive_parity.py baseline.json baseline
           candidate-env/bin/python -I experiments/r04_adaptive_parity.py candidate.json candidate
           python -I experiments/r04_adaptive_compare.py baseline.json candidate.json comparison.json
+      - name: Interleaved matched performance evaluation
+        run: python -I experiments/r05_paired_timing.py baseline-env/bin/python candidate-env/bin/python paired-timing.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -134,6 +137,7 @@ jobs:
             baseline.json
             candidate.json
             comparison.json
+            paired-timing.json
             head.txt
             candidate.sha256
           if-no-files-found: error
