@@ -4,13 +4,13 @@ import pathlib
 import json
 import importlib.util
 from dataclasses import replace
-from qcontract_v0_preview import Circuit,Observable,ContractIR,transition,state_eigen,verify,compile_checked,run_checked
+from qcontract import Circuit,Observable,ContractIR,transition,state_eigen,verify,compile_checked,run_checked
 
 def main():
     assert sys.flags.isolated
     assert importlib.util.find_spec("qiskit") is None
-    assert importlib.util.find_spec("qcontract") is None
-    import qcontract_v0_preview as sdk
+    assert importlib.util.find_spec("_qcontract_native_api") is None
+    import qcontract as sdk
     assert pathlib.Path(sdk.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
     rows=[]
     for n in (2,16,1024):
@@ -41,7 +41,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         target=pathlib.Path(d)/"bell"
         def cli(*args):
-            return subprocess.run([sys.executable,"-I","-m","qcontract_v0_preview.preview_cli",*map(str,args)],capture_output=True,text=True)
+            return subprocess.run([sys.executable,"-I","-m","qcontract.preview_cli",*map(str,args)],capture_output=True,text=True)
         assert cli("init",target).returncode==0
         files=(target/"program.json",target/"contract.json")
         assert json.loads(cli("describe").stdout)["profile"]=="core-only-clifford"
@@ -55,7 +55,7 @@ def main():
         bad=cli("verify",*files,"--max-work","1")
         assert bad.returncode==1,bad.stderr
         assert cli("init",target).returncode==2
-    from qcontract_v0_preview.isolated_verify import ProcessPolicy,verify_isolated
+    from qcontract.isolated_verify import ProcessPolicy,verify_isolated
     from unittest.mock import patch
     bell=Circuit(2).h(0).cx(0,1).snapshot()
     intent=ContractIR(2,(state_eigen("X",observable=Observable.from_label("XX")),))
@@ -71,9 +71,9 @@ def main():
     assert unsupported["status"]=="completed" and unsupported["rows"][0]["status"]=="UNSUPPORTED",unsupported
     limited=verify_isolated(bell,intent,policy=policy,max_work=1)
     assert limited["status"]=="completed" and limited["rows"][0]["status"]=="INCONCLUSIVE"
-    with patch("qcontract_v0_preview.isolated_verify.subprocess.run",side_effect=subprocess.TimeoutExpired("worker",1)):
+    with patch("qcontract.isolated_verify.subprocess.run",side_effect=subprocess.TimeoutExpired("worker",1)):
         assert verify_isolated(bell,intent,policy=policy)=={"program":bell.digest,"contract":intent.digest,"status":"timeout","rows":[]}
-    with patch("qcontract_v0_preview.isolated_verify.subprocess.run",return_value=subprocess.CompletedProcess([],1,b"",b"")):
+    with patch("qcontract.isolated_verify.subprocess.run",return_value=subprocess.CompletedProcess([],1,b"",b"")):
         assert verify_isolated(bell,intent,policy=policy)["status"]=="worker-error"
     if sys.platform!="linux":
         try:ProcessPolicy(10,256)

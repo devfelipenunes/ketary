@@ -3,7 +3,7 @@ requires = ["setuptools==80.9.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "qcontract-alpha-local"
+name = "qcontract-p02-native-local"
 version = "0.1.0a3"
 description = "Local experimental QContract verification candidate (not published)"
 readme = "README.md"
@@ -17,8 +17,8 @@ qiskit = ["qiskit==2.6.2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["qcontract*"]
+include = ["_qcontract_native_api*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-qcontract = ["runtime-manifest.json", "*.pyi", "py.typed"]
+_qcontract_native_api = ["runtime-manifest.json", "*.pyi", "py.typed"]

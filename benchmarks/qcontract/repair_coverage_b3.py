@@ -3,7 +3,7 @@ import json,time
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Pauli as QPauli
 from qiskit_aer import AerSimulator
-from qcontract import Pauli,StateEigen,prepare
+from _qcontract_native_api import Pauli,StateEigen,prepare
 def main():
     rows=[];checks=0
     for n in (8,16,32,64):

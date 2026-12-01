@@ -13,3 +13,6 @@ audit-venv/
 license-inventory.json
 audited-requirements.txt
 vulnerability-report.json
+
+# Locally generated private runtime integrity metadata
+/packages/qcontract-native-api/src/_qcontract_native_api/runtime-manifest.json

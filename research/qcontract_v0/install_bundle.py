@@ -8,7 +8,7 @@ import argparse,hashlib,json,pathlib,re,subprocess,sys
 from importlib import metadata
 
 SCHEMA="qcontract.local-wheel-bundle/v1"
-PREFIXES=("qcontract_native_alpha_local-","qcontract_alpha_local-","qcontract_v0_preview_local-")
+PREFIXES=("qcontract_native_alpha_local-","qcontract_p02_native_local-","qcontract_p02_core_local-")
 HEX=re.compile(r"[0-9a-f]{64}\Z")
 WHEEL=re.compile(r"[A-Za-z0-9_.+-]+\.whl\Z")
 

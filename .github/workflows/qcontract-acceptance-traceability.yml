@@ -5,6 +5,7 @@ on:
       - 'docs/qcontract-alpha-execution-register.md'
       - 'docs/qcontract/v0-historical-crosswalk.md'
       - 'docs/qcontract/v0-acceptance-ledger.md'
+      - 'docs/qcontract/product-acceptance-crosswalk.md'
       - 'scripts/release/check_acceptance_traceability.py'
       - '.github/workflows/qcontract-acceptance-traceability.yml'
   workflow_dispatch:

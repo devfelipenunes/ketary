@@ -1,0 +1,87 @@
+name: QContract next session integration
+on:
+  pull_request:
+    paths:
+      - 'packages/qcontract-core/src/qcontract/next_session.py'
+      - 'packages/qcontract-core/src/qcontract/_next_*'
+      - 'packages/qcontract-native-api/**'
+      - 'packages/qcontract-native-engine/**'
+      - 'research/native_contract_engine/**'
+      - 'experiments/next_session_acceptance.py'
+      - 'experiments/next_session_audit.py'
+      - 'experiments/next_evidence_efficiency.py'
+      - 'experiments/next_architecture_regression.py'
+      - 'experiments/next_evidence_mutations.py'
+      - 'experiments/next_final_endurance.py'
+      - 'packages/qcontract-core/src/qcontract/portable_report.py'
+      - '.github/workflows/qcontract-next-session.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrated:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [core, native]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Build the exact-head core and optional native profile
+        shell: bash
+        env:
+          SOURCE_DATE_EPOCH: '1700000000'
+        run: |
+          python -m pip install maturin==1.9.6 setuptools==80.9.0 wheel==0.45.1
+          mkdir -p dist/core dist/native dist/facade
+          python -m pip wheel --no-deps --no-build-isolation --wheel-dir dist/core ./packages/qcontract-core
+          if [ "${{ matrix.profile }}" = native ]; then
+            python research/native_contract_engine/alpha/stage_native.py session-crate > session-native-stage.json
+            (cd session-crate && python -m maturin build --release --locked --interpreter python --compatibility manylinux_2_34 --out ../dist/native)
+            python research/native_contract_engine/alpha/linux_abi.py dist/native/*.whl > session-linux-abi.json
+            python research/native_contract_engine/stage_alpha.py --prepare-project > session-native-source.json
+            python -m pip wheel --no-deps --no-build-isolation --wheel-dir dist/facade ./packages/qcontract-native-api
+            python research/native_contract_engine/wheel_audit10.py dist/native > session-native-record.json
+            python research/native_contract_engine/wheel_audit10.py dist/facade > session-facade-record.json
+          fi
+          python research/native_contract_engine/wheel_audit10.py dist/core > session-core-record.json
+          git rev-parse HEAD > session-commit.txt
+          find dist -name '*.whl' -print0 | sort -z | xargs -0 sha256sum > session-wheel-sha256.txt
+          python -m venv session-env
+          session-env/bin/python -m pip install --no-index --no-deps dist/core/*.whl
+          if [ "${{ matrix.profile }}" = native ]; then
+            session-env/bin/python -m pip install -c constraints/linux-py312.txt dist/native/*.whl dist/facade/*.whl
+          fi
+          session-env/bin/python -m pip check
+          session-env/bin/python -I -c "import importlib.util as u; assert (u.find_spec('_qcontract_native_api') is not None) == ('${{ matrix.profile }}' == 'native'); assert u.find_spec('qiskit') is None"
+      - run: session-env/bin/python -I experiments/next_session_acceptance.py ${{ matrix.profile == 'native' && '--native' || '' }} > next-session.json
+      - run: session-env/bin/python -I experiments/next_session_audit.py > next-session-audit.json
+      - run: session-env/bin/python -I experiments/next_evidence_efficiency.py > next-evidence-efficiency.json
+      - run: session-env/bin/python -I experiments/next_architecture_regression.py ${{ matrix.profile == 'native' && '--native' || '' }} > next-architecture-regression.json
+      - run: session-env/bin/python -I experiments/next_evidence_mutations.py > next-evidence-mutations.json
+      - name: Final endurance and independent dense oracle
+        env:
+          QCONTRACT_QUALIFICATION_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: session-env/bin/python -I experiments/next_final_endurance.py ${{ matrix.profile == 'native' && '--native' || '' }} > next-final-endurance.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: next-session-${{ matrix.profile }}
+          path: |
+            next-session.json
+            next-session-audit.json
+            next-evidence-efficiency.json
+            next-architecture-regression.json
+            next-evidence-mutations.json
+            next-final-endurance.json
+            session-*.json
+            session-*.txt
+          if-no-files-found: error

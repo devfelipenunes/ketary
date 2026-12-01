@@ -29,7 +29,7 @@ def main():
             run("-m","pip","--disable-pip-version-check","--no-input","install","--only-binary=:all:","--no-deps","pip==26.3")
             extras=[]
             for path in paths:
-                suffix="[qiskit]" if path.name.startswith("qcontract_alpha_local-") else ("[interop]" if path.name.startswith("qcontract_v0_preview_local-") else "")
+                suffix="[qiskit]" if path.name.startswith("qcontract_p02_native_local-") else ("[interop]" if path.name.startswith("qcontract_p02_core_local-") else "")
                 extras.append(str(path)+suffix)
             run("-m","pip","--disable-pip-version-check","--no-input","install",
                 "--only-binary=:all:","-c",str(ROOT/"constraints/linux-py312.txt"),

@@ -10,7 +10,7 @@ Commit ff866a14d1ed97678a29789fb2ca336a372afa79: [CI run](https://github.com/dev
 41 tests passed on Python 3.11 and 3.12. Qiskit 2.6.2.
 20 paired repetitions after warmup, mixed gate workloads, shared Linux runner.
 
-| Workload | Qiskit median (ms) | Ketary median (ms) | Overhead |
+| Workload | Qiskit median (ms) | historical SDK median (ms) | Overhead |
 |---|---:|---:|---:|
 | 8q, 1k gates build | 3.781 | 4.157 | 9.94% |
 | 8q, 10k gates build | 37.498 | 41.013 | 9.37% |
@@ -18,9 +18,9 @@ Commit ff866a14d1ed97678a29789fb2ca336a372afa79: [CI run](https://github.com/dev
 | 12q, 128 gates simulation | 7.001 | 7.047 | 0.65% |
 | 16q, 64 gates simulation | 49.039 | 49.137 | 0.20% |
 
-Median process peak RSS at 20q: native 161464 KiB; Ketary 161088 KiB.
+Median process peak RSS at 20q: native 161464 KiB; historical SDK 161088 KiB.
 Only three processes per variant and one memory workload. Do not interpret
-the small difference as evidence that Ketary uses less memory in general.
+the small difference as evidence that historical SDK uses less memory in general.
 Shared-runner absolute timings cannot be compared across runs. Re-run on
 controlled hardware before a release; raw timings and p95 in CI artifacts.
 
@@ -34,7 +34,7 @@ native 161400 KiB, wrapper 161292 KiB. Shared runner, limited workloads.
 
 The documentation audit adds branch coverage reporting and supplemental
 compose, export copy and trace measurements. These are diagnostic: native
-trace returns arrays while Ketary additionally constructs validated snapshots.
+trace returns arrays while historical SDK additionally constructs validated snapshots.
 No threshold is imposed on these operations before calibration. See
 [audit](audit-l0.md) for remaining work.
 

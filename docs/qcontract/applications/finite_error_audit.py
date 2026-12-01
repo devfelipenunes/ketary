@@ -8,10 +8,10 @@ import pathlib
 import sys
 
 import numpy as np
-import qcontract
+import _qcontract_native_api as qcontract
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator, Pauli as MatrixPauli
-from qcontract import Correctable, Named, Pauli, Plan, prepare, transition
+from _qcontract_native_api import Correctable, Named, Pauli, Plan, prepare, transition
 
 # These requirements are fixed from code definitions, not from the encoder.
 CODES = {

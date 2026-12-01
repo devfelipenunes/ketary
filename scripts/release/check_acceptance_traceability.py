@@ -34,7 +34,22 @@ def audit():
     groups={k.split(".")[0] for k in ledger}
     for key,row in audit_ids.items():
         if not set(row[0].split("/"))<=set(ledger)|groups:raise ValueError("invalid audit mapping: "+key)
-    return {"historical":len(hist),"audit":len(audit_ids),"criteria":len(ledger),
+    product=table(DOCS/"qcontract/product-acceptance-crosswalk.md",r"W\d+\.\d+")
+    assert set(product)==set(ledger),"product criterion coverage"
+    scoped_overrides={"W01.02","W02.01","W09.02","W10.03"}
+    assert all(row[0]==("verified" if key in scoped_overrides else ledger[key][1])
+               for key,row in product.items()),"unexpected disposition change"
+    counts=dict(Counter(row[0] for row in product.values()))
+    assert counts=={"verified":14,"partial":39,"pending":2,"external":5}
+    # Every partial criterion must appear exactly once in the checkpoint review.
+    review=(DOCS/"qcontract/product-acceptance-crosswalk.md").read_text(encoding="utf-8").split("## Checkpoint update",1)[1]
+    grouped=[]
+    for line in review.splitlines():
+        if line.startswith("| W"):
+            grouped.extend(re.findall(r"W\d+\.\d+",line.split("|")[1]))
+    assert len(grouped)==len(set(grouped))==39
+    assert set(grouped)=={key for key,row in product.items() if row[0]=="partial"}
+    return {"product_dispositions":counts,"reviewed_partial_criteria":len(grouped),"historical":len(hist),"audit":len(audit_ids),"criteria":len(ledger),
             "historical_status_counts":dict(Counter(r[0] for r in hist.values())),
             "mapped_criteria":len(mapped),"criteria_without_historical_mapping":sorted(set(ledger)-mapped),
             "scope":"structural coverage and unchanged requirements; no semantic approval or acceptance promotion"}

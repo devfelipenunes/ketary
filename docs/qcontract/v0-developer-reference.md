@@ -52,7 +52,7 @@ and independently hash-verified local wheel in wheelhouse/:
 
 ```yaml
 steps:
-  - run: python -m pip install --no-deps wheelhouse/qcontract_v0_preview_local-0.1.0a0-py3-none-any.whl
+  - run: python -m pip install --no-deps wheelhouse/qcontract_p02_core_local-0.1.0a0-py3-none-any.whl
   - run: python -m pip install pytest==8.3.5
   - run: python -I -m pytest --import-mode=importlib -q
   - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

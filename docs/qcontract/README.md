@@ -16,7 +16,7 @@ remain useful research evidence, not the current core architecture.
 3. [Method v1.0 candidate](method-v1.md): design the contract before the program.
 4. [Local identity](v0-local-release-identity.md) and [RC stop gates](v0-pilot-and-rc-gates.md): experimental installation only, no public registry authorization.
 
-The remaining guides refer to historical native/Ketary workflows unless they
+The remaining guides refer to historical native or Qiskit-based workflows unless they
 explicitly identify the independent preview profile. Do not mix imports or
 assume identical semantics. See the [V0 roadmap](v0-roadmap.md) for the
 unchanged 60 acceptance criteria.

@@ -1,6 +1,6 @@
 # Getting started: build, understand, verify
 
-Ketary is an experimental Python 3.12 SDK on Qiskit. No public PyPI release.
+The historical SDK is an experimental Python 3.12 SDK on Qiskit. No public PyPI release.
 Use an authorized local checkout or a verified artifact for the exact commit.
 
 ```sh

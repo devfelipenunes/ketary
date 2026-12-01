@@ -35,7 +35,7 @@ def worker(route, width):
         expected = ("FAIL", "PASS")
         labels = ("X"*width, "Z"+"I"*(width-2)+"Z")
         if route == "qcontract":
-            from qcontract import Plan, prepare, zero_input
+            from _qcontract_native_api import Plan, prepare, zero_input
             plan = Plan(tuple(zero_input(label, stabilizes=label) for label in labels))
             def work():
                 p = prepare(c)

@@ -1,12 +1,14 @@
 # How to gate a quantum project in CI
 
+> Internal native qualification examples; not the supported public Python entrypoint. Use the core-first guide for normal authoring.
+
 Use an exact commit and both local wheels from the same qualification.
 Verify SHA-256 and install both into a fresh CPython 3.12 environment.
 Run pip check; do not share native binaries across platforms or commits.
 
 ```python
 from qiskit import QuantumCircuit
-from qcontract import Plan, transition, zero_input, prepare
+from _qcontract_native_api import Plan, transition, zero_input, prepare
 
 def test_bell_contract():
     circuit = QuantumCircuit(2)

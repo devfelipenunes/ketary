@@ -29,18 +29,23 @@ def install():
     with (ROOT / "preview-result.json").open("w", encoding="utf-8") as out:
         run("-I", ROOT / "research/qcontract_v0/qualify_preview.py", stdout=out)
 
+def session():
+    run("-I", ROOT / "experiments/next_session_acceptance.py")
+
 def projects():
     run("-m", "pip", "install", "pytest==8.3.5")
     run("-I", "-m", "pytest", "--import-mode=importlib", "-q",
         "docs/qcontract/preview_examples", "--junitxml=preview-projects.xml")
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ("install", "projects", "docs"):
-        raise SystemExit("usage: qualify_core_wheel.py install|projects|docs")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("install", "projects", "docs", "session"):
+        raise SystemExit("usage: qualify_core_wheel.py install|projects|docs|session")
     if sys.argv[1] == "install":
         install()
     elif sys.argv[1] == "projects":
         projects()
+    elif sys.argv[1] == "session":
+        session()
     else:
         run("-I", ROOT / "research/qcontract_v0/check_installed_docs.py")
         with (ROOT / "preview-first-use.json").open("w",encoding="utf-8") as out:

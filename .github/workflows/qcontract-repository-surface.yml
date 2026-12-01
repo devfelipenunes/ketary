@@ -1,0 +1,49 @@
+name: QContract repository surface
+on:
+  pull_request:
+    paths:
+      - 'docs/repository-retirement.json'
+      - 'docs/qcontract/native-source-closure.json'
+      - 'scripts/release/audit_native_source_closure.py'
+      - 'scripts/check_repository_surface.py'
+      - 'scripts/release/audit_retired_workflow_commands.py'
+      - '.github/workflows/qcontract-repository-surface.yml'
+      - 'packages/**'
+      - 'research/qcontract_v0/**'
+      - 'research/native_contract_engine/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  surface:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python scripts/check_repository_surface.py
+      - run: python research/qcontract_v0/check_canonical_sources.py
+      - run: python research/qcontract_v0/check_native_sources.py
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: fc763c4dea556659b84f2c15b8df91aafb3bdf9c
+          path: _retirement_archive
+          persist-credentials: false
+      - run: python scripts/release/audit_retired_workflow_commands.py _retirement_archive > retirement-review.json
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: a29a23f81870252d30700afe9320ca7280252b04
+          path: _native_reference
+          persist-credentials: false
+      - run: python scripts/release/audit_native_source_closure.py _native_reference > native-source-closure.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qcontract-retirement-review
+          path: |
+            retirement-review.json
+            native-source-closure.json
+          if-no-files-found: error

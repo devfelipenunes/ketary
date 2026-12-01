@@ -4,7 +4,7 @@ from fractions import Fraction
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Pauli as QPauli,Operator,Statevector,SparsePauliOp
-from qcontract import prepare,Pauli,Contract,StateEigen,SumTransition,NoiseAfter,ZBranch,Correctable
+from _qcontract_native_api import prepare,Pauli,Contract,StateEigen,SumTransition,NoiseAfter,ZBranch,Correctable
 
 def measured(f,reps=5):
     f();samples=[]

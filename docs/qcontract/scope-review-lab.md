@@ -1,5 +1,7 @@
 # Scope review lab — observable rewrite
 
+> Internal native qualification examples; not the supported public Python entrypoint. Use the core-first guide for normal authoring.
+
 This lab extends the state-preparation and clean-workspace examples with
 an all-input observable transformation. It is an author-created teaching
 case, not an external developer study.
@@ -23,7 +25,7 @@ import json
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator, Pauli
-from qcontract import Named, Plan, pauli_on, prepare, transition
+from _qcontract_native_api import Named, Plan, pauli_on, prepare, transition
 
 x = pauli_on(1, ((0, "X"),))
 z = pauli_on(1, ((0, "Z"),))

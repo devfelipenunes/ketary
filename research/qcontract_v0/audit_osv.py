@@ -8,7 +8,7 @@ review even for build/dev dependencies. Network/schema errors fail closed.
 import datetime,json,pathlib,re,sys,urllib.request
 URL="https://api.osv.dev/v1/querybatch"
 PUBLIC_PYTHON={"pip","setuptools","wheel","numpy","packaging","typing-extensions"}
-LOCAL_PYTHON={"qcontract-native-alpha-local","qcontract-alpha-local","qcontract-v0-preview-local"}
+LOCAL_PYTHON={"qcontract-native-alpha-local","qcontract-p02-native-local","qcontract-p02-core-local"}
 REGISTRIES={"registry+https://github.com/rust-lang/crates.io-index","registry+https://index.crates.io"}
 def normal(s):return re.sub(r"[-_.]+","-",s).lower()
 def components(inventory):

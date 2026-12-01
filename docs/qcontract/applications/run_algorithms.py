@@ -4,7 +4,7 @@ import pathlib
 import runpy
 import sys
 
-import qcontract
+import _qcontract_native_api as qcontract
 
 ROOT=pathlib.Path(__file__).resolve().parent
 GROUPS={

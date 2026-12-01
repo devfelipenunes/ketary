@@ -5,14 +5,14 @@ import json
 from fractions import Fraction
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
-from research.qcontract_v0.models import ProgramIR,Operation,Observable
-from research.qcontract_v0.contracts import Claim,ContractIR
-from research.qcontract_v0 import domains as d
-from research.qcontract_v0.bridge import verify_program
+from qcontract.models import ProgramIR,Operation,Observable
+from qcontract.contracts import Claim,ContractIR
+from qcontract import domains as d
+from qcontract.bridge import verify_program
 
 def main():
     assert sys.flags.isolated
-    import qcontract
+    import _qcontract_native_api as qcontract
     assert pathlib.Path(qcontract.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
     p=ProgramIR(2)
     x,z,i=map(Observable.from_label,("IX","IZ","II"))

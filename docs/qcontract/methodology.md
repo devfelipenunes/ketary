@@ -1,5 +1,7 @@
 # Contract-first development method
 
+> Internal native qualification examples; not the supported public Python entrypoint. Use the core-first guide for normal authoring.
+
 QContract 0.1.0a3, local Alpha. This is a practical workflow for the
 existing restricted contract API, not a new logic or a proof of arbitrary
 program correctness. Start with the [tutorial](tutorial.md) and
@@ -45,7 +47,7 @@ does not.
 
 ```python
 from qiskit import QuantumCircuit
-from qcontract import Plan, zero_input, prepare
+from _qcontract_native_api import Plan, zero_input, prepare
 
 ghz_plan = Plan((
     zero_input("Global X coherence", stabilizes="XXX"),
@@ -75,7 +77,7 @@ required; editing a source does not modify a prepared snapshot.
 ## Example 2: workspace cleanup is an all-logical-input property
 
 ```python
-from qcontract import clean_ancillas, invariant
+from _qcontract_native_api import clean_ancillas, invariant
 
 workspace_plan = Plan((
     clean_ancillas("Workspace returned to zero", wires=(1,)),
@@ -118,7 +120,7 @@ requirement.
 ```python
 import numpy as np
 from qiskit.quantum_info import Operator
-from qcontract import Named
+from _qcontract_native_api import Named
 
 reference = QuantumCircuit(1)
 reference.z(0)

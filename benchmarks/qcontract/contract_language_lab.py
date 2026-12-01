@@ -4,7 +4,7 @@ Named obligations, explicit quantifier scopes, one prepared session and
 one bounded batch. No weakening of any existing exact contract.
 """
 from dataclasses import dataclass
-from qcontract import Contract,StateEigen,Pauli,CleanInput,prepare
+from _qcontract_native_api import Contract,StateEigen,Pauli,CleanInput,prepare
 from qiskit import QuantumCircuit
 import json
 

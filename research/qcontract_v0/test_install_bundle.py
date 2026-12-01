@@ -36,7 +36,7 @@ class BundleTests(unittest.TestCase):
                 require_fresh_environment(str(root),base,version,
                     [SimpleNamespace(metadata={"Name":name}) for name in names])
             check(["pip","setuptools","wheel"])
-            for names in (["pip","qiskit"],["pip","ketary"],["pip","qcontract-alpha-local"],["pip","pip"],[]):
+            for names in (["pip","qiskit"],["pip","ketary"],["pip","qcontract-p02-native-local"],["pip","pip"],[]):
                 with self.assertRaises(ValueError):check(names)
             with self.assertRaises(ValueError):check(["pip"],(3,11))
             with self.assertRaises(ValueError):check(["pip"],base=str(root))

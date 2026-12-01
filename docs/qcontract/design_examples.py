@@ -3,10 +3,10 @@ import json
 import pathlib
 import sys
 import numpy as np
-import qcontract
+import _qcontract_native_api as qcontract
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator
-from qcontract import Named, Plan, clean_ancillas, prepare
+from _qcontract_native_api import Named, Plan, clean_ancillas, prepare
 
 def main():
     assert sys.flags.isolated

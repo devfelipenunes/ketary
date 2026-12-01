@@ -1,0 +1,717 @@
+{
+  "schema": "qcontract.native-source-closure/v1",
+  "reference_commit": "a29a23f81870252d30700afe9320ca7280252b04",
+  "canonical_files": [
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/__init__.py",
+      "blob": "94b9d4918ef28c5c1bbbc1fe2e11a1520b5f6a95"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/__init__.pyi",
+      "blob": "5d1ae1e7285ec518da84269a04466b1ad471da62"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/py.typed",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/__init__.py",
+      "blob": "84908926e01f702e8b8cbc6ff8c7bf3c405163b0"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/candidate28.py",
+      "blob": "8a32b073d5ec0dd34fd00588e1cea981765d5e56"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/certificate23.py",
+      "blob": "215430a55c2256fc2d243c209c0250053c4ecc44"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/consolidated12.py",
+      "blob": "4f39361bdc2a0c74069a6cc1ba84f58b70f923d1"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/contract_forms11.py",
+      "blob": "5bebcd77de8297bb2030c49ea62879d92d8f9c88"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/contracts15.py",
+      "blob": "5b2938daba2caae1af5cc08cb0c6158e417661bc"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/contracts18.py",
+      "blob": "031bc36e2fae158b1cdf2ad21c28fb5d5348ba8f"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/cuts21.py",
+      "blob": "48cca70ff9394cec1cc93fc7f551cbcd5f1bb142"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/dag22.py",
+      "blob": "eec1ad1958ee4a9fd517fac21d11e215d813d8e0"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/engine.py",
+      "blob": "f425964e874c2f19cd3735e740989e5448f79244"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/expectation23.py",
+      "blob": "d7c039a6587d7978555f6436b39a0753a461041a"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/facade17.py",
+      "blob": "900170422fb9b62972e4ef8622892d43fd8eadca"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/independent20.py",
+      "blob": "d8510dad7527cf0b4d67367a707f2d5a58368a09"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/logical14.py",
+      "blob": "2e91f80361b28172e9153377d8322e953ea83e60"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/monomial16.py",
+      "blob": "17719f56d27c0298a5671d25ba254d423c944d97"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/native9.py",
+      "blob": "e5a0eebf83dae56ab1e0ff9a21fc8860c1eac201"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/noise17.py",
+      "blob": "0b0dd5738c21ef535770222d73e626a0fa716070"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/planner19.py",
+      "blob": "d1e197d260a5cb847bd5db7ba6dff485f61f75a1"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/prepared23.py",
+      "blob": "1659d934397efdd63e48c8e4baaa638b3f4ddf25"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/qualified30.py",
+      "blob": "8670ce32c2aa5307e37c55caceff9de7edd961c9"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/qualified31.py",
+      "blob": "a6562cac001470af1bb11f817684d812f1e8b58e"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/round3.py",
+      "blob": "3f10ce2218751a271a931496a883ca22da183e27"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/router27.py",
+      "blob": "98cafecee763dfb361be69016fa4c693dc75b0b9"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/semantics25.py",
+      "blob": "a05f632c344fef4c50464d130bdc4bc9056d5d02"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/sparse.py",
+      "blob": "1e329fd7e23bac9f312a148722ccb5d874f45a45"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/spatial26.py",
+      "blob": "6af355def87d6d89890e7400e8b93804486b4d75"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/spatial_evidence27.py",
+      "blob": "8f523e58737e6a546ab0d411691a8c0bc4b4f090"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/state29.py",
+      "blob": "cf7398a166101c3ff9a0c957f06bbeb6e86c0b1e"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/structures21.py",
+      "blob": "5a966512a020183412974bd84b036498fbb53770"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/subspace10.py",
+      "blob": "84e4933fd5a1a6ca88af46083ce3547ca0e86bf6"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/unified24.py",
+      "blob": "30320a0668f5dd9923466f24c84ff9a8cb393e9c"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/weighted25.py",
+      "blob": "27a25381e94f54b81b276be3f3dca048d467e54f"
+    },
+    {
+      "path": "packages/qcontract-native-api/src/_qcontract_native_api/_core/weighted27.py",
+      "blob": "f910d3188ebcb588e7450e4065e33c4346584200"
+    }
+  ],
+  "retired_files": [
+    {
+      "path": "research/native_contract_engine/batch.cpp",
+      "blob": "575e20c88de42d1e7ff6cf5d47ae4d51dedcc031"
+    },
+    {
+      "path": "research/native_contract_engine/benchmark.py",
+      "blob": "7551ac356f09b870d83cd172a1ba4552434f595b"
+    },
+    {
+      "path": "research/native_contract_engine/benchmark_engine.py",
+      "blob": "0150506764f321b62f23e507c304a1a5d981df4f"
+    },
+    {
+      "path": "research/native_contract_engine/binary25.py",
+      "blob": "64765466dd50a87db0dcd3a11d6f30e5d6f875c6"
+    },
+    {
+      "path": "research/native_contract_engine/candidate28.py",
+      "blob": "33fdceda1aaf31368bf600fe67b3ceb3e53c889a"
+    },
+    {
+      "path": "research/native_contract_engine/certificate23.py",
+      "blob": "1cef5eb062857d053d74297a416c2f6fdb3b7b97"
+    },
+    {
+      "path": "research/native_contract_engine/channel15.py",
+      "blob": "c781c561ac193b0bddd4a4d0d57ccc4891e398ca"
+    },
+    {
+      "path": "research/native_contract_engine/channel16.py",
+      "blob": "f044bee16f77521a6fca1da96821b7e62071064b"
+    },
+    {
+      "path": "research/native_contract_engine/common5.py",
+      "blob": "bf68620339973978851ccb2d1d014e2289ccce82"
+    },
+    {
+      "path": "research/native_contract_engine/consolidated12.py",
+      "blob": "806fe7342ac7768bc2b3ec43fd60b8169e135423"
+    },
+    {
+      "path": "research/native_contract_engine/contract_forms11.py",
+      "blob": "543c34657fb3db5c38902cccf365d11eca328bd7"
+    },
+    {
+      "path": "research/native_contract_engine/contract_lab11.py",
+      "blob": "70d2981a0e903f9d6974060c76448ebce99d64fa"
+    },
+    {
+      "path": "research/native_contract_engine/contracts15.py",
+      "blob": "f5d3f12582348086187e6fb8b7a15b3233443476"
+    },
+    {
+      "path": "research/native_contract_engine/contracts18.py",
+      "blob": "2728b3cf77f9c9087493a7656cf53a61e89ed2ff"
+    },
+    {
+      "path": "research/native_contract_engine/cuts21.py",
+      "blob": "1d50c3204c2735b69aa0a0250f64371c6ed6b0c4"
+    },
+    {
+      "path": "research/native_contract_engine/dag22.py",
+      "blob": "e97e065a936561ae41c22d07e0d231e6e3c075f8"
+    },
+    {
+      "path": "research/native_contract_engine/engine.py",
+      "blob": "c1f5522fabce2b5f67513d80da3a28d2a6f979d7"
+    },
+    {
+      "path": "research/native_contract_engine/evidence17.py",
+      "blob": "980fb286d979e8de3038c395c2db90113131c4e3"
+    },
+    {
+      "path": "research/native_contract_engine/expectation23.py",
+      "blob": "2db67cde42cb4c0231bb4cca61169f91d6429874"
+    },
+    {
+      "path": "research/native_contract_engine/external21.py",
+      "blob": "d4afc1251b47b9358c66ab28c9364372b0cc64b3"
+    },
+    {
+      "path": "research/native_contract_engine/facade17.py",
+      "blob": "87e6610a3be8c0c4b708325045477bf9538e7f7e"
+    },
+    {
+      "path": "research/native_contract_engine/fast_sparse7.py",
+      "blob": "b5c8a0f143a0677df9eeaca5f281b2eb0371b2cb"
+    },
+    {
+      "path": "research/native_contract_engine/front_a.py",
+      "blob": "51ce2298cc2c61fe8aca166eedbb8b47e6db702a"
+    },
+    {
+      "path": "research/native_contract_engine/front_a6.py",
+      "blob": "eeccc726090a4bea769794dc9df927c09f48ef04"
+    },
+    {
+      "path": "research/native_contract_engine/front_a7.py",
+      "blob": "a0d7772a9e012e1ce67635aa0965af65bdc6697a"
+    },
+    {
+      "path": "research/native_contract_engine/front_algo8.py",
+      "blob": "f8763dfe8f08a971ed3ef925c0b819dbd1e39488"
+    },
+    {
+      "path": "research/native_contract_engine/front_b.py",
+      "blob": "87294fa54650326fd42f07ce16641aebb7b6820c"
+    },
+    {
+      "path": "research/native_contract_engine/front_b6.py",
+      "blob": "ba6c96546a9c3c369e469e1ad5741594a01d8f0d"
+    },
+    {
+      "path": "research/native_contract_engine/front_b7.py",
+      "blob": "e15ce0e3c1cee17cfc09908cd8f05c11f95954dc"
+    },
+    {
+      "path": "research/native_contract_engine/front_c.py",
+      "blob": "9d2ef39a4e4fb1eb7c6900127cb78f5dc56432f4"
+    },
+    {
+      "path": "research/native_contract_engine/front_c6.py",
+      "blob": "053444ce617cacf2808b98f5a135ce92fba0618e"
+    },
+    {
+      "path": "research/native_contract_engine/front_c7.py",
+      "blob": "9acbf1e633619fd92bcf87ae323b926cd3b84e5c"
+    },
+    {
+      "path": "research/native_contract_engine/front_channel8.py",
+      "blob": "1d1da95bb72c64c71c3fd2b0271ebed78567bc62"
+    },
+    {
+      "path": "research/native_contract_engine/front_consolidated12.py",
+      "blob": "ce110926b91f2e23702afe9cb62ed294acc9a7f6"
+    },
+    {
+      "path": "research/native_contract_engine/front_d.py",
+      "blob": "599cc668d28fac82ae3db452db41c698dbf57350"
+    },
+    {
+      "path": "research/native_contract_engine/front_d6.py",
+      "blob": "8bc693392ebd9ed845bfd84775f5bad6da665610"
+    },
+    {
+      "path": "research/native_contract_engine/front_d7.py",
+      "blob": "8454d0676a68e5cfe8542f2c2ef1790e4e3e501e"
+    },
+    {
+      "path": "research/native_contract_engine/front_e.py",
+      "blob": "090c716ca3fd1dac34fa8e1e4e52a5ad4091f8d6"
+    },
+    {
+      "path": "research/native_contract_engine/front_e6.py",
+      "blob": "351610a0830859fdba6bae0723292f77d52105f5"
+    },
+    {
+      "path": "research/native_contract_engine/front_e7.py",
+      "blob": "6bc2481b9acd70a1d036f16c88d3b3693b6176e4"
+    },
+    {
+      "path": "research/native_contract_engine/front_external8.py",
+      "blob": "94da4d29a6110881e5513010bbe83847a3baea21"
+    },
+    {
+      "path": "research/native_contract_engine/front_f.py",
+      "blob": "d5e6f1b1ec9694bc62345166ae668bd769529710"
+    },
+    {
+      "path": "research/native_contract_engine/front_f6.py",
+      "blob": "ac8dc4799e1d1180deb26a4303cc6ffff2ae1053"
+    },
+    {
+      "path": "research/native_contract_engine/front_f7.py",
+      "blob": "d0a993d5e264912a50a1c8deb6963c01f09bc5d1"
+    },
+    {
+      "path": "research/native_contract_engine/front_g.py",
+      "blob": "5abbd8a7f49743a82e407f5f569f127098cde68c"
+    },
+    {
+      "path": "research/native_contract_engine/front_g6.py",
+      "blob": "8dca264ce255fb4ccc35104bf1d162539dc6e045"
+    },
+    {
+      "path": "research/native_contract_engine/front_h.py",
+      "blob": "4b58bf53c23b31d45b4c2302c90ddef3ed842f18"
+    },
+    {
+      "path": "research/native_contract_engine/front_master17.py",
+      "blob": "40c97156a045e8b4507cc454a4b83cde0048e1d9"
+    },
+    {
+      "path": "research/native_contract_engine/front_master18.py",
+      "blob": "7f984a562076adc319f92ac440a3cdc1031b8f6b"
+    },
+    {
+      "path": "research/native_contract_engine/front_master19.py",
+      "blob": "e5f9fb5d5549183efe79fac216b513064ae33855"
+    },
+    {
+      "path": "research/native_contract_engine/front_master20.py",
+      "blob": "4c56fce5e1fb86abdc488778a91bca9e850e04c6"
+    },
+    {
+      "path": "research/native_contract_engine/front_master21.py",
+      "blob": "43b0f56492fc58230b46adcc80ee9852441ddbc5"
+    },
+    {
+      "path": "research/native_contract_engine/front_master22.py",
+      "blob": "fc60ebe544823f5a008962720c74fb49935417fa"
+    },
+    {
+      "path": "research/native_contract_engine/front_master23.py",
+      "blob": "2b827fd7eb858e8836c6db64fd5ed1f5e26ae81f"
+    },
+    {
+      "path": "research/native_contract_engine/front_master24.py",
+      "blob": "34780172f831dc17932d9abbcf075141658c24a4"
+    },
+    {
+      "path": "research/native_contract_engine/front_master25.py",
+      "blob": "1ebb0c77d3d249f6d639280a99f4c72e1cefa7c6"
+    },
+    {
+      "path": "research/native_contract_engine/front_master26.py",
+      "blob": "7bb26c2e970b9ff9fbbb49b63ffe76863d2341b7"
+    },
+    {
+      "path": "research/native_contract_engine/front_master27.py",
+      "blob": "0a42d8581d0b14408108379242e6d54a8e5ee4fb"
+    },
+    {
+      "path": "research/native_contract_engine/front_master28.py",
+      "blob": "d66cad50794f3fa57e0a3a659bd40fc50ade2fab"
+    },
+    {
+      "path": "research/native_contract_engine/front_master29.py",
+      "blob": "033d50f8684370320cfc393ee11e920578a2bfb8"
+    },
+    {
+      "path": "research/native_contract_engine/front_master30.py",
+      "blob": "9d491e40d97a34f13d6e14240bfd0c652234aca5"
+    },
+    {
+      "path": "research/native_contract_engine/front_master31.py",
+      "blob": "fe5d15088a95d868ac641b5791217e324c245d76"
+    },
+    {
+      "path": "research/native_contract_engine/front_master32.py",
+      "blob": "33ba4b758a8911a42af81c2cf1fabac2f46f5db2"
+    },
+    {
+      "path": "research/native_contract_engine/front_native9.py",
+      "blob": "6bc08dd22df1220e8f63280bd800977671327e78"
+    },
+    {
+      "path": "research/native_contract_engine/front_optimized14.py",
+      "blob": "9422959a051d5b10274e6dcb11cc1e41e2a023bd"
+    },
+    {
+      "path": "research/native_contract_engine/front_planner8.py",
+      "blob": "d37f09e35ba2219361e17e6edd71a05764f57b78"
+    },
+    {
+      "path": "research/native_contract_engine/front_proof10.py",
+      "blob": "e418ab34af148f6bc9666be87d0e0af74258a749"
+    },
+    {
+      "path": "research/native_contract_engine/front_qiskit13.py",
+      "blob": "4f0146691f058ac68467eab293c887995269e8c5"
+    },
+    {
+      "path": "research/native_contract_engine/front_roadmap15.py",
+      "blob": "3f40f069a4b9a2b5ea3dd81e4ec7542c2cdc1dea"
+    },
+    {
+      "path": "research/native_contract_engine/front_rust8.py",
+      "blob": "721e27318bd5a256735a6b7838f04dcbfe7d05bb"
+    },
+    {
+      "path": "research/native_contract_engine/front_scale8.py",
+      "blob": "1c663621a6641ac95497690750ccff2d24820705"
+    },
+    {
+      "path": "research/native_contract_engine/front_specialized16.py",
+      "blob": "ef3b5f97fbec9b6606963b17a26284467cac4bfa"
+    },
+    {
+      "path": "research/native_contract_engine/independent20.py",
+      "blob": "010e3680e58495b8a874842d196e561148c1cebe"
+    },
+    {
+      "path": "research/native_contract_engine/library19.py",
+      "blob": "2ff45cd6c7de86ca3e1fc6b1fd4bd5c8c532b5da"
+    },
+    {
+      "path": "research/native_contract_engine/logical14.py",
+      "blob": "b91803a6a840381c05d35f9fd8bc18bd91926c7f"
+    },
+    {
+      "path": "research/native_contract_engine/memory10.py",
+      "blob": "29665709f73ed0f51c6d6452149546808f3efa4b"
+    },
+    {
+      "path": "research/native_contract_engine/monomial16.py",
+      "blob": "321adb7a44a7813e7b0237dd06ce682dae459131"
+    },
+    {
+      "path": "research/native_contract_engine/native9.py",
+      "blob": "0fb2b4cd03ef20c76a150a34660e724737875416"
+    },
+    {
+      "path": "research/native_contract_engine/noise17.py",
+      "blob": "f426071b16eb44a1b4a01be0a90c1e88e27a0221"
+    },
+    {
+      "path": "research/native_contract_engine/notice31.py",
+      "blob": "429cd5ec04de4f1343d5bb8ccaef84dadd6e9518"
+    },
+    {
+      "path": "research/native_contract_engine/numeric25.py",
+      "blob": "c0936ec6575cacf2f2b730454feb0a0059476b86"
+    },
+    {
+      "path": "research/native_contract_engine/pauli.cpp",
+      "blob": "0234060a5c02149eb577bb844859f573addebaab"
+    },
+    {
+      "path": "research/native_contract_engine/pauli.rs",
+      "blob": "075fc042a12b6c3da142e268d0d268a743dd4f0f"
+    },
+    {
+      "path": "research/native_contract_engine/planner19.py",
+      "blob": "6ff5ced8b9971f9dd82ff83850f086ded31ea4a6"
+    },
+    {
+      "path": "research/native_contract_engine/platform30.py",
+      "blob": "92e8d74d0d492036bd46529bca21596c79b2102d"
+    },
+    {
+      "path": "research/native_contract_engine/prepared23.py",
+      "blob": "91b299c1304d636cd8c10a2c4f550488301e06d3"
+    },
+    {
+      "path": "research/native_contract_engine/qualified30.py",
+      "blob": "127fa07bd1b210aa090c676e06664b32bccbec2a"
+    },
+    {
+      "path": "research/native_contract_engine/qualified31.py",
+      "blob": "b4d01d317b79febc431fbb02cd3e2403a4d5fd73"
+    },
+    {
+      "path": "research/native_contract_engine/recovery25.py",
+      "blob": "12ed2391e773ab3bf028a906151eff0347c5b933"
+    },
+    {
+      "path": "research/native_contract_engine/resource29.py",
+      "blob": "e43980d9ea897cf9c56b341988b10df1a323540f"
+    },
+    {
+      "path": "research/native_contract_engine/round3.py",
+      "blob": "847666fdca74093fd71cd4277b3da8997739e417"
+    },
+    {
+      "path": "research/native_contract_engine/router27.py",
+      "blob": "4372f780278d8a25fa7a0e5a93dd73f21bdbef25"
+    },
+    {
+      "path": "research/native_contract_engine/sbom30.py",
+      "blob": "f433f125e83fe82032a0e44dea44c6d39bab3de8"
+    },
+    {
+      "path": "research/native_contract_engine/semantics25.py",
+      "blob": "9ea3e4c6142f93818d9da1137b27510802a8fb04"
+    },
+    {
+      "path": "research/native_contract_engine/smoke9.py",
+      "blob": "0cecca9a4c3bee7f4386c1288ae2a3d4ebb5f851"
+    },
+    {
+      "path": "research/native_contract_engine/sparse.py",
+      "blob": "f8427ea4b46680f9b0d5faf573d1214535b1df18"
+    },
+    {
+      "path": "research/native_contract_engine/sparse8.rs",
+      "blob": "2fa71519a41e81bf0b2f31e25bb0f179b1c5aceb"
+    },
+    {
+      "path": "research/native_contract_engine/spatial26.py",
+      "blob": "2f170835945f92bd219714998f16d2dddd1feae6"
+    },
+    {
+      "path": "research/native_contract_engine/spatial_evidence27.py",
+      "blob": "7851bbe54214c4c6a13d7259a3c3577f6002117b"
+    },
+    {
+      "path": "research/native_contract_engine/state29.py",
+      "blob": "c05a0d4942c778c0daf045195aae28e4c9fa1789"
+    },
+    {
+      "path": "research/native_contract_engine/structures21.py",
+      "blob": "758eb491a7c77f47f83a2623c25753955585cdbb"
+    },
+    {
+      "path": "research/native_contract_engine/subspace10.py",
+      "blob": "6cdb8a7624dd6632600ff25ad9c4eab0894455e2"
+    },
+    {
+      "path": "research/native_contract_engine/test_engine.py",
+      "blob": "000379ae6abfe3208bc360575db043b3f890d364"
+    },
+    {
+      "path": "research/native_contract_engine/unified24.py",
+      "blob": "3eebb7127eacfa52dfdbe42724b29c6134f7f55e"
+    },
+    {
+      "path": "research/native_contract_engine/weighted25.py",
+      "blob": "e76ec6c82391a7a74e134174499908be46cdbc0c"
+    },
+    {
+      "path": "research/native_contract_engine/weighted27.py",
+      "blob": "a727755ed26d0d324f88feaef57156f7779ba745"
+    },
+    {
+      "path": "research/native_contract_engine/profiling/alloc25.rs",
+      "blob": "bd7bf7a15e16a259b40321ca55405bd9175acac1"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/candidate28.py",
+      "blob": "965ebb0b3d949de9df21405757d239ac121f76b1"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/certificate23.py",
+      "blob": "3d00e37123f2b30733798021f579c34c5c465f8f"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/consolidated12.py",
+      "blob": "c4d81fbb030e12d97c10245dd82caea87ed1a046"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/contract_forms11.py",
+      "blob": "59c85f6f26c18b4866d7348169c5038a323cef92"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/contracts15.py",
+      "blob": "260eaead49f26ab9c1d0a344366156844aa409c3"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/contracts18.py",
+      "blob": "fb10d8e55b1fecd2b1c085b6d61560e127d1d036"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/cuts21.py",
+      "blob": "0c0cd6836fec2fad71d7706ecd6d4023af0189bc"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/dag22.py",
+      "blob": "d157061af4ed191e3dd82fc8bffa739c22a0e4b0"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/engine.py",
+      "blob": "5a92844584b4f4c1a7e69e66c41d69ce6458aec7"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/expectation23.py",
+      "blob": "a8a3257b5c876d45bf64f9a04d401f1852a75618"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/facade17.py",
+      "blob": "f7f84d2abe0945726a8edbc4856ff8c26177d9cd"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/independent20.py",
+      "blob": "d8510dad7527cf0b4d67367a707f2d5a58368a09"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/logical14.py",
+      "blob": "86cd84cefd66fd745200b74ccf72f6ac544aaced"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/monomial16.py",
+      "blob": "b3f8e07f33a29f7fef80ee68ac04751fddc9f99d"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/native9.py",
+      "blob": "ff6a3cbaf36252cbddd88064b054bbfbdef448e8"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/noise17.py",
+      "blob": "3e0b29cadb7b1838325b18cb9a4ad85e4854e27a"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/planner19.py",
+      "blob": "8bdf209b5b8f11cc2bf57c16a1a1731e1fb65203"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/prepared23.py",
+      "blob": "c58d8abab510eb608012e5e7333cc5af3561b59e"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/qualified30.py",
+      "blob": "514f198a917c416d5e01994ea8c7ed3727b7ebd4"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/qualified31.py",
+      "blob": "dc01fa771dbfe03a994f5825de25b8725cec7b98"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/round3.py",
+      "blob": "8e7dd7fd03cda5ecb4c75502d9296b81b670ffef"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/router27.py",
+      "blob": "e4d0214ad6d9c0bf82203fb863f2db3883f58eaa"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/semantics25.py",
+      "blob": "12a1cff38dd786a7cab3392ea0669555cf0bcb19"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/sparse.py",
+      "blob": "4cf3312a8670b824282fab83d0162bb8ea8b7f1c"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/spatial26.py",
+      "blob": "885cc9f22a5c70221bb88220cb5a8fbc11b249f0"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/spatial_evidence27.py",
+      "blob": "c6744bfc677b927ffc7aa154ec48fd236cc69a59"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/state29.py",
+      "blob": "83a387f6b9413fd26ba31cbe2598de1004c5b09f"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/structures21.py",
+      "blob": "b3e3dad58cba18a012e540d9432936981e608c9c"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/subspace10.py",
+      "blob": "418615bb40dfa6ba90121c2f1cb75893a5d20407"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/unified24.py",
+      "blob": "4f026edbc26611cf0cfcb819101f149b8dbf9bbd"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/weighted25.py",
+      "blob": "19a0b0b2dd799187a70c64246fcadf768cbd1806"
+    },
+    {
+      "path": "packages/qcontract-native-api/runtime_sources/weighted27.py",
+      "blob": "d08c91c8eb1f736c2c28631d1b5bbfb60f542eed"
+    },
+    {
+      "path": "packages/qcontract-native-api/api.py",
+      "blob": "94b9d4918ef28c5c1bbbc1fe2e11a1520b5f6a95"
+    },
+    {
+      "path": "packages/qcontract-native-api/api.pyi",
+      "blob": "5d1ae1e7285ec518da84269a04466b1ad471da62"
+    }
+  ],
+  "scope": "Exact Git blob identities of qualified canonical runtime and retired research files; recover reference via pinned commit; no public compatibility alias."
+}

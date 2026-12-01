@@ -1,5 +1,7 @@
 # Test the quality of your contracts
 
+> Internal native qualification examples; not the supported public Python entrypoint. Use the core-first guide for normal authoring.
+
 A passing property is not automatically a correct implementation.
 Use the following review process before accepting a Plan:
 
@@ -27,7 +29,7 @@ import json
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector, Pauli as QiskitPauli
-from qcontract import Plan, zero_input, prepare
+from _qcontract_native_api import Plan, zero_input, prepare
 
 labels = ("XXX", "IZZ", "ZZI")
 plan = Plan(tuple(zero_input(label, stabilizes=label) for label in labels))
@@ -88,7 +90,7 @@ scope, not a replacement for clean-input contracts in general.
 
 ```python
 from qiskit.quantum_info import Operator
-from qcontract import clean_ancillas, invariant, Named
+from _qcontract_native_api import clean_ancillas, invariant, Named
 
 workspace = Plan((
     clean_ancillas("Restore wire 1", wires=(1,)),

@@ -6,9 +6,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from research.qcontract_v0.models import Operation, ProgramIR, Observable
-from research.qcontract_v0.contracts import Claim, ContractIR
-from research.qcontract_v0.bridge import pack, prepare_program, verify_program
+from qcontract.models import Operation, ProgramIR, Observable
+from qcontract.contracts import Claim, ContractIR
+from qcontract.bridge import pack, prepare_program, verify_program
 
 
 class BlockQiskit(importlib.abc.MetaPathFinder):
@@ -21,7 +21,7 @@ def main():
     assert sys.flags.isolated
     block = BlockQiskit()
     sys.meta_path.insert(0, block)
-    import qcontract
+    import _qcontract_native_api as qcontract
     assert pathlib.Path(qcontract.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
     spec = ContractIR(2, (
         Claim("map Z", "transition", Observable.from_label("XX"), Observable.from_label("IZ")),
@@ -42,7 +42,7 @@ def main():
     sys.meta_path.remove(block)
     # Compare exact lowering and full reports through legacy adapter separately.
     from qiskit import QuantumCircuit
-    from qcontract import Named, Plan, Transition, StateEigen
+    from _qcontract_native_api import Named, Plan, Transition, StateEigen
     plan = Plan(tuple(Named(c.name, Transition(*c.legacy_masks(2)) if c.domain=="transition"
                             else StateEigen(c.after.mask_for(2))) for c in spec.claims))
     all_gates = ProgramIR(2, tuple(Operation(g,(0,1) if g=="cx" else (0,)) for g in ("h","s","sdg","x","z","cx","t","tdg")))

@@ -6,7 +6,7 @@ No runtime dependency on this shim is included in the installed wheel.
 """
 from pathlib import Path
 
-_CORE = Path(__file__).resolve().parents[2] / "packages/qcontract-core/src/qcontract_v0_preview"
+_CORE = Path(__file__).resolve().parents[2] / "packages/qcontract-core/src/qcontract"
 if not _CORE.is_dir():
     raise ImportError("canonical QContract core source is missing")
 __path__.append(str(_CORE))

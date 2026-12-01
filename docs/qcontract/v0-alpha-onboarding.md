@@ -11,12 +11,12 @@ required for this profile. Run the commands from that environment:
 ```sh
 python -m pip install --no-index --no-deps path/to/reviewed-core.whl
 python -m pip check
-qcontract-preview describe
-qcontract-preview init bell
-qcontract-preview check bell/program.json bell/contract.json
-qcontract-preview verify bell/program.json bell/contract.json
-qcontract-preview explain bell/program.json bell/contract.json
-qcontract-preview run bell/program.json bell/contract.json --shots 32 --seed 7
+qcontract describe
+qcontract init bell
+qcontract check bell/program.json bell/contract.json
+qcontract verify bell/program.json bell/contract.json
+qcontract explain bell/program.json bell/contract.json
+qcontract run bell/program.json bell/contract.json --shots 32 --seed 7
 ```
 
 The placeholder path must be replaced with the actual wheel filename.
@@ -32,7 +32,7 @@ target, not a measured human outcome.
 Install the reviewed preview wheel in a fresh venv by its exact path. For the current preview namespace:
 
 ```python
-from qcontract_v0_preview import Circuit, Observable, ContractIR, state_eigen, verify
+from qcontract import Circuit, Observable, ContractIR, state_eigen, verify
 
 program = Circuit(2).h(0).cx(0, 1).snapshot()
 intent = ContractIR(2, (state_eigen("X correlation", observable=Observable.from_label("XX")),))
@@ -54,4 +54,4 @@ The requirement is independently chosen before the implementation. XX detects a 
 
 PASS means the stated ideal property was established within admitted semantics. FAIL refutes it; INCONCLUSIVE means no decision; UNSUPPORTED means outside the profile. A required check fails closed unless the chosen policy establishes it. The local Alpha identities are frozen separately; see [identity policy](v0-local-release-identity.md).
 
-The direct source package is the local core build path. The root project metadata remains legacy Ketary; the two import namespaces remain distinct until final qualification. Do not give a public pip install command before release approval.
+The direct source package is the local core build path. The repository root is not an installable distribution; the independent core and optional native profiles remain distinct until final qualification. Do not give a public pip install command before release approval.

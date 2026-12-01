@@ -31,10 +31,10 @@ def limits():
     resource.setrlimit(resource.RLIMIT_FSIZE,(OUT_CAP,OUT_CAP))
 
 def worker(path):
-    from qcontract_v0_preview.models import ProgramIR,canonical,unique_object
-    from qcontract_v0_preview.contracts import ContractIR
-    from qcontract_v0_preview.bridge import preparation_inventory
-    from qcontract_v0_preview.evidence_envelope import make_envelope
+    from qcontract.models import ProgramIR,canonical,unique_object
+    from qcontract.contracts import ContractIR
+    from qcontract.bridge import preparation_inventory
+    from qcontract.evidence_envelope import make_envelope
     require(resource.getrlimit(resource.RLIMIT_AS)==(AS,AS),"address space limit")
     require(resource.getrlimit(resource.RLIMIT_CPU)==CPU,"CPU limit")
     require(resource.getrlimit(resource.RLIMIT_FSIZE)==(OUT_CAP,OUT_CAP),"file limit")
@@ -52,9 +52,9 @@ def worker(path):
     print(json.dumps({"inventory":inv,"envelope":json.loads(evidence)},separators=(",",":")))
 
 def run_case(p,plan,refs,max_work,timeout=30):
-    from qcontract_v0_preview.models import canonical
-    from qcontract_v0_preview.evidence_envelope import check_envelope
-    from qcontract_v0_preview.bridge import preparation_inventory
+    from qcontract.models import canonical
+    from qcontract.evidence_envelope import check_envelope
+    from qcontract.bridge import preparation_inventory
     env=dict(os.environ,OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1",MKL_NUM_THREADS="1")
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)
@@ -72,7 +72,7 @@ def run_case(p,plan,refs,max_work,timeout=30):
         if proc.returncode:
             return {"status":"worker-error","rows":[]}
         try:
-            from qcontract_v0_preview.models import unique_object
+            from qcontract.models import unique_object
             result=json.loads(bounded_read(path/"stdout",OUT_CAP),object_pairs_hook=unique_object)
             require(set(result)=={"inventory","envelope"},"response")
             require(result["inventory"]==preparation_inventory(p,plan,references=refs),"inventory identity")
@@ -86,9 +86,9 @@ def run_case(p,plan,refs,max_work,timeout=30):
                 "wall_seconds":elapsed,"inventory":result["inventory"]}
 
 def main():
-    from qcontract_v0_preview.models import ProgramIR,Operation,Observable
-    from qcontract_v0_preview.contracts import Claim,ContractIR
-    from qcontract_v0_preview.domains import NamedDomain,Equivalent,Reference
+    from qcontract.models import ProgramIR,Operation,Observable
+    from qcontract.contracts import Claim,ContractIR
+    from qcontract.domains import NamedDomain,Equivalent,Reference
     assert sys.platform=="linux" and sys.flags.isolated
     z=Observable.from_label("IZ")
     p=ProgramIR(2,(Operation("h",(0,)),Operation("h",(0,))))

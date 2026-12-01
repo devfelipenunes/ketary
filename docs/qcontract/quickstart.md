@@ -1,5 +1,7 @@
 # Start here: your first contract-first program
 
+> Internal native qualification examples; not the supported public Python entrypoint. Use the core-first guide for normal authoring.
+
 QContract is an experimental exact contract layer for admitted ideal
 Qiskit circuits. It does not replace Qiskit or guarantee physical execution.
 Use CPython 3.12 and both local wheels from the same qualified commit.
@@ -14,7 +16,7 @@ Predict that H satisfies the requirement and identity does not.
 
 ```python
 from qiskit import QuantumCircuit
-from qcontract import Plan, prepare, transition
+from _qcontract_native_api import Plan, prepare, transition
 
 plan = Plan((transition("Map Z to X", before="Z", after="X"),))
 circuit = QuantumCircuit(1)

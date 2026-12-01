@@ -3,7 +3,7 @@ import json,random,statistics,time
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Clifford,PauliList
-from qcontract import Contract,prepare
+from _qcontract_native_api import Contract,prepare
 
 def timed(routes,reps=11):
     rng=random.Random(3303);samples={k:[] for k in routes}

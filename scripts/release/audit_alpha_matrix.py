@@ -13,8 +13,8 @@ from pathlib import Path, PurePosixPath
 import re
 import zipfile
 
-PREFIXES = ("qcontract_native_alpha_local-", "qcontract_alpha_local-",
-            "qcontract_v0_preview_local-")
+PREFIXES = ("qcontract_native_alpha_local-", "qcontract_p02_native_local-",
+            "qcontract_p02_core_local-")
 PLATFORMS = {"Linux", "macOS", "Windows"}
 
 
@@ -61,7 +61,7 @@ def wheel_record(raw):
         return len(rows)
 
 
-LOCAL_PYTHON = {"qcontract-alpha-local", "qcontract-native-alpha-local", "qcontract-v0-preview-local"}
+LOCAL_PYTHON = {"qcontract-p02-native-local", "qcontract-native-alpha-local", "qcontract-p02-core-local"}
 
 def package_key(row, ecosystem):
     name = row["name"]
