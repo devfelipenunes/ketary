@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/rehearse_namespace_migration.py'
+      - 'scripts/qualify_namespace_compatibility.py'
       - '.github/workflows/qcontract-namespace-rehearsal.yml'
   workflow_dispatch:
 permissions:
@@ -30,6 +31,13 @@ jobs:
         run: |
           git worktree add --detach "$RUNNER_TEMP/namespace-rehearsal" HEAD
           python scripts/rehearse_namespace_migration.py --worktree "$RUNNER_TEMP/namespace-rehearsal" --report "$GITHUB_WORKSPACE/namespace-report"
+      - name: Preserve historical wire and source identities
+        run: |
+          python scripts/qualify_namespace_compatibility.py prepare --root "$RUNNER_TEMP/namespace-rehearsal"
+          git -C "$RUNNER_TEMP/namespace-rehearsal" add -A
+          git -C "$RUNNER_TEMP/namespace-rehearsal" diff --cached HEAD --binary > namespace-report/scoped.patch
+          sha256sum namespace-report/scoped.patch > namespace-report/scoped.sha256
+          git -C "$RUNNER_TEMP/namespace-rehearsal" diff --cached --exit-code HEAD -- packages/qcontract-core packages/qcontract-native-api packages/qcontract-native-engine tests/fixtures docs/historical-performance-2026-11-26.csv docs/alpha-final-technical-ledger.json docs/backlog-closure-inventory.json research/production-writing-tasks.json
       - name: Install and exercise renamed historical package
         if: matrix.profile != 'packaging'
         run: |

@@ -18,13 +18,19 @@ def prepare(root):
         (root/"src"/NEW/f).write_text(src,encoding="utf-8")
     # Keep original native/core source bytes and original historical fixture.
     paths=["packages/qcontract-core","packages/qcontract-native-api","packages/qcontract-native-engine",
-           "tests/fixtures/bell-relative-phase.json","research/native_contract_engine/front_f7.py"]
+           "tests/fixtures","docs/historical-performance-2026-11-26.csv",
+           "docs/alpha-final-technical-ledger.json","docs/backlog-closure-inventory.json",
+           "research/production-writing-tasks.json","research/native_contract_engine/front_f7.py"]
     subprocess.run(["git","-C",str(root),"restore","--source=HEAD","--staged","--worktree","--",*paths],check=True)
     assert not subprocess.check_output(["git","-C",str(root),"diff","HEAD","--",*paths])
     # Re-apply only the research import to this file; preserve its exact packed hash domain.
     p=root/"research/native_contract_engine/front_f7.py"
     s=p.read_text();p.write_text(s.replace(f"import {OLD} as q",f"import {NEW} as q"),encoding="utf-8")
-    print("Compatibility correction prepared; canonical core/native trees unchanged.")
+    # Keep the negative test tied to the historical producer field.
+    p=root/"tests/test_coverage_verification_boundaries.py"
+    t=p.read_text(encoding="utf-8")
+    p.write_text(t.replace('("producer",{"'+NEW+'":"x"})','("producer",{"'+OLD+'":"x"})'),encoding="utf-8")
+    print("Compatibility correction prepared; canonical core/native trees and historical data unchanged.")
 
 def generated(q):
     rng=random.Random(20261130);rows=[]
