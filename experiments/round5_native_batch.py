@@ -42,9 +42,13 @@ def main(out):
             assert want==(["PASS","PASS","FAIL"] if not wrong and not dirty else ["PASS","FAIL","FAIL"] if wrong and not dirty else ["FAIL","FAIL","FAIL"])
             verdicts=verify(p,plan,engine="native",references=refs)
             got=[r.status for r in verdicts]
-            if got!=want:
-                print(json.dumps({"schema":"qcontract.r05-native-mismatch/v1","id":f"{i}:{int(wrong)}:{int(dirty)}","width":w,"wires":[a,b,c],"ops":ops,"expected":want,"observed":got,"details":[str(r.detail) for r in verdicts]}),flush=True)
-            rows.append({"id":f"{i}:{int(wrong)}:{int(dirty)}","width":w,"wires":[a,b,c],"ops":ops,"expected":want,"observed":got,"passed":want==got})
+            # Qualified strict packed unitary route (qualified30.py):
+            # width <= 5 and <=1536 packed bytes per program. Keep
+            # independent mathematical truth separate from admission.
+            admitted=want[:2]+(["UNSUPPORTED"] if w>5 else want[2:])
+            if got!=admitted:
+                print(json.dumps({"schema":"qcontract.r05-native-mismatch/v1","id":f"{i}:{int(wrong)}:{int(dirty)}","width":w,"wires":[a,b,c],"ops":ops,"mathematical_expected":want,"admission_expected":admitted,"observed":got,"details":[str(r.detail) for r in verdicts]}),flush=True)
+            rows.append({"id":f"{i}:{int(wrong)}:{int(dirty)}","width":w,"wires":[a,b,c],"ops":ops,"mathematical_expected":want,"admission_expected":admitted,"observed":got,"passed":admitted==got})
         # Correct the two independent defects with bounded explicit edits.
         # Full-register strict equality is a diagnostic, not required.
         required=ContractIR(w,plan.claims[:2]);attempts=0;accepted=None
@@ -80,7 +84,7 @@ def main(out):
             try:verify(good,required,engine="native",references=references)
             except ValueError:pass
             else:raise AssertionError("invalid reference admitted")
-    report={"schema":"qcontract.r05-native-batch/v1","cases":len(rows),"passed":sum(r["passed"] for r in rows),"verdicts":3*len(rows),"repairs":repairs,"invalid_reference_controls":60,"benchmarks":bench,"median_ratio_by_claims":{str(n):statistics.median(r["median_ratio"] for r in bench if r["claims"]==n) for n in (2,8,16)},"scope":"30 remapped phase-gadget workloads; 120 variants; matrix oracle all clean columns; repeated named mathematical obligations isolate shared reference prep, not diverse workload or native-cache feature; deterministic repair not independent agents; shared CI"}
+    report={"schema":"qcontract.r05-native-batch/v1","cases":len(rows),"passed":sum(r["passed"] for r in rows),"verdicts":3*len(rows),"resolved":sum(v in ("PASS","FAIL") for r in rows for v in r["observed"]),"unsupported":sum(v=="UNSUPPORTED" for r in rows for v in r["observed"]),"wrong_resolved":sum(g in ("PASS","FAIL") and g!=e for r in rows for g,e in zip(r["observed"],r["mathematical_expected"],strict=True)),"repairs":repairs,"invalid_reference_controls":60,"benchmarks":bench,"median_ratio_by_claims":{str(n):statistics.median(r["median_ratio"] for r in bench if r["claims"]==n) for n in (2,8,16)},"scope":"30 remapped phase-gadget workloads; 120 variants; matrix oracle all clean columns; repeated named mathematical obligations isolate shared reference prep, not diverse workload or native-cache feature; deterministic repair not independent agents; shared CI"}
     Path(out).with_name("round5-native-mismatches.json").write_text(json.dumps([r for r in rows if not r["passed"]]))
-    Path(out).write_text(json.dumps(report));print(json.dumps({k:v for k,v in report.items() if k not in ("rows","repairs","benchmarks")}));assert all(r["passed"] for r in rows)
+    Path(out).write_text(json.dumps(report));print(json.dumps({k:v for k,v in report.items() if k not in ("rows","repairs","benchmarks")}));assert all(r["passed"] for r in rows) and report["wrong_resolved"]==0 and report["unsupported"]>0
 if __name__=="__main__":main(sys.argv[1])
