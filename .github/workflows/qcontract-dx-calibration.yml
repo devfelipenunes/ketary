@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'experiments/dx_calibration_v0.py'
+      - 'experiments/dx_post_calibration.py'
       - '.github/workflows/qcontract-dx-calibration.yml'
   workflow_dispatch:
 permissions:
@@ -52,12 +53,34 @@ jobs:
         run: |
           cpu=$(dx-env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
           taskset -c "$cpu" dx-env/bin/python -I experiments/dx_calibration_v0.py dx-results
+      - name: Build candidate core and compare ergonomic solutions against frozen baseline
+        run: |
+          python -m pip wheel --no-deps --wheel-dir candidate-wheel ./packages/qcontract-core
+          python research/native_contract_engine/wheel_audit10.py candidate-wheel > candidate-audit.json
+          sha256sum candidate-wheel/*.whl > candidate-SHA256SUMS
+          python -m venv candidate-env
+          candidate-env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt candidate-wheel/*.whl qualified/bundle/qcontract_native_alpha_local*.whl qualified/bundle/qcontract_p02_native_local*.whl qiskit==2.6.2 stim==1.15.0
+          candidate-env/bin/python -m pip check
+          candidate-env/bin/python -m pip freeze > candidate-environment.txt
+          for env in dx-env candidate-env; do
+            "$env/bin/python" -I -c 'import importlib.metadata as m,json;print(json.dumps(sorted((d.metadata["Name"].lower(),d.version) for d in m.distributions())))' > "$env-versions.json"
+          done
+          cmp dx-env-versions.json candidate-env-versions.json
+          cpu=$(candidate-env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
+          taskset -c "$cpu" candidate-env/bin/python -I experiments/dx_post_calibration.py dx-results dx-after-results
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: qcontract-pre-dx-calibration
           path: |
             dx-results/
+            dx-after-results/
+            candidate-wheel/*.whl
+            candidate-audit.json
+            candidate-SHA256SUMS
+            candidate-environment.txt
+            dx-env-versions.json
+            candidate-env-versions.json
             environment.txt
             benchmark-commit.txt
             qualified/bundle/manifest.json
