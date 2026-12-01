@@ -39,8 +39,22 @@ class Circuit:
     def snapshot(self)->ProgramIR:
         return ProgramIR(self.width,tuple(self._operations))
 
-    def extend(self,program:ProgramIR,*,wires:tuple[int,...])->"Circuit":
-        if type(program) is not ProgramIR or type(wires) is not tuple or len(wires)!=program.width:
+    @classmethod
+    def from_program(cls, program:ProgramIR)->"Circuit":
+        """Start an independent mutable builder from an immutable program."""
+        if type(program) is not ProgramIR:
+            raise TypeError("ProgramIR required")
+        return cls(program.width).extend(program)
+
+    def extend(self,program:ProgramIR,*,wires:tuple[int,...]|None=None)->"Circuit":
+        """Append a same-width program in identity order, or map wires explicitly."""
+        if type(program) is not ProgramIR:
+            raise ValueError("explicit wire mapping")
+        if wires is None:
+            if program.width != self.width:
+                raise ValueError("explicit wire mapping required for different widths")
+            wires = tuple(range(self.width))
+        if type(wires) is not tuple or len(wires)!=program.width:
             raise ValueError("explicit wire mapping")
         for w in wires:
             wire_check(w,self.width)
