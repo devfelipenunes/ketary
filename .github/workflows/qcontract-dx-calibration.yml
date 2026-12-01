@@ -4,6 +4,7 @@ on:
     paths:
       - 'experiments/dx_calibration_v0.py'
       - 'experiments/dx_post_calibration.py'
+      - 'experiments/dx_expanded_corpus.py'
       - '.github/workflows/qcontract-dx-calibration.yml'
   workflow_dispatch:
 permissions:
@@ -68,6 +69,8 @@ jobs:
           cmp dx-env-versions.json candidate-env-versions.json
           cpu=$(candidate-env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
           taskset -c "$cpu" candidate-env/bin/python -I experiments/dx_post_calibration.py dx-results dx-after-results
+      - name: Calibrate expanded DX corpus on installed candidate
+        run: candidate-env/bin/python -I experiments/dx_expanded_corpus.py dx-expanded-results
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -75,6 +78,7 @@ jobs:
           path: |
             dx-results/
             dx-after-results/
+            dx-expanded-results/
             candidate-wheel/*.whl
             candidate-audit.json
             candidate-SHA256SUMS
