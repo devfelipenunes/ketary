@@ -1,8 +1,8 @@
-# Historical Ketary SDK
+# Historical SDK
 
 **Quantum Software Engineering SDK**
 
-Ketary is an experimental Python SDK for mathematical modeling, controlled
+The historical implementation is an experimental Python SDK for mathematical modeling, controlled
 experimentation, analysis, verification and diagnosis of small quantum programs.
 It uses Qiskit as the authoritative circuit and ideal-state execution model.
 Expressiveness and performance are quality attributes; the goal is reliable,

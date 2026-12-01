@@ -2,7 +2,7 @@
 
 Use this supplement to the existing #165/#462 protocol, method-evaluation
 and agent-trial audit. The earlier variational/Hamiltonian tasks are
-historical Ketary tasks, not admitted exact V0 verification tasks.
+historical SDK tasks, not admitted exact V0 verification tasks.
 
 ## Independent reviewer handoff (before any collection)
 

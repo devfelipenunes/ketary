@@ -38,3 +38,7 @@ Run `python scripts/plan_branch_cleanup.py` from a Git checkout with authenticat
 ## Release boundaries
 
 See [Alpha closure](qcontract/v0-alpha-closure.md), [release validation](release-validation.md), and [security policy](../SECURITY.md). Existing review and exact-head CI requirements remain mandatory.
+
+## Project identity
+
+QContract is the only current product name. Use neutral historical terminology for archived material. Existing compatibility identifiers, archived hashes and repository URLs are not a second product brand. A complete technical namespace and repository URL migration requires a separate compatibility-qualified change; do not rewrite historical evidence or published commit identities.

@@ -14,7 +14,7 @@ def main():
     for name in ("README.md","docs/qcontract/v0-alpha-onboarding.md"):
         text=(ROOT/name).read_text(encoding="utf-8")
         if name=="README.md":
-            marker="## Historical Ketary SDK"
+            marker="## Historical SDK"
             assert text.count(marker)==1
             text=text.split(marker,1)[0]
         blocks=text.split("```python\n")[1:]
@@ -22,7 +22,7 @@ def main():
         ns={}
         for block in blocks:
             exec(compile(block.split("```",1)[0],name,"exec"),ns)
-    print("Both independent entry documents passed with no Ketary or Qiskit")
+    print("Both independent entry documents passed without the historical SDK or Qiskit")
 
 if __name__=="__main__":
     main()

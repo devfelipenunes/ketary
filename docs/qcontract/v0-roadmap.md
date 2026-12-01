@@ -65,7 +65,7 @@ Main after #556 (1d0d0cbdadf7ae88c63fd5241f7571aa6195bdc8):
 - #557 policy coverage, #558 sampled RSS, #559 agent-record audit reported
   successful independent CI; remain unmerged at planning inspection.
   Audit artifacts and integrate combined tree before promoting results.
-- Legacy Ketary has Circuit/Result/Observable, fluent gates, numerical
+- The historical SDK has Circuit/Result/Observable, fluent gates, numerical
   checks, sweeps and optional dynamic Aer execution. It also relies on
   Qiskit as circuit source. Inventory reusable pure algorithms, mathematical
   helpers, tests and execution adapters; do not merge two overlapping public Python APIs or
@@ -214,7 +214,7 @@ by owner-reviewed change control before RC. No ad hoc feature expansion.
 ### W01 — baseline and product decision (P0)
 - [ ] W01.01 Reconcile #557–559 and #556 with exact CI and raw artifacts; qualify combined tree; close only superseded verified candidates.
 - [ ] W01.02 Reconcile old 121-delivery register and audit's 20 IDs against these 60 items, preserving pending gates.
-- [ ] W01.03 ADR: own authoritative ProgramIR, optional Qiskit, ordinary Python API only; inventory legacy Ketary reuse and risks.
+- [ ] W01.03 ADR: own authoritative ProgramIR, optional Qiskit, ordinary Python API only; inventory historical SDK reuse and risks.
 - [ ] W01.04 Define capability profiles, public API allowlist, supported Python/OS matrix, compatibility policy and explicit non-goals.
 - [ ] W01.05 Baseline reproducible correctness, performance, coverage and onboarding metrics; freeze reference fixtures before changes.
 Exit: owner-approved ADR, evidence ledger and scope freeze; no product rewrite until parity plan.

@@ -46,7 +46,7 @@ unqualified. #616, #618 and #619 have integrated; historical #573, #566,
 | qcontract-v0-preview-local 0.1.0a0 | qcontract_v0_preview | packages/qcontract-core | direct core wheel, no mandatory dependencies |
 | qcontract-alpha-local 0.1.0a3 | qcontract | packages/qcontract-native-api facade and selected research modules | qualified local native bundle |
 | qcontract-native-alpha-local 0.1.0 | qcontract_native_alpha | packages/qcontract-native-engine/pyo3 | native wheel, internal extension |
-| ketary 0.1.0.dev0 | ketary | src/ketary | historical root project; not QContract |
+| Historical root 0.1.0.dev0 | Historical import | Root source tree | compatibility-only; not the current QContract distribution |
 
 These are actual current identities, not a proposal to publish them.
 Do not rename the independent core to qcontract until the existing native

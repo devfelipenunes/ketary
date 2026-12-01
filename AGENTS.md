@@ -1,7 +1,9 @@
-# Ketary engineering instructions
+# QContract engineering instructions
 
-These instructions apply throughout the repository. Read the canonical API
-and architecture documents before modifying implementation. Do not infer
+These instructions apply throughout the repository. The current QContract core
+owns its immutable ProgramIR; Qiskit is optional interoperability. The legacy
+root implementation retains its separate Qiskit-based architecture and tests.
+Read the canonical API and architecture documents before modifying implementation. Do not infer
 authorization for publication or new product scope from this file.
 
 ## Mission and scope
@@ -10,7 +12,7 @@ authorization for publication or new product scope from this file.
   and verify. One public API, four core concepts: Circuit, Result, Observable,
   Contract. Prefer fluent gates, explicit run, mathematical expressions and
   typed verification reports.
-- Experimental 0.1.0.dev0, Python 3.12.x only; keep .python-version and
+- Historical root profile: experimental 0.1.0.dev0, Python 3.12.x only; keep .python-version and
   >=3.12,<3.13 aligned. Qiskit QuantumCircuit is authoritative. No second
   mutable IR, simulator, generic compiler, DSL, CLI, hardware execution,
   plugin system, service or publication in this scope.
@@ -30,7 +32,7 @@ authorization for publication or new product scope from this file.
   lazy optional imports. No generic backend protocol without an approved
   second use case and a semantic compatibility design.
 - _validation and _gate_specs are foundational and must not import other
-  Ketary modules. Do not introduce eager internal import cycles or import
+  legacy modules. Do not introduce eager internal import cycles or import
   the public package from private modules. Local imports are documented
   back-references, not dependency inversion.
 - Builder mutations are explicit and atomic for validated batches; transforms
