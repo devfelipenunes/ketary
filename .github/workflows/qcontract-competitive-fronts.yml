@@ -1,0 +1,190 @@
+name: QContract competitive fronts
+on:
+  pull_request:
+    paths:
+      - 'experiments/competitive_*.py'
+      - '.github/workflows/qcontract-competitive-fronts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preparation:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-ubuntu-22.04
+          run-id: 46573849873
+          github-token: ${{ github.token }}
+          path: qualified-alpha
+      - name: Verify exact qualified bundle and install isolated comparison environment
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path("qualified-alpha/bundle")
+          m=json.loads((p/"manifest.json").read_text())
+          assert m["commit"]=="7caf237e39a25662c992eac75496a6aa4e20931a"
+          expected={"qcontract_native_alpha_local-0.1.0-cp312-cp312-manylinux_2_34_x86_64.whl":"7768408b76bcc74ccff3ed8012b428ee9ea87a20e249a60a97488fd8e98f143c","qcontract_p02_native_local-0.1.0a3-py3-none-any.whl":"443588561a9354fb445de71781a10957f75cbb839f968db1f783f7d35c08fa84","qcontract_p02_core_local-0.1.0a0-py3-none-any.whl":"9476b566953b0d2571ecda3ca238f2198f09ab4db35b8e670a07d5c66c2648eb"}
+          assert {r["file"]:r["sha256"] for r in m["wheels"]}==expected
+          for n,h in expected.items(): assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h
+          PY
+          python -m venv eval-env
+          eval-env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt qualified-alpha/bundle/*.whl qiskit==2.6.2 stim==1.15.0
+          eval-env/bin/python -m pip check
+      - name: Execute preparation experiment
+        run: eval-env/bin/python -I experiments/competitive_preparation.py preparation.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qcontract-competitive-preparation
+          path: preparation.json
+          if-no-files-found: error
+
+  nonclifford:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-ubuntu-22.04
+          run-id: 46573849873
+          github-token: ${{ github.token }}
+          path: qualified-alpha
+      - name: Verify exact qualified bundle and install isolated comparison environment
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path("qualified-alpha/bundle")
+          m=json.loads((p/"manifest.json").read_text())
+          assert m["commit"]=="7caf237e39a25662c992eac75496a6aa4e20931a"
+          expected={"qcontract_native_alpha_local-0.1.0-cp312-cp312-manylinux_2_34_x86_64.whl":"7768408b76bcc74ccff3ed8012b428ee9ea87a20e249a60a97488fd8e98f143c","qcontract_p02_native_local-0.1.0a3-py3-none-any.whl":"443588561a9354fb445de71781a10957f75cbb839f968db1f783f7d35c08fa84","qcontract_p02_core_local-0.1.0a0-py3-none-any.whl":"9476b566953b0d2571ecda3ca238f2198f09ab4db35b8e670a07d5c66c2648eb"}
+          assert {r["file"]:r["sha256"] for r in m["wheels"]}==expected
+          for n,h in expected.items(): assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h
+          PY
+          python -m venv eval-env
+          eval-env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt qualified-alpha/bundle/*.whl qiskit==2.6.2
+          eval-env/bin/python -m pip check
+      - name: Execute nonclifford experiment
+        run: eval-env/bin/python -I experiments/competitive_nonclifford.py nonclifford.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qcontract-competitive-nonclifford
+          path: nonclifford.json
+          if-no-files-found: error
+
+  projects:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-ubuntu-22.04
+          run-id: 46573849873
+          github-token: ${{ github.token }}
+          path: qualified-alpha
+      - name: Verify exact qualified bundle and install isolated comparison environment
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path("qualified-alpha/bundle")
+          m=json.loads((p/"manifest.json").read_text())
+          assert m["commit"]=="7caf237e39a25662c992eac75496a6aa4e20931a"
+          expected={"qcontract_native_alpha_local-0.1.0-cp312-cp312-manylinux_2_34_x86_64.whl":"7768408b76bcc74ccff3ed8012b428ee9ea87a20e249a60a97488fd8e98f143c","qcontract_p02_native_local-0.1.0a3-py3-none-any.whl":"443588561a9354fb445de71781a10957f75cbb839f968db1f783f7d35c08fa84","qcontract_p02_core_local-0.1.0a0-py3-none-any.whl":"9476b566953b0d2571ecda3ca238f2198f09ab4db35b8e670a07d5c66c2648eb"}
+          assert {r["file"]:r["sha256"] for r in m["wheels"]}==expected
+          for n,h in expected.items(): assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h
+          PY
+          python -m venv eval-env
+          eval-env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt qualified-alpha/bundle/*.whl qiskit==2.6.2
+          eval-env/bin/python -m pip check
+      - name: Execute projects experiment
+        run: eval-env/bin/python -I experiments/competitive_projects.py canonical-projects
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qcontract-competitive-projects
+          path: canonical-projects
+          if-no-files-found: error
+
+  ergonomics:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-ubuntu-22.04
+          run-id: 46573849873
+          github-token: ${{ github.token }}
+          path: qualified-alpha
+      - name: Verify exact qualified bundle and install isolated comparison environment
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path("qualified-alpha/bundle")
+          m=json.loads((p/"manifest.json").read_text())
+          assert m["commit"]=="7caf237e39a25662c992eac75496a6aa4e20931a"
+          expected={"qcontract_native_alpha_local-0.1.0-cp312-cp312-manylinux_2_34_x86_64.whl":"7768408b76bcc74ccff3ed8012b428ee9ea87a20e249a60a97488fd8e98f143c","qcontract_p02_native_local-0.1.0a3-py3-none-any.whl":"443588561a9354fb445de71781a10957f75cbb839f968db1f783f7d35c08fa84","qcontract_p02_core_local-0.1.0a0-py3-none-any.whl":"9476b566953b0d2571ecda3ca238f2198f09ab4db35b8e670a07d5c66c2648eb"}
+          assert {r["file"]:r["sha256"] for r in m["wheels"]}==expected
+          for n,h in expected.items(): assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h
+          PY
+          python -m venv eval-env
+          eval-env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt qualified-alpha/bundle/*.whl qiskit==2.6.2
+          eval-env/bin/python -m pip check
+          python -m venv ergonomics-env
+          ergonomics-env/bin/python -m pip install --only-binary=:all: qualified-alpha/bundle/qcontract_p02_core_local-*.whl cirq-core==1.6.1 pennylane==0.43.0 numpy==2.2.6
+          ergonomics-env/bin/python -m pip check
+      - name: Execute ergonomics experiment
+        run: ergonomics-env/bin/python -I experiments/competitive_ergonomics.py ergonomics.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qcontract-competitive-ergonomics
+          path: ergonomics.json
+          if-no-files-found: error
+
