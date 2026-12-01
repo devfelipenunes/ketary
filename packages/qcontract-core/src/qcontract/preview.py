@@ -23,16 +23,24 @@ class Artifact:
     contract_digest:str
     evidence:object
 
-def require(results):
-    if not results or any(r.status!="PASS" for r in results):
-        raise ValueError("contract not established")
+def require(results, *, stage="verification"):
+    # Preserve fail-closed acceptance; expose the existing bounded verdict data.
+    if not results:
+        raise ValueError(f"contract not established ({stage}): no obligations")
+    unresolved = tuple(r for r in results if r.status != "PASS")
+    if unresolved:
+        failures = "; ".join(
+            f"{r.name!r}={r.status} [route={r.route}, quota={r.quota}]"
+            for r in unresolved
+        )
+        raise ValueError(f"contract not established ({stage}): {failures}")
 
 def compile_checked(program,plan,*,max_work=2_000_000):
-    require(verify(program,plan,max_work=max_work))
+    require(verify(program,plan,max_work=max_work), stage="source verification")
     target,evidence=compile_cancel(program)
     if replay(program,target,evidence)!="valid":
         raise ValueError("rewrite not established")
-    require(verify(target,plan,max_work=max_work))
+    require(verify(target,plan,max_work=max_work), stage="target verification")
     return Artifact(program,target,plan.digest,evidence)
 
 def run_checked(artifact,plan,*,backend="sparse",max_work=2_000_000,execution_policy=None,report_usage=False):
@@ -46,6 +54,6 @@ def run_checked(artifact,plan,*,backend="sparse",max_work=2_000_000,execution_po
         raise ValueError("contract identity mismatch")
     if replay(artifact.source,artifact.program,artifact.evidence)!="valid":
         raise ValueError("rewrite not established")
-    require(verify(artifact.program,plan,max_work=max_work))
+    require(verify(artifact.program,plan,max_work=max_work), stage="execution verification")
     result,usage=execute(artifact.program,policy)
     return (result,usage) if report_usage else result
