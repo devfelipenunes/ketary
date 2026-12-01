@@ -48,7 +48,7 @@ def main():
             before=Observable.from_label(im)
             if i%4==0:
                 # A mixed StateEigen claim: the zero state is a +1 eigenstate only for positive Z strings.
-                claims.append(state_eigen(f"claim-{i}",after=after))
+                claims.append(state_eigen(f"claim-{i}",observable=after))
                 expected.append("PASS" if before.x==0 and before.sign==0 else "FAIL")
             else:
                 if i%4==2:before=Observable(n,before.x,before.z,before.sign^1)
