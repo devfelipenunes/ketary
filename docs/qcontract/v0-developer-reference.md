@@ -68,6 +68,14 @@ No public PyPI dependency or upload is assumed.
 
 ## Troubleshooting
 
+Checked compilation and execution fail closed with `ValueError` when a required
+property is not established. The message identifies the stage (source, target
+or execution verification), the name and status of each unestablished claim,
+the selected route and the allocated logical quota. A refutation is distinct
+from an exhausted budget or an unsupported domain. These are diagnostics,
+not a new proof, automatic engine switch or root-cause guarantee. Use `verify`
+when structured per-claim results are needed.
+
 - UNSUPPORTED: choose an admitted engine and supported domain, never
   treat this as a refutation. Install reviewed native wheels explicitly
   if using the native route.
