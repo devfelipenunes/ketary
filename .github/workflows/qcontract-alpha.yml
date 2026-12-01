@@ -146,6 +146,9 @@ jobs:
           name: qcontract-alpha-${{ matrix.os }}
           path: |
             qcontract-qualification/*.json
+            p02-api-parity.json
+            qcontract-qualification/p02-candidate-bundle/manifest.json
+            qcontract-qualification/p02-candidate-bundle/*.whl
             qcontract-qualification/native/*.whl
             qcontract-qualification/python/*.whl
             qcontract-qualification/preview-wheel/*.whl
