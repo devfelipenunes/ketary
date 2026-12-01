@@ -177,7 +177,7 @@ jobs:
           eval-env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt qualified-alpha/bundle/*.whl qiskit==2.6.2
           eval-env/bin/python -m pip check
           python -m venv ergonomics-env
-          ergonomics-env/bin/python -m pip install --only-binary=:all: qualified-alpha/bundle/qcontract_p02_core_local-*.whl cirq-core==1.6.1 pennylane==0.43.0 numpy==2.2.6
+          ergonomics-env/bin/python -m pip install --only-binary=:all: qualified-alpha/bundle/qcontract_p02_core_local-*.whl cirq-core==1.6.1 pennylane==0.43.0 numpy==2.2.6 gast==0.6.0
           ergonomics-env/bin/python -m pip check
       - name: Execute ergonomics experiment
         run: ergonomics-env/bin/python -I experiments/competitive_ergonomics.py ergonomics.json
