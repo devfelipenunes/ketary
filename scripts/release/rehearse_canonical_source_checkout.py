@@ -50,7 +50,7 @@ def main():
             assert not (checkout/"packages/qcontract-core/src"/OLD).exists()
             paths=["packages/qcontract-core/src","packages/qcontract-core/pyproject.toml",
                    "packages/qcontract-native-api",
-                   "research/native_contract_engine/stage_alpha.py"]
+                   "research/native_contract_engine/stage_alpha.py","docs/qcontract/native-source-closure.json"]
             # Record exact tracked Git blobs, not a second source migration patch.
             patch=git(checkout,"ls-tree","-r",commit,"--",*paths)
             assert patch and b"src/qcontract/" in patch
