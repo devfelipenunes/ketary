@@ -13,7 +13,8 @@ theorem append_row_cost (rs : List Nat) (r : Nat) :
     cases as with
     | nil => simp [rowCosts]
     | cons b bs =>
-      simp only [List.cons_append, rowCosts, List.isEmpty_cons, if_false] at ih ⊢
+      change rowCosts ((b :: bs) ++ [r]) = rowCosts (b :: bs) + 1 + r at ih
+      change a + 1 + rowCosts ((b :: bs) ++ [r]) = a + 1 + rowCosts (b :: bs) + 1 + r
       omega
 theorem incremental_cost (rs : List Nat) (r base : Nat) :
     base + rowCosts (rs ++ [r]) = base + rowCosts rs + (if rs.isEmpty then 0 else 1) + r := by
