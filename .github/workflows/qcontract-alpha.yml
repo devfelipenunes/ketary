@@ -9,6 +9,7 @@ on:
       - 'packages/qcontract-native-engine/**'
       - 'scripts/release/audit_alpha_matrix.py'
       - 'scripts/release/rehearse_release_metadata.py'
+      - 'scripts/release/rehearse_unified_namespace.py'
       - 'README.md'
       - 'constraints/linux-py312.txt'
       - 'LICENSE'
@@ -32,6 +33,7 @@ on:
       - 'packages/qcontract-native-engine/**'
       - 'scripts/release/audit_alpha_matrix.py'
       - 'scripts/release/rehearse_release_metadata.py'
+      - 'scripts/release/rehearse_unified_namespace.py'
       - 'README.md'
       - 'constraints/linux-py312.txt'
       - 'LICENSE'
@@ -74,6 +76,8 @@ jobs:
         run: |
           ldd --version
           readelf --version
+      - name: Rehearse P02 namespace on isolated local wheels
+        run: python scripts/release/rehearse_unified_namespace.py
       - run: python research/native_contract_engine/alpha/qualify.py
       - name: Verify next-session against same-head installed native and core wheels
         if: runner.os == 'Linux'
