@@ -29,13 +29,13 @@ target, not a measured human outcome.
 
 ## First contract
 
-Install the reviewed preview wheel in a fresh venv by its exact path. For the current preview namespace:
+Install the reviewed preview wheel in a fresh venv by its exact path. Use the canonical Python entry point:
 
 ```python
 from qcontract import Circuit, Observable, ContractIR, state_eigen, verify
 
-program = Circuit(2).h(0).cx(0, 1).snapshot()
 intent = ContractIR(2, (state_eigen("X correlation", observable=Observable.from_label("XX")),))
+program = Circuit(2).h(0).cx(0, 1).snapshot()
 assert verify(program, intent)[0].status == "PASS"
 mutant = Circuit(2).h(0).cx(0, 1).z(0).snapshot()
 assert verify(mutant, intent)[0].status == "FAIL"

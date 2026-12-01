@@ -47,8 +47,8 @@ equivalence or physical hardware behavior.
 ## One product, one recommended entry point
 
 Start with the independent core. The optional native verifier is an advanced
-profile for additional typed domains. The currently qualified local imports
-are distinct; do not rename or alias incompatible types just for branding.
+profile for additional typed domains. Use the single canonical Python entry point `qcontract`; the optional
+native implementation remains private.
 The root is not an installable distribution. No public package name or
 registry release is authorized.
 
@@ -59,8 +59,8 @@ up to 64 wires subject to narrower limits. Numerical execution is not proof.
 ## Development
 
 Canonical sources live under packages/. Research and qualification remain
-separate. The integrated product candidate is not the default branch, a
-release or an independent review. Next-session remains explicit opt-in and
+separate. The qualified product candidate is integrated into main; this is not
+a public release or independent review. Next-session remains explicit opt-in and
 experimental, not a new supported public API.
 
 See [product gates](docs/qcontract/product-consolidation.md),

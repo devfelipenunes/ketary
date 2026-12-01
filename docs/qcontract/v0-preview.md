@@ -25,20 +25,20 @@ and qualification reports are attached to the preview CI.
 ## Bell / GHZ workflow
 
 ```python
-from qcontract_v0_preview import (
+from qcontract import (
     Circuit, Observable, ContractIR, state_eigen,
     verify, compile_checked, run_checked,
 )
 
 n = 16
-program = Circuit(n).h(0)
-for i in range(1, n):
-    program.cx(0, i)
-program = program.snapshot()
 intent = ContractIR(n, (
     state_eigen("global X", observable=Observable(n, (1 << n)-1, 0)),
     state_eigen("end Z correlation", observable=Observable(n, 0, 1 | (1 << (n-1)))),
 ))
+program = Circuit(n).h(0)
+for i in range(1, n):
+    program.cx(0, i)
+program = program.snapshot()
 assert all(row.status == "PASS" for row in verify(program, intent))
 artifact = compile_checked(program, intent)
 result = run_checked(artifact, intent)
@@ -57,13 +57,13 @@ numerical results. Work quota is not wall time or physical memory.
 ## CLI
 
 ```sh
-qcontract-preview describe
-qcontract-preview init bell
-qcontract-preview check bell/program.json bell/contract.json
-qcontract-preview verify bell/program.json bell/contract.json
-qcontract-preview explain bell/program.json bell/contract.json
-qcontract-preview export bell/program.json bell/contract.json
-qcontract-preview run bell/program.json bell/contract.json --shots 128 --seed 7
+qcontract describe
+qcontract init bell
+qcontract check bell/program.json bell/contract.json
+qcontract verify bell/program.json bell/contract.json
+qcontract explain bell/program.json bell/contract.json
+qcontract export bell/program.json bell/contract.json
+qcontract run bell/program.json bell/contract.json --shots 128 --seed 7
 ```
 
 The CLI reads bounded declarative JSON and emits versioned JSON reports
@@ -132,7 +132,7 @@ its own installed qualification.
 ## Portable reports
 
 ```python
-from qcontract_v0_preview.portable_report import make_report, check_report
+from qcontract.portable_report import make_report, check_report
 raw = make_report(program, intent)
 checked = check_report(program, intent, raw)
 assert checked.status == "valid"
