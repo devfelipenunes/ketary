@@ -2,6 +2,7 @@ name: QContract next session integration
 on:
   pull_request:
     paths:
+      - 'docs/qcontract/r05-integration-checkpoint.json'
       - 'packages/qcontract-core/src/qcontract/next_session.py'
       - 'packages/qcontract-core/src/qcontract/_next_*'
       - 'packages/qcontract-native-api/**'

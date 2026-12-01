@@ -2,6 +2,7 @@ name: QContract local rollback rehearsal
 on:
   pull_request:
     paths:
+      - 'docs/qcontract/r05-integration-checkpoint.json'
       - 'scripts/release/rehearse_local_rollback.py'
       - 'scripts/release/rehearse_canonical_rollback.py'
       - '.github/workflows/qcontract-local-rollback.yml'

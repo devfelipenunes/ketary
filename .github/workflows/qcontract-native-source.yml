@@ -2,6 +2,7 @@ name: QContract native source ownership
 on:
   pull_request:
     paths:
+      - 'docs/qcontract/r05-integration-checkpoint.json'
       - 'packages/qcontract-native-api/**'
       - 'research/native_contract_engine/**'
       - 'packages/qcontract-native-engine/**'
