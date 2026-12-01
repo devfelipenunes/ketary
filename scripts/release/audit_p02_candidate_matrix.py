@@ -63,18 +63,18 @@ def inspect(folder, commit):
     require(core["proposed_document_blocks"]>=1,"installed docs")
 
     source=json.loads((folder/"p02-canonical-source.json").read_text(encoding="utf-8"))
-    patch=(folder/"p02-canonical-source.patch").read_bytes()
+    patch=(folder/"p02-canonical-source-tree.txt").read_bytes()
     require(source["status"]=="passed" and source["commit"]==commit,"source checkpoint")
     require(source["direct_core_build"] is True and source["native_identity_extraction"] is True,"source ownership gate")
-    require(source["patch_applies_cleanly"] is True and source["source_patch_sha256"]==hashlib.sha256(patch).hexdigest(),"patch integrity")
-    require(source["native_extraction_removed"] is False and source["canonical_sources_committed"] is False,"scope")
+    require(source["source_tree_matches_head"] is True and source["source_tree_sha256"]==hashlib.sha256(patch).hexdigest(),"source tree integrity")
+    require(source["native_extraction_removed"] is False and source["canonical_sources_committed"] is True,"scope")
     require(source["public_release_authorized"] is False,"source authorization")
     expected={v["file"]:{"sha256":v["sha256"],"record_entries":v["record_entries"]}
               for k,v in files.items() if k.startswith("qcontract_p02_")}
     require(source["pure_wheels_equal_to_tested_candidate"]==expected,"source build artifact binding")
     require(source["core_smoke"]==report["core_after_native_uninstall"],"source build smoke parity")
     return {"wheels":files,"api":api,"families":10,"applications":25,"cases":157,
-            "source":{"patch_sha256":source["source_patch_sha256"],
+            "source":{"tree_sha256":source["source_tree_sha256"],
                       "remaining_reference_file_counts":{k:len(v) for k,v in source["remaining_consumer_inventory"].items()}}}
 
 

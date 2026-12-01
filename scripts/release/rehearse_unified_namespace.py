@@ -44,51 +44,15 @@ def stage_core(dest):
     source = ROOT / "packages/qcontract-core"
     shutil.copytree(source, dest, ignore=shutil.ignore_patterns(
         "__pycache__", "*.egg-info", "build", "dist"))
-    pkg = dest / "src" / OLD
-    pkg.rename(dest / "src/qcontract")
-    pkg = dest / "src/qcontract"
-    for p in pkg.rglob("*.py"):
-        p.write_bytes(p.read_text(encoding="utf-8").encode("utf-8"))
-    edit(dest / "pyproject.toml", OLD, "qcontract")
-    edit(dest / "pyproject.toml", "qcontract-v0-preview-local", "qcontract-p02-core-local", 1)
-    edit(dest / "pyproject.toml", "qcontract-preview", "qcontract", 1)
-    edit(pkg / "bridge.py", "from qcontract import ", "from " + NATIVE + " import ", 2)
-    edit(pkg / "bridge.py", "import qcontract as q", "import " + NATIVE + " as q", 1)
-    edit(pkg / "preview.py", 'find_spec("qcontract")', 'find_spec("' + NATIVE + '")', 1)
-    exports = json.loads((ROOT / "docs/qcontract/v0-api-baseline.json").read_text(encoding="utf-8"))["core"]["exports"]
-    init = pkg / "__init__.py"
-    init.write_bytes((init.read_text(encoding="utf-8") + "\n__all__ = " + repr(exports) + "\n").encode("utf-8"))
-    # The worker subprocess must invoke its relocated module, not a second SDK.
-    # Only explicit old module references are renamed; qcontract.* wire schemas
-    # are not touched.
-    for p in pkg.rglob("*.py"):
-        if OLD in p.read_text(encoding="utf-8"):
-            edit(p, OLD, "qcontract")
-        tree = ast.parse(p.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and not node.level and node.module == OLD:
-                raise ValueError(("old import", p))
-            if isinstance(node, ast.Import) and any(a.name == OLD for a in node.names):
-                raise ValueError(("old import", p))
+    assert (dest / "src/qcontract").is_dir()
+    assert not (dest / "src" / OLD).exists()
 
 
 def stage_native(dest):
     run(sys.executable, ROOT / "research/native_contract_engine/stage_alpha.py", dest,
         stdout=subprocess.DEVNULL)
-    (dest / "src/qcontract").rename(dest / "src" / NATIVE)
-    project = dest / "pyproject.toml"
-    edit(project, "qcontract-alpha-local", "qcontract-p02-native-local", 1)
-    edit(project, 'include = ["qcontract*"]', 'include = ["' + NATIVE + '*"]', 1)
-    edit(project, '\nqcontract = [', '\n' + NATIVE + ' = [', 1)
-    # Native runtime uses relative imports; reject an accidental public-root
-    # dependency rather than guessing a translation.
-    for p in (dest / "src" / NATIVE).rglob("*.py"):
-        tree = ast.parse(p.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and not node.level and (node.module or "").split(".")[0] == "qcontract":
-                raise ValueError(("absolute native root import", p))
-            if isinstance(node, ast.Import) and any(a.name.split(".")[0] == "qcontract" for a in node.names):
-                raise ValueError(("absolute native root import", p))
+    assert (dest / "src" / NATIVE).is_dir()
+    assert not (dest / "src/qcontract").exists()
 
 
 def wheel_files(wheel):
@@ -192,8 +156,9 @@ def main():
         old, core, native = work / "old", work / "core", work / "native"
         stage_core(core)
         stage_native(native)
-        # Build the unchanged baseline from a copy too.
-        shutil.copytree(ROOT / "packages/qcontract-core", old,
+        # Compare against the immutable pre-migration checkpoint, not the candidate itself.
+        assert subprocess.check_output(["git","-C",str(ROOT/"_p02_reference"),"rev-parse","HEAD"],text=True).strip()=="68760ecd877a46cac534b45e24b29e2193f554c3"
+        shutil.copytree(ROOT / "_p02_reference/packages/qcontract-core", old,
                         ignore=shutil.ignore_patterns("__pycache__", "*.egg-info", "build", "dist"))
         old_w = build(old, work / "old-wheel")
         core_w = build(core, work / "core-wheel")

@@ -15,8 +15,6 @@ def core_controls(exe, baseline):
         for name in ("qualify_preview.py","qualify_first_use.py"):
             original=ROOT/"research/qcontract_v0"/name
             source=original.read_text(encoding="utf-8")
-            source=source.replace('find_spec("qcontract")','find_spec("'+NATIVE+'")')
-            source=source.replace(OLD,"qcontract").replace("qcontract-preview","qcontract")
             dest=root/name
             dest.write_bytes(source.encode("utf-8"))
             old=json.loads(run(baseline,"-I",original,capture_output=True,text=True).stdout)

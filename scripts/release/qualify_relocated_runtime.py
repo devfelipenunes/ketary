@@ -38,31 +38,9 @@ def audit_record(wheel):
         return len(rows)
 
 
-def relocate_test(src):
-    # Explicitly relocate the existing test imports, not their predicates or
-    # expected outcomes. Native alias is local to the test script, not the SDK.
-    src = re.sub(r"(?m)^([ \t]*)import qcontract$", r"\1import " + NATIVE + " as qcontract", src)
-    src = re.sub(r"(?m)^([ \t]*)from qcontract import ", r"\1from " + NATIVE + " import ", src)
-    src = re.sub(r"(?m)^([ \t]*)import qcontract_v0_preview$", r"\1import qcontract as qcontract_v0_preview", src)
-    src = src.replace("from qcontract_v0_preview.", "from qcontract.")
-    src = src.replace("from research.qcontract_v0.", "from qcontract.")
-    src = src.replace("from research.qcontract_v0 import ", "from qcontract import ")
-    return src
-
-
 def stage_tests(root):
-    folder = root / "docs/qcontract/applications"
-    folder.mkdir(parents=True)
-    for name in ("communication.py", "logic_and_models.py", "fourier_search.py",
-                 "arithmetic_and_qec.py", "advanced_workloads.py", "finite_error_audit.py"):
-        src = ROOT / "docs/qcontract/applications" / name
-        (folder / name).write_text(relocate_test(src.read_text(encoding="utf-8")), encoding="utf-8")
-    scripts = root / "research/qcontract_v0"
-    scripts.mkdir(parents=True)
-    for name in ("qualify_domains.py", "qualify_application_migration.py"):
-        src = ROOT / "research/qcontract_v0" / name
-        (scripts / name).write_text(relocate_test(src.read_text(encoding="utf-8")), encoding="utf-8")
-    return scripts
+    # Consumers now use their canonical imports directly; no rewriting.
+    return ROOT / "research/qcontract_v0"
 
 
 def capture(exe, script, *args):
