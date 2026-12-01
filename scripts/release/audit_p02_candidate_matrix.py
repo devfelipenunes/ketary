@@ -53,6 +53,15 @@ def inspect(folder, commit):
     require(report["applications"]["matched"]==25 and report["applications"]["expected_cases"]==157, "application gate")
     require(report["pure_wheel_clean_rebuilds"]==2 and report["core_uninstall_preserves_native"] is True, "lifecycle gate")
     require(report["record_entries"] == {v["file"]:v["record_entries"] for v in files.values()}, "record evidence binding")
+    require(api["adversarial_controls"]==16,"adversarial gate")
+    require(report["ffi_controls"]=={"positive":3,"invalid":16,"budget_rejection":1,
+                                    "schema":1,"qiskit_installed":False},"FFI admission")
+    require(report["native_without_qiskit"]==report["domains"],"optional dependency parity")
+    core=report["installed_core_controls"]
+    require([r["width"] for r in core["qualify_preview.py"]["cases"]]==[2,16,1024],"checked lifecycle")
+    require(core["qualify_first_use.py"]["status"]=="passed" and len(core["qualify_first_use.py"]["commands"])==11,"CLI controls")
+    require(core["proposed_document_blocks"]>=1,"installed docs")
+
     return {"wheels":files,"api":api,"families":10,"applications":25,"cases":157}
 
 
