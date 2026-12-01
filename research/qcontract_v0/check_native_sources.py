@@ -61,7 +61,11 @@ def main():
         second=stage(LAB/"alpha/stage_native.py",d)
         assert first==second and snapshot(c)==snapshot(d)
         assert set(first)==set(snapshot(c)) and len(first)==9
-        assert all(sha(c/name)==row["staged_sha256"] for name,row in first.items())
+        assert all(sha(c/name)==row["staged_sha256"]==row["source_sha256"] for name,row in first.items())
+        checkpoint=json.loads((ROOT/"docs/qcontract/native-crate-source-checkpoint.json").read_text(encoding="utf-8"))
+        assert checkpoint["reference_commit"]=="b32ab6429af8c4a277a99dcb58422c45290c4b73"
+        assert {name:row["staged_sha256"] for name,row in first.items()}==checkpoint["qualified_staged_sha256"]
+        assert all((ROOT/"packages/qcontract-native-engine/pyo3"/name).read_text(encoding="utf-8").encode()==(c/name).read_bytes() for name in first)
         cfg=tomllib.loads((c/"Cargo.toml").read_text(encoding="utf-8"))
         assert cfg["package"]["publish"] is False
         assert cfg["lib"]["name"]=="qcontract_native_alpha"
