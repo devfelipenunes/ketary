@@ -10,7 +10,8 @@ from importlib.util import find_spec
 from collections import defaultdict
 from .models import ProgramIR,canonical
 from .contracts import ContractIR,Claim
-from .preview import verify
+from .preview import verify, compile_checked, run_checked, Artifact
+from .execution_policy import ExecutionPolicy
 from .portable_report import _report_from_verdicts,check_report
 from ._next_prepared import Prepared,prepared_verify,basis_worthwhile
 from ._next_composition import CompositionSession,linear
@@ -77,6 +78,10 @@ class VerificationSession:
         self._allow_native=allow_native
         self._composition=CompositionSession(cap=cache_entries,byte_cap=cache_bytes)
         self._prepared=None
+    def bind(self, plan: ContractIR, *, max_work: int = 2_000_000, evidence: bool = True) -> "ContractWorkflow":
+        """Bind a frozen intent to the existing core-Clifford lifecycle."""
+        return ContractWorkflow(self, plan, max_work, evidence)
+
     def clear(self):
         self._prepared=None;self._composition.clear()
     def certify_transition(self, program: ProgramIR, claim: Claim, *, max_work: int = 2_000_000) -> tuple[ProgramIR, Claim, bytes]:
@@ -149,3 +154,53 @@ class VerificationSession:
                 if c.name!=v.name or v.quota!=q:raise RuntimeError("route result mismatch")
                 rows[c.name]=Outcome(c.name,route,v.status,q,v.logical_work)
         return SessionReport(program_digest or program.digest,plan.digest,max_work,tuple(rows[c.name] for c in plan.claims),raw,replay_status,wide_digest)
+
+
+@dataclass(frozen=True, slots=True)
+class ContractWorkflow:
+    """Core-Clifford lifecycle with one immutable intent.
+
+    Each operation rechecks its actual inputs. Session reports are not
+    authorization tokens. Evidence policy applies to source and target;
+    logical quota applies per verification, not to the entire workflow.
+    Numerical execution retains a separate explicit resource policy.
+    """
+    session: VerificationSession
+    intent: ContractIR
+    max_work: int = 2_000_000
+    evidence: bool = True
+
+    def __post_init__(self):
+        if type(self.session) is not VerificationSession or type(self.intent) is not ContractIR:
+            raise TypeError("typed session and frozen intent required")
+        if type(self.max_work) is not int or not 1 <= self.max_work <= 2_000_000:
+            raise ValueError("logical work")
+        if type(self.evidence) is not bool:
+            raise TypeError("evidence flag")
+
+    def verify(self, program: ProgramIR) -> SessionReport:
+        return self.session.evaluate(program, self.intent, max_work=self.max_work,
+                                     engine="wide-clifford", evidence=self.evidence)
+
+    def compile(self, program: ProgramIR) -> Artifact:
+        self.verify(program).require(evidence=self.evidence)
+        artifact = compile_checked(program, self.intent, max_work=self.max_work)
+        self.verify(artifact.program).require(evidence=self.evidence)
+        return artifact
+
+    def run(self, artifact: Artifact, *, execution_policy: ExecutionPolicy | None = None,
+            report_usage: bool = False):
+        if type(artifact) is not Artifact:
+            raise TypeError("checked artifact required")
+        if artifact.contract_digest != self.intent.digest:
+            raise ValueError("contract identity mismatch")
+        if execution_policy is not None and type(execution_policy) is not ExecutionPolicy:
+            raise TypeError("typed execution policy required")
+        if type(report_usage) is not bool:
+            raise ValueError("report_usage flag")
+        self.verify(artifact.source).require(evidence=self.evidence)
+        self.verify(artifact.program).require(evidence=self.evidence)
+        backend = "sparse" if execution_policy is None else execution_policy.backend
+        return run_checked(artifact, self.intent, backend=backend,
+                           max_work=self.max_work, execution_policy=execution_policy,
+                           report_usage=report_usage)
