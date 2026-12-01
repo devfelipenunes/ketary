@@ -1,4 +1,4 @@
-"""Private research adapter. Real Ketary Circuit, exact transition scope only."""
+"""Private packed adapter for exact transition verification."""
 from dataclasses import dataclass,field,asdict
 import hashlib,struct
 import ketary_native_research as rn
@@ -36,11 +36,6 @@ class RustSession:
         if type(self.width) is not int or not 1<=self.width<=64 or type(self.packed) is not bytes or len(self.packed)>300_000 or len(self.packed)%3:raise ValueError("snapshot")
         object.__setattr__(self,"native",rn.PackedCircuit(self.width,self.packed))
         object.__setattr__(self,"identity",hashlib.sha256(ID+struct.pack(">BI",self.width,len(self.packed)//3)+self.packed).hexdigest())
-    @classmethod
-    def from_circuit(cls,c):
-        import ketary as q
-        if not isinstance(c,q.Circuit):raise TypeError("legacy SDK Circuit")
-        return cls.from_qiskit(c.to_qiskit())
     @classmethod
     def from_qiskit(cls,qc):
         from qiskit import QuantumCircuit
@@ -102,5 +97,5 @@ class TransitionContract:
     pre:tuple
     post:tuple
     def verify(self,circuit,*,adaptive=False):
-        session=RustSession.from_circuit(circuit)
+        session=RustSession.from_qiskit(circuit)
         return session.verify((Obligation(self.pre,self.post),),adaptive=adaptive)[0]

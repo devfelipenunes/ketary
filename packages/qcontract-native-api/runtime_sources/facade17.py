@@ -1,4 +1,4 @@
-"""One private research facade, preserving existing Observable and Contract APIs."""
+"""Private typed contract helpers."""
 from dataclasses import dataclass
 from contract_forms11 import spec,label_mask,Transition
 from consolidated12 import Engine,Invariant
@@ -7,17 +7,7 @@ from monomial16 import MonomialAction
 from native9 import bounds
 
 def signed(p,n):
-    # Packed specs need no dependency on the legacy SDK.
-    if type(p) in (tuple,str):return spec(p,n)
-    try:import ketary as q
-    except ModuleNotFoundError:return spec(p,n)
-    if type(p) is q.Observable:
-        # Public Observable supports width <=62; do not silently increase it.
-        d=p.to_dict()
-        if len(d)!=1:raise ValueError("exact contract requires one signed Pauli")
-        label,c=next(iter(d.items()))
-        if len(label)>n or c not in (-1.,1.):raise ValueError("signed unit Pauli required")
-        return label_mask(("-" if c<0 else "")+label.rjust(n,"I"),n)
+    """Admit only the current strict Pauli specification."""
     return spec(p,n)
 
 @dataclass(frozen=True)

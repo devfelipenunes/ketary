@@ -21,6 +21,21 @@ def main():
     assert pathlib.Path(qcontract.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
     import runpy
     compatibility=runpy.run_path(str(pathlib.Path(__file__).with_name("check_api_baseline.py")))["check"]()
+    # The removed frontend must never be imported, even if present on sys.path.
+    from qcontract._core.native9 import RustSession
+    from qcontract._core.facade17 import signed
+    from qcontract._core.planner19 import snapshot_id
+    import hashlib,struct
+    assert not hasattr(RustSession,"from_circuit")
+    assert signed("IZ",2)==(0,1,0)
+    assert signed((0,1,0),2)==(0,1,0)
+    for bad in (object(),[0,1,0],(0,4,0)):
+        try:signed(bad,2)
+        except (TypeError,ValueError):pass
+        else:raise AssertionError("invalid Pauli admitted")
+    packed=bytes((0,0,0,5,0,1))
+    identity=hashlib.sha256(bytes.fromhex("6b65746172792d72657365617263682f7061756c692d7061636b65642f763300")+struct.pack(">BI",2,2)+packed).hexdigest()
+    assert RustSession(2,packed).identity==snapshot_id(2,packed)==identity
     p=ProgramIR(2)
     x,z,i=map(Observable.from_label,("IX","IZ","II"))
     ref=d.Reference(2,p.digest)

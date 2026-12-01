@@ -31,7 +31,7 @@ A point-in-time audit identified 423 remote branches and 110 workflow files on t
 - Keep the default branch, protected branches, every open PR head/base, and the named scientific/release archive branches.
 - Delete only branches whose exact tip is proven reachable from the current default branch, after refreshing refs and verifying the remote tip. Keep unmerged/squashed branches until separately reviewed.
 - Do not delete or disable qualification workflows merely because they are old. Inventory triggers, required checks and artifact dependencies first. Preserve historical experiment provenance and avoid broad reruns from documentation changes where existing policy permits.
-- Keep the canonical core and native package sources, legacy source, research, docs and tests separate. Do not erase tests or evidence for appearance.
+- Keep the canonical core and native package sources, research, docs and tests separate. Retired source and evidence remain recoverable from Git.
 
 Run `python scripts/plan_branch_cleanup.py` from a Git checkout with authenticated GitHub CLI. It is read-only except for refreshing local remote-tracking refs; it prints eligible branch names and exact SHAs. Review the plan before deleting any branch; it never pushes or deletes.
 
@@ -41,7 +41,7 @@ See [Alpha closure](qcontract/v0-alpha-closure.md), [release validation](release
 
 ## Project identity
 
-QContract is the only current product name. Use neutral historical terminology for archived material. Existing compatibility identifiers, archived hashes and repository URLs are not a second product brand. A complete technical namespace and repository URL migration requires a separate compatibility-qualified change; do not rewrite historical evidence or published commit identities.
+QContract is the only current product name. Use neutral historical terminology for archived material. Immutable evidence identifiers and the current repository URL are not a second product brand. Do not rewrite historical evidence or published commit identities.
 
 ### Retirement decision
 
@@ -62,3 +62,6 @@ this is a draft candidate, not permission to bypass protection or merge.
 Do not count the retired test suite as current QContract test coverage.
 
 The release and third-party entry documents now describe only current QContract profiles. The earlier namespace migration experiment is cancelled, not an outstanding deliverable. The 93 retired workflow files include historical experiments; review any unique acceptance coverage and protected-check requirements before merging this candidate.
+### Remove private frontend dependencies
+
+The optional native runtime no longer imports or accepts the retired frontend. Private preparation helpers now use the already-existing exact Qiskit adapter; the Pauli helper delegates to the existing strict specification admission. Public APIs and mathematical kernels are unchanged; original snapshot hash bytes are retained. Staging and installed-wheel AST audits reject retired imports even when deferred. Installed qualification additionally checks strict Pauli rejection and the exact packed snapshot identity. This changes native source and wheel hashes, so exact-head native qualification is mandatory. The earlier source checkpoint and next-version branches remain intact.

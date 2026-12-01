@@ -28,7 +28,7 @@ def verdict(rs):
 class Engine:
     session:RustSession
     @classmethod
-    def prepare(cls,circuit):return cls(RustSession.from_circuit(circuit))
+    def prepare(cls,circuit):return cls(RustSession.from_qiskit(circuit))
     def transitions(self,contracts,*,adaptive=False,max_terms=4096,max_work=2_000_000):
         bounds(max_terms,max_work)
         if type(adaptive) is not bool or type(contracts) is not tuple or not 1<=len(contracts)<=64:raise ValueError("bounded tuple of contracts")

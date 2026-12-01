@@ -114,7 +114,7 @@ class Engine:
         object.__setattr__(self,"state",state)
     @classmethod
     def prepare(cls,circuit,policy=Policy()):
-        return cls(RustSession.from_circuit(circuit),policy)
+        return cls(RustSession.from_qiskit(circuit),policy)
     def verify(self,specs,*,max_work=2_000_000):
         bounds(4096,max_work)
         if type(specs) is not tuple or not 1<=len(specs)<=64:raise ValueError("bounded tuple")

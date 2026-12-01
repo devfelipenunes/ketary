@@ -52,7 +52,7 @@ class CleanAncillas:
 class LabSession:
     engine:RustSession
     @classmethod
-    def prepare(cls,circuit):return cls(RustSession.from_circuit(circuit))
+    def prepare(cls,circuit):return cls(RustSession.from_qiskit(circuit))
     def verify(self,contract,*,max_terms=4096,max_work=2_000_000):
         if type(contract) is Transition:return self.engine.verify((contract.obligation(self.engine.width),),max_terms=max_terms,max_work=max_work)[0]
         if type(contract) is CleanAncillas:return clean(self.engine,contract.wires,max_terms=max_terms,max_work=max_work)

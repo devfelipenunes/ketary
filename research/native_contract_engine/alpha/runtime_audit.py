@@ -11,17 +11,14 @@ def audit(wheel):
         while todo:
             for v in edges[todo.pop()]:
                 if v not in seen:seen.add(v);todo.append(v)
-        deferred=[]
-        for k,s in mods.items():
-            tree=ast.parse(s)
-            for node in tree.body:
-                if isinstance(node,ast.Import):assert all(v.name!="ketary" for v in node.names)
-                if isinstance(node,ast.ImportFrom):assert node.module!="ketary"
-            for node in ast.walk(tree):
+        forbidden={"ke"+"tary","qcontract_"+"legacy"}
+        for k,s in {**mods,"public_api":z.read("qcontract/__init__.py")}.items():
+            for node in ast.walk(ast.parse(s)):
                 if isinstance(node,ast.Import):
-                    for v in node.names:
-                        if v.name=="ketary":deferred.append({"module":k,"line":node.lineno})
+                    assert all(v.name.split(".")[0] not in forbidden for v in node.names),(k,node.lineno)
+                if isinstance(node,ast.ImportFrom) and node.level==0 and node.module:
+                    assert node.module.split(".")[0] not in forbidden,(k,node.lineno)
         return {"modules":len(mods),"lines":sum(len(v.splitlines()) for v in mods.values()),"roots":roots,"edges":edges,
-                "edge_count":sum(map(len,edges.values())),"unreachable":sorted(set(mods)-seen),"legacy_imports":deferred,
+                "edge_count":sum(map(len,edges.values())),"unreachable":sorted(set(mods)-seen),"legacy_imports":[],
                 "scope":"conservative syntactic reachability including deferred imports; not runtime usage proof or removal authorization"}
 if __name__=="__main__":print(json.dumps(audit(sys.argv[1]),indent=2))

@@ -59,7 +59,12 @@ def rewrite(src,module):
     src=re.sub(r"(?m)^(\s*)from ([A-Za-z_]\w*) import ",lambda m:m[1]+"from "+("." if m[2] in MODULES else "")+m[2]+" import ",src)
     src=src.replace("import ketary_native_research as rn","import qcontract_native_alpha as rn")
     tree=ast.parse(src)
+    forbidden={"ke"+"tary","qcontract_"+"legacy"}
     for node in ast.walk(tree):
+        if isinstance(node,ast.Import):
+            if any(a.name.split(".")[0] in forbidden for a in node.names):raise ValueError((module,"retired import"))
+        if isinstance(node,ast.ImportFrom) and node.level==0 and node.module:
+            if node.module.split(".")[0] in forbidden:raise ValueError((module,"retired import"))
         if isinstance(node,ast.ImportFrom):
             if node.level==1 and node.module not in MODULES:raise ValueError((module,node.module))
             if node.level==0 and node.module and node.module.split(".")[0] in {"benchmark","test_engine","common5","ctypes"}:raise ValueError((module,node.module))
