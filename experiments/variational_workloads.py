@@ -22,7 +22,7 @@ def phase_norm(u,v):
 def lookup_control(lib):
     # Same library entries, reference and optimized searches interleaved.
     # Warm requests vary tolerance to ensure cache does not retain acceptance.
-    from qcontract.variational import _distance
+    from qcontract.variational import _distance,_nearest_index
     rng=random.Random(129)
     def ref(a,b):
         return min(math.sqrt(sum((x-y)**2 for x,y in zip(a,b))),
@@ -37,6 +37,12 @@ def lookup_control(lib):
             expected,_,word=min((ref(p,target),len(w),w) for p,w in lib._entries)
             baseline=time.perf_counter_ns()-start
             start=time.perf_counter_ns()
+            linear=min((_distance(p,target),len(w),w) for p,w in lib._entries)
+            linear_ns=time.perf_counter_ns()-start
+            require(linear==(expected,len(word),word),"linear reference drift")
+            indexed,visited=_nearest_index(lib._index,target)
+            require(indexed==linear,"indexed nearest drift")
+            start=time.perf_counter_ns()
             r=lib.synthesize(axis,angle,tolerance=.1)
             cold=time.perf_counter_ns()-start
             require(r.estimated_error==expected and tuple(o.gate for o in r.program.operations)==word,"lookup choice drift")
@@ -44,8 +50,8 @@ def lookup_control(lib):
             for tol in (.001,.1,.05,.001,.1):
                 start=time.perf_counter_ns();v=lib.synthesize(axis,angle,tolerance=tol);warm.append(time.perf_counter_ns()-start)
                 require(v.program==r.program and v.estimated_error==expected and v.within_tolerance==(expected<=tol),"cached tolerance drift")
-            rows.append(dict(axis=axis,angle=angle,estimated_error=expected,reference_ns=baseline,cold_ns=cold,warm_ns=warm))
-    return dict(rows=rows,median_cold_speedup=statistics.median(r["reference_ns"]/r["cold_ns"] for r in rows),median_warm_speedup=statistics.median(r["reference_ns"]/statistics.median(r["warm_ns"]) for r in rows),scope="same entries and exact selected word/error, sequential shared CI; warm cache hit, not novel-target speedup")
+            rows.append(dict(axis=axis,angle=angle,estimated_error=expected,reference_ns=baseline,linear_ns=linear_ns,cold_ns=cold,warm_ns=warm,visited=visited,library_size=lib.size))
+    return dict(rows=rows,median_linear_speedup=statistics.median(r["linear_ns"]/r["cold_ns"] for r in rows),median_visited=statistics.median(r["visited"] for r in rows),median_cold_speedup=statistics.median(r["reference_ns"]/r["cold_ns"] for r in rows),median_warm_speedup=statistics.median(r["reference_ns"]/statistics.median(r["warm_ns"]) for r in rows),scope="same entries and exact selected word/error, sequential shared CI; warm cache hit, not novel-target speedup")
 
 def prepare():
     t=time.perf_counter_ns()
