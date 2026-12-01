@@ -8,14 +8,12 @@ import re
 
 def main():
     total=0
-    for name in ("README.md","getting-started.md","core-api.md","tutorial.md","how-to.md"):
+    for name in ("legacy-sdk.md","getting-started.md","core-api.md","tutorial.md","how-to.md"):
         source=Path(name).read_text(encoding="utf-8")
-        if name=="README.md":
-            marker="## Historical Ketary SDK"
-            assert source.count(marker)==1
-            source=source.split(marker,1)[1]
         shared={"__name__":"__main__"}
-        for code in re.findall(r"```python\n([\s\S]*?)\n```",source):
+        blocks=re.findall(r"```python\n([\s\S]*?)\n```",source)
+        assert blocks, name
+        for code in blocks:
             ns={"__name__":"__main__"} if name in ("tutorial.md","how-to.md") else shared
             exec(compile(code,name,"exec"),ns)
             total+=1

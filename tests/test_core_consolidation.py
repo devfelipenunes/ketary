@@ -75,14 +75,12 @@ def test_observable_checkpoint_contract():
 
 def test_canonical_docs_snippets():
     # Execute the user-facing entry snippets in order using shared locals.
-    for name in ("README.md","docs/getting-started.md","docs/core-api.md"):
+    for name in ("docs/legacy-sdk.md","docs/getting-started.md","docs/core-api.md"):
         ns={}
         text=(ROOT/name).read_text(encoding="utf-8")
-        if name=="README.md":
-            # The independent package is tested from its own installed wheel.
-            marker="## Historical Ketary SDK"
-            assert text.count(marker)==1
-            text=text.split(marker,1)[1]
-        for block in text.split("```python\n")[1:]:
+        # The independent README is tested in its own installed environment.
+        blocks=text.split("```python\n")[1:]
+        assert blocks, name
+        for block in blocks:
             code=block.split("```",1)[0]
             exec(compile(code,name,"exec"),ns)

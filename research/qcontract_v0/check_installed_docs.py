@@ -13,10 +13,6 @@ def main():
     assert importlib.util.find_spec("qiskit") is None
     for name in ("README.md","docs/qcontract/v0-alpha-onboarding.md"):
         text=(ROOT/name).read_text(encoding="utf-8")
-        if name=="README.md":
-            marker="## Historical SDK"
-            assert text.count(marker)==1
-            text=text.split(marker,1)[0]
         blocks=text.split("```python\n")[1:]
         assert blocks, name
         ns={}
