@@ -1,5 +1,7 @@
 # Tutorial: your first exact quantum contracts
 
+> Internal native qualification examples; not the supported public Python entrypoint. Use the core-first guide for normal authoring.
+
 Install the two local wheels from the same qualified commit in a clean
 CPython 3.12 environment (see [installation guide](../qcontract-alpha-guide.md)).
 Do not install an unrelated package with the same name from a registry.
@@ -13,7 +15,7 @@ implement the circuit, then verify it.
 
 ```python
 from qiskit import QuantumCircuit
-from qcontract import Plan, transition, prepare
+from _qcontract_native_api import Plan, transition, prepare
 
 spec = Plan((transition("H maps Z to X", before="Z", after="X"),))
 circuit = QuantumCircuit(1)
@@ -31,7 +33,7 @@ Expect PASS. Change H to X and predict why the same property fails.
 ## 2. Learn about state and operator scope
 
 ```python
-from qcontract import invariant, zero_input
+from _qcontract_native_api import invariant, zero_input
 
 identity = prepare(QuantumCircuit(1))
 plan = Plan((
@@ -75,7 +77,7 @@ highest wire first. Use pauli_on(2, ((0, "Z"),)) for wire zero.
 ## 4. Learn ancilla cleanup by uncomputation
 
 ```python
-from qcontract import clean_ancillas
+from _qcontract_native_api import clean_ancillas
 
 c = QuantumCircuit(2)
 c.cx(0, 1)

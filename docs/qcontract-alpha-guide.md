@@ -1,7 +1,7 @@
 # QContract Alpha 0.1.0a3 — local candidate guide
 
-Provisional name and API. The local distribution is qcontract-alpha-local;
-the Python import is qcontract. Nothing is uploaded to a package registry.
+Provisional name and API. The local distribution is qcontract-p02-native-local;
+the private backend import is _qcontract_native_api (internal qualification only). Nothing is uploaded to a package registry.
 This candidate depends on the local `qcontract-native-alpha-local` native wheel and Qiskit, not on the
 previous SDK package. CPython 3.12 is the admitted interpreter.
 
@@ -28,7 +28,7 @@ python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install qiskit==2.6.2 python/*.whl native/*.whl
 python -m pip check
-python -c "import qcontract; print(qcontract.__version__)"
+python -c "import _qcontract_native_api; print(_qcontract_native_api.__version__)"
 ```
 
 Windows (PowerShell):
@@ -36,7 +36,7 @@ Windows (PowerShell):
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install qiskit==2.6.2 python\qcontract_alpha_local-0.1.0a3-py3-none-any.whl native\qcontract_native_alpha_local-0.1.0-cp312-cp312-win_amd64.whl
 .venv\Scripts\python.exe -m pip check
-.venv\Scripts\python.exe -c "import qcontract; print(qcontract.__version__)"
+.venv\Scripts\python.exe -c "import _qcontract_native_api; print(_qcontract_native_api.__version__)"
 ```
 
 The printed version should be 0.1.0a3. For a strict replication of dependency versions, consult the matching environment.json; the install commands above are a quickstart, not a complete dependency lock.
@@ -49,7 +49,7 @@ implied.
 
 ```python
 from qiskit import QuantumCircuit
-from qcontract import Pauli, Contract, StateEigen, prepare
+from _qcontract_native_api import Pauli, Contract, StateEigen, prepare
 
 c = QuantumCircuit(2)
 c.h(0)

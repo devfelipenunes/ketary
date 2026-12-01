@@ -1,5 +1,7 @@
 # Practice: specify, diagnose and repair
 
+> Internal native qualification examples; not the supported public Python entrypoint. Use the core-first guide for normal authoring.
+
 Each task uses only the admitted ideal circuit domain. Write down the
 expected property and defect before running the code. These worked
 examples are practice tasks, not evidence of independent user adoption.
@@ -11,7 +13,7 @@ not simply a circuit that returns the zero state to zero.
 
 ```python
 from qiskit import QuantumCircuit
-from qcontract import Plan, transition, zero_input, prepare, Named
+from _qcontract_native_api import Plan, transition, zero_input, prepare, Named
 
 bad = QuantumCircuit(1)
 bad.s(0)
@@ -73,7 +75,7 @@ the work budget bounds elapsed time.
 ## Task 3 — Keep wire indices explicit
 
 ```python
-from qcontract import Contract, StateEigen, Pauli, pauli_on
+from _qcontract_native_api import Contract, StateEigen, Pauli, pauli_on
 
 bell = QuantumCircuit(2)
 bell.h(0)

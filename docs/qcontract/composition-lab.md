@@ -1,5 +1,7 @@
 # Composition and contract ergonomics lab
 
+> Internal native qualification examples; not the supported public Python entrypoint. Use the core-first guide for normal authoring.
+
 A Plan checks conjunction on a single prepared snapshot. It does not
 compose sequential contracts automatically. Design the final guarantee
 before assembling components, then verify the combined source.
@@ -17,7 +19,7 @@ import json
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator, Pauli
-from qcontract import Plan, invariant, pauli_on, prepare, transition
+from _qcontract_native_api import Plan, invariant, pauli_on, prepare, transition
 
 h = QuantumCircuit(1)
 h.h(0)

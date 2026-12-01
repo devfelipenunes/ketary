@@ -4,10 +4,10 @@ import pathlib
 import sys
 
 import numpy as np
-import qcontract
+import _qcontract_native_api as qcontract
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator, Pauli, Statevector
-from qcontract import Named, Plan, invariant, prepare, transition, zero_input
+from _qcontract_native_api import Named, Plan, invariant, prepare, transition, zero_input
 
 STATUSES = {"PASS", "FAIL", "INCONCLUSIVE", "UNSUPPORTED"}
 
@@ -185,7 +185,7 @@ def evolution():
 
 
 def diagnostics():
-    from qcontract import pauli_on
+    from _qcontract_native_api import pauli_on
     h = prepare(circuit(1, (("h", 0),)))
     claim = transition("H maps Z to X", before="Z", after="X")
     plan = Plan((claim,))

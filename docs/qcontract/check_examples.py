@@ -15,7 +15,7 @@ ROOT=pathlib.Path(__file__).resolve().parent
 EXPECTED={"quickstart.md":1,"tutorial.md":4,"how-to.md":1,"methodology.md":4,"testing.md":2,"practice.md":3,"scope-review-lab.md":1,"composition-lab.md":1}
 
 def main():
-    import qcontract
+    import _qcontract_native_api as qcontract
     assert qcontract.__version__=="0.1.0a3"
     assert sys.flags.isolated
     assert pathlib.Path(qcontract.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
