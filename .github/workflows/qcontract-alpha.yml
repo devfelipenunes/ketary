@@ -12,6 +12,7 @@ on:
       - 'scripts/release/rehearse_unified_namespace.py'
       - 'scripts/release/qualify_relocated_runtime.py'
       - 'scripts/release/qualify_p02_installed_coverage.py'
+      - 'scripts/release/rehearse_canonical_source_checkout.py'
       - 'scripts/release/audit_p02_candidate_matrix.py'
       - 'README.md'
       - 'constraints/linux-py312.txt'
@@ -39,6 +40,7 @@ on:
       - 'scripts/release/rehearse_unified_namespace.py'
       - 'scripts/release/qualify_relocated_runtime.py'
       - 'scripts/release/qualify_p02_installed_coverage.py'
+      - 'scripts/release/rehearse_canonical_source_checkout.py'
       - 'scripts/release/audit_p02_candidate_matrix.py'
       - 'README.md'
       - 'constraints/linux-py312.txt'
@@ -144,6 +146,8 @@ jobs:
         run: python -c "import pathlib,subprocess,sys; out=pathlib.Path('qcontract-qualification/optional-osv-audit.json').open('w',encoding='utf-8'); subprocess.run([sys.executable,'research/qcontract_v0/audit_optional_extras.py','qcontract-qualification'],stdout=out,check=True); out.close()"
       - name: Qualify relocated native and application install lifecycle
         run: python scripts/release/qualify_relocated_runtime.py
+      - name: Rehearse canonical source checkout and compare exact wheels
+        run: python scripts/release/rehearse_canonical_source_checkout.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -162,6 +166,8 @@ jobs:
           name: qcontract-p02-candidate-${{ matrix.os }}
           path: |
             qcontract-qualification/p02-api-parity.json
+            qcontract-qualification/p02-canonical-source.json
+            qcontract-qualification/p02-canonical-source.patch
             qcontract-qualification/p02-relocated-runtime.json
             qcontract-qualification/p02-candidate-bundle/manifest.json
             qcontract-qualification/p02-candidate-bundle/*.whl
