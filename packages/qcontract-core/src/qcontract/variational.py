@@ -7,6 +7,7 @@ contains only existing gates. Search limits and misses are explicit.
 from dataclasses import dataclass
 import itertools
 import math
+import random
 from typing import Callable
 from .models import Operation, ProgramIR, width_check, wire_check
 from .authoring_pilot import Circuit
@@ -151,19 +152,31 @@ class GridResult:
     complete:bool
     trace:tuple[tuple[tuple[int,...],float],...]
 
-def minimize_grid(score:Callable[[tuple[int,...]],float],dimensions:int,*,levels:int=8,max_evaluations:int=4096)->GridResult:
+def minimize_grid(score:Callable[[tuple[int,...]],float],dimensions:int,*,levels:int=8,max_evaluations:int=4096,seed:int=42)->GridResult:
     """Deterministic joint search on a finite grid; exact enumeration when affordable.
 
     For truncated searches the result is best observed, not a global optimum.
     Objective exceptions propagate; no hidden fallback or failed-point masking.
     """
     _bound(dimensions,1,64);_bound(levels,2,64);_bound(max_evaluations,1,100000)
+    if type(seed) is not int:raise ValueError("integer search seed")
     total=levels**dimensions;trace=[]
-    # Interleave coarse-to-fine values in each dimension for a bounded joint search.
-    order=tuple(sorted(range(levels),key=lambda k:((k!=0),-(k & -k),k)))
-    for p in itertools.islice(itertools.product(order,repeat=dimensions),min(total,max_evaluations)):
+    if total<=max_evaluations:
+        points=itertools.product(range(levels),repeat=dimensions)
+    else:
+        # Floyd sampling without replacement over arbitrary-size integer grid;
+        # always include zero. Every coordinate can vary, even on a tiny budget.
+        rng=random.Random(seed);count=max_evaluations-1;chosen=set()
+        for j in range(total-1-count,total-1):
+            t=rng.randrange(j+1);chosen.add(j if t in chosen else t)
+        def decode(index):
+            p=[]
+            for _ in range(dimensions):index,k=divmod(index,levels);p.append(k)
+            return tuple(reversed(p))
+        points=itertools.chain([(0,)*dimensions],(decode(i+1) for i in sorted(chosen)))
+    for p in points:
         trace.append((p,_number(float(score(p)))))
-    p,loss=min(trace,key=lambda row:(round(row[1],12),row[0]))
+    p,loss=min(trace,key=lambda row:(row[1],row[0]))
     return GridResult(p,loss,len(trace),len(trace)==total,tuple(trace))
 
 def numerical_objective(template:ParameterizedCircuit,library:RotationLibrary,score:Callable,*,policy:ExecutionPolicy=ExecutionPolicy(),tolerance:float=.05):
