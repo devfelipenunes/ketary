@@ -91,6 +91,26 @@ def _nearest_index(root,target):
     visit(root,_box_distance(root[0],target))
     return best,examined
 
+def _shortest_admitted(root, entries, target, tolerance):
+    """Shortest stored word inside the numerical radius; deterministic ties."""
+    best=None
+    def scan(rows):
+        nonlocal best
+        for p,w in rows:
+            if best is not None and len(w)>best[0]:continue
+            error=_distance(p,target)
+            if error<=tolerance:
+                key=(len(w),error,w)
+                if best is None or key<best:best=key
+    def visit(node):
+        bounds,rows,left,right=node
+        if _box_distance(bounds,target)>tolerance+1e-12:return
+        if rows is not None:scan(rows)
+        else:visit(left);visit(right)
+    if root is None:scan(entries)
+    else:visit(root)
+    return best
+
 _h=math.sqrt(.5)
 _GENERATORS=(("h",(0.,_h,0.,_h)),("s",(_h,0.,0.,_h)),("sdg",(_h,0.,0.,-_h)),
              ("t",(math.cos(math.pi/8),0.,0.,math.sin(math.pi/8))),
@@ -145,7 +165,8 @@ class RotationLibrary:
     @property
     def size(self)->int:return len(self._entries)
 
-    def synthesize(self,axis:str,angle:float,*,tolerance:float=.05)->RotationApproximation:
+    def synthesize(self,axis:str,angle:float,*,tolerance:float=.05,strategy:str="nearest")->RotationApproximation:
+        if type(strategy) is not str or strategy not in ("nearest","shortest"):raise ValueError("rotation strategy")
         if type(axis) is not str or axis not in ("x","y","z"):raise ValueError("rotation axis")
         angle=_number(angle);tol=_number(tolerance)
         if not 0<tol<=1:raise ValueError("tolerance must be in (0,1]")
@@ -166,6 +187,11 @@ class RotationLibrary:
         else:
             error,program=cached
             self._nearest_cache.move_to_end(target)
+        if strategy=="shortest" and error<=tol:
+            best=_shortest_admitted(self._index,self._entries,target,tol)
+            if best is None:raise RuntimeError("admitted nearest missing from radius search")
+            _,error,word=best
+            program=ProgramIR(1,tuple(Operation(g,(0,)) for g in word))
         return RotationApproximation(axis,angle,tol,program,error,len(self._entries),error<=tol)
 
 @dataclass(frozen=True,slots=True)
@@ -202,7 +228,8 @@ class ParameterizedCircuit:
                 wire_check(op.wire,self.width)
                 if op.parameter>=self.parameters:raise ValueError("parameter index")
             else:raise TypeError("Operation or Rotation required")
-    def bind(self,values,library:RotationLibrary,*,tolerance:float=.05)->BoundProgram:
+    def bind(self,values,library:RotationLibrary,*,tolerance:float=.05,strategy:str="nearest")->BoundProgram:
+        if type(strategy) is not str or strategy not in ("nearest","shortest"):raise ValueError("rotation strategy")
         if type(library) is not RotationLibrary:raise TypeError("RotationLibrary required")
         values=tuple(_number(x) for x in values)
         if len(values)!=self.parameters:raise ValueError("parameter count")
@@ -211,7 +238,7 @@ class ParameterizedCircuit:
             if type(op) is Operation:c.append(op.gate,*op.wires)
             else:
                 key=(op.axis,op.parameter)
-                if key not in cache:cache[key]=library.synthesize(op.axis,values[op.parameter],tolerance=tolerance).require()
+                if key not in cache:cache[key]=library.synthesize(op.axis,values[op.parameter],tolerance=tolerance,strategy=strategy).require()
                 r=cache[key];c.extend(r.program,wires=(op.wire,));reports.append(r)
         return BoundProgram(c.snapshot(),tuple(reports))
 
@@ -250,7 +277,7 @@ def minimize_grid(score:Callable[[tuple[int,...]],float],dimensions:int,*,levels
     p,loss=min(trace,key=lambda row:(row[1],row[0]))
     return GridResult(p,loss,len(trace),len(trace)==total,tuple(trace))
 
-def numerical_objective(template:ParameterizedCircuit,library:RotationLibrary,score:Callable,*,policy:ExecutionPolicy=ExecutionPolicy(),tolerance:float=.05):
+def numerical_objective(template:ParameterizedCircuit,library:RotationLibrary,score:Callable,*,policy:ExecutionPolicy=ExecutionPolicy(),tolerance:float=.05,strategy:str="nearest"):
     """Return a plain scalar callback for SciPy or other classical optimizers.
 
     No SciPy dependency, implicit proof or automatic retry. A missing
@@ -261,7 +288,7 @@ def numerical_objective(template:ParameterizedCircuit,library:RotationLibrary,sc
         raise TypeError("typed template, library and execution policy required")
     def objective(values):
         # SciPy supplies NumPy scalars; convert real scalar values explicitly.
-        bound=template.bind(tuple(float(x) for x in values),library,tolerance=tolerance)
+        bound=template.bind(tuple(float(x) for x in values),library,tolerance=tolerance,strategy=strategy)
         state,usage=execute(bound.program,policy)
         return _number(float(score(state)))
     return objective
