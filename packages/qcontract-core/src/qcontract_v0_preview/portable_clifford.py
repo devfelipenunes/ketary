@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import json
 from .models import ProgramIR, Observable, canonical, unique_object
 from .contracts import Claim
-from .wide_clifford import transition
+from .wide_clifford import transition,admit,_image_admitted
 
 SCHEMA="qcontract.clifford-transition-evidence/v1"
 MAX_TRACE=4096
@@ -63,7 +63,10 @@ def validate_inputs(program,claim,max_work):
         raise ValueError("logical budget")
 
 def identity(program,claim):
-    return {"schema":SCHEMA,"program_digest":program.digest,
+    return _identity_with_digest(program,claim,program.digest)
+
+def _identity_with_digest(program,claim,digest):
+    return {"schema":SCHEMA,"program_digest":digest,
             "claim":claim.to_data(),"width":program.width}
 
 def produce(program,claim,*,max_work=2_000_000):
@@ -76,6 +79,18 @@ def produce(program,claim,*,max_work=2_000_000):
     raw=canonical(payload)
     if len(raw)>MAX_BYTES:raise ValueError("certificate size")
     return raw
+
+def _produce_report_object(program,claim,digest,*,max_work):
+    """Private producer; digest belongs to the admitted immutable report program."""
+    validate_inputs(program,claim,max_work)
+    if len(program.operations)>MAX_TRACE:return None
+    if not admit(program,claim.after,max_work):return None
+    r=_image_admitted(program,claim.after,max_work,True,digest)
+    if r.status!="PASS":return None
+    payload={**_identity_with_digest(program,claim,digest),
+             "verdict":"PASS" if r.image==claim.before else "FAIL","trace":[data(o) for o in r.trace]}
+    if len(canonical(payload))>MAX_BYTES:raise ValueError("certificate size")
+    return payload
 
 @dataclass(frozen=True,slots=True)
 class Replay:
@@ -95,23 +110,46 @@ def replay(program,claim,raw,*,max_work=2_000_000):
             return Replay("invalid")
         if canonical(obj)!=raw:
             return Replay("invalid")
-        # Canonical bytes comparison rejects bool/int aliasing and all identity drift.
-        expected=identity(program,claim)
-        if canonical({k:obj[k] for k in expected})!=canonical(expected):
+        return _check_object(program,claim,obj,program.digest,max_work=max_work)
+    except (ValueError,TypeError,RecursionError,UnicodeError,OverflowError):
+        return Replay("invalid")
+
+
+def _check_object(program,claim,obj,digest,*,max_work):
+    """Shared semantic check, after canonical bytes and shape have been checked."""
+    # Canonical bytes comparison rejects bool/int aliasing and all identity drift.
+    expected=_identity_with_digest(program,claim,digest)
+    if canonical({k:obj[k] for k in expected})!=canonical(expected):
+        return Replay("invalid")
+    trace=obj["trace"]
+    if type(trace) is not list or len(trace)!=len(program.operations) or obj["verdict"] not in ("PASS","FAIL"):
+        return Replay("invalid")
+    if len(trace)>max_work:return Replay("exhausted")
+    current=claim.after
+    checked=0
+    for op,row in zip(reversed(program.operations),trace):
+        got=read_o(program.width,row)
+        if independent_step(current,op)!=got:
+            return Replay("invalid",checked_steps=checked)
+        current=got;checked+=1
+    want="PASS" if current==claim.before else "FAIL"
+    if want!=obj["verdict"]:return Replay("invalid",checked_steps=checked)
+    return Replay("valid",want,checked)
+
+
+def _replay_canonical_report_child(program,claim,obj,digest,*,max_work):
+    """Only for an unmodified child of a validated canonical bounded report.
+
+    The caller checks the outer size against MAX_BYTES. With canonical compact
+    JSON, the encoded child is a contiguous subtree of the outer encoding.
+    This private function is not a boundary for untrusted standalone input.
+    """
+    validate_inputs(program,claim,max_work)
+    if len(program.operations)>MAX_TRACE or any(o.gate in ("t","tdg") for o in program.operations):
+        return Replay("unavailable")
+    try:
+        if type(obj) is not dict or set(obj)!={"schema","program_digest","claim","width","verdict","trace"}:
             return Replay("invalid")
-        trace=obj["trace"]
-        if type(trace) is not list or len(trace)!=len(program.operations) or obj["verdict"] not in ("PASS","FAIL"):
-            return Replay("invalid")
-        if len(trace)>max_work:return Replay("exhausted")
-        current=claim.after
-        checked=0
-        for op,row in zip(reversed(program.operations),trace):
-            got=read_o(program.width,row)
-            if independent_step(current,op)!=got:
-                return Replay("invalid",checked_steps=checked)
-            current=got;checked+=1
-        want="PASS" if current==claim.before else "FAIL"
-        if want!=obj["verdict"]:return Replay("invalid",checked_steps=checked)
-        return Replay("valid",want,checked)
+        return _check_object(program,claim,obj,digest,max_work=max_work)
     except (ValueError,TypeError,RecursionError,UnicodeError,OverflowError):
         return Replay("invalid")
