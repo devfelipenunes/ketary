@@ -1,0 +1,46 @@
+{
+  "schema": "qcontract.public-distribution-proposal/v1",
+  "public_release_authorized": false,
+  "registry_availability_verified": false,
+  "proposed_import": "qcontract",
+  "packages": [
+    {
+      "source": "packages/qcontract-core",
+      "local_name": "qcontract-p02-core-local",
+      "local_version": "0.1.0a0",
+      "proposed_name": "qcontract",
+      "proposed_version": "0.1.0a1",
+      "proposed_requirements": [],
+      "optional_native": [
+        "qcontract-native-runtime==0.1.0a1"
+      ]
+    },
+    {
+      "source": "packages/qcontract-native-api",
+      "local_name": "qcontract-p02-native-local",
+      "local_version": "0.1.0a3",
+      "proposed_name": "qcontract-native-runtime",
+      "proposed_version": "0.1.0a1",
+      "proposed_requirements": [
+        "numpy>=1.26,<3",
+        "qcontract-native-engine==0.1.0a1"
+      ]
+    },
+    {
+      "source": "packages/qcontract-native-engine/pyo3",
+      "local_name": "qcontract-native-alpha-local",
+      "local_version": "0.1.0",
+      "proposed_name": "qcontract-native-engine",
+      "proposed_version": "0.1.0a1",
+      "proposed_requirements": []
+    }
+  ],
+  "notes": [
+    "Proposed names and versions only; owner and registry approval required",
+    "Optional native extra is a proposed packaging convenience, not a current feature",
+    "Keep Python import and extension modules unchanged",
+    "Rebuild and qualify public wheels; never rename previously qualified wheels",
+    "Preserve existing interop extras; add descriptions, project URLs and license inventory",
+    "Trusted Publishing and signed attestations only in authorized release workflow; no credentials or publishing here"
+  ]
+}
