@@ -77,6 +77,10 @@ def verify_canonical():
     pkg=PROJECT/"src"/"_qcontract_native_api"
     private=pkg/"_core"
     assert {p.name for p in private.glob("*.py")}=={n+".py" for n in MODULES}|{"__init__.py"}
+    expected_files={f"_core/{n}.py" for n in MODULES}|{"_core/__init__.py","__init__.py","__init__.pyi","py.typed"}
+    actual_files={p.relative_to(pkg).as_posix() for p in pkg.rglob("*")
+                  if p.is_file() and (p.suffix in (".py",".pyi") or p.name=="py.typed")}
+    assert actual_files==expected_files, actual_files^expected_files
     manifest={}
     for name in MODULES:
         p=RUNTIME_SOURCES/(name+".py")

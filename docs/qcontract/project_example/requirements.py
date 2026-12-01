@@ -2,7 +2,7 @@
 from fractions import Fraction
 
 from qiskit import QuantumCircuit
-from qcontract import Named, Pauli, Plan, SumTransition, clean_ancillas, invariant, prepare, transition
+from _qcontract_native_api import Named, Pauli, Plan, SumTransition, clean_ancillas, invariant, prepare, transition
 
 
 def weighted_claim():

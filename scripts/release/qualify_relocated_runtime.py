@@ -75,6 +75,9 @@ def main():
         cw = build(core, work / "core-wheel")
         nw = build(native, work / "native-wheel")
         records = {w.name: audit_record(w) for w in (cw,nw,extension)}
+        # Both direct Alpha and independent clean-copy builds must be identical.
+        for wheel in (cw,nw,extension):
+            assert wheel.read_bytes()==(qualified/"bundle"/wheel.name).read_bytes(), wheel.name
         # Rebuild from fresh staging roots, not an existing build directory.
         stage_core(work / "core-rebuild")
         stage_native(work / "native-rebuild")
