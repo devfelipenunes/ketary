@@ -97,7 +97,7 @@ def smoke(exe, name, native):
 
 
 API_PARITY = """
-import hashlib, importlib, inspect, json, sys
+import hashlib, importlib, inspect, json, sys, typing
 q = importlib.import_module(sys.argv[1])
 exports = json.loads(sys.argv[2])
 report = importlib.import_module(sys.argv[1] + ".portable_report")
@@ -107,7 +107,22 @@ if sys.argv[1] == "qcontract":
     ns = {}
     exec("from qcontract import *", ns)
     assert set(ns) - {"__builtins__"} == set(exports)
-signatures = {name: str(inspect.signature(getattr(q, name))) for name in exports}
+raw_signatures = {name: str(inspect.signature(getattr(q, name))) for name in exports}
+signatures = dict(raw_signatures)
+# Permit only the two intentional typed authoring annotation extensions.
+# Validate exact annotations before comparing all remaining fields.
+for name, allowed in (("transition", ("before","after")), ("state_eigen", ("observable",))):
+    sig = inspect.signature(getattr(q, name))
+    params = []
+    for p in sig.parameters.values():
+        if p.name in allowed:
+            if sys.argv[1] == "qcontract":
+                assert typing.get_args(p.annotation) == (q.Observable, str), (name, p)
+            else:
+                assert p.annotation is q.Observable, (name, p)
+            p = p.replace(annotation=q.Observable)
+        params.append(p)
+    signatures[name] = str(sig.replace(parameters=params))
 p = q.Circuit(2).h(0).cx(0,1).snapshot()
 bad = q.Circuit(2).h(0).cx(0,1).z(0).snapshot()
 t = q.Circuit(2).t(0).snapshot()
@@ -141,7 +156,7 @@ assert report.check_report(p,c,b'not-json').status=="invalid"
 assert report.check_report(p,c,raw,max_work=1).status=="partial"
 assert [r["producer"] for r in rows] == ["PASS","FAIL","INCONCLUSIVE","UNSUPPORTED"]
 assert [r["checker"] for r in rows] == ["valid","valid","partial","partial"]
-print(json.dumps({"exports":exports,"signatures":signatures,"reports":rows,"adversarial_controls":16},sort_keys=True))
+print(json.dumps({"exports":exports,"signatures":signatures,"raw_signatures":raw_signatures,"reports":rows,"adversarial_controls":16},sort_keys=True))
 """
 
 
@@ -181,7 +196,7 @@ def main():
         new_api = api_parity(interpreter(work / "candidate"), "qcontract")
         # inspect.signature may display module names for annotated types.
         def normalized(api, module):
-            return {**api,"signatures":{k:v.replace(module+".","qcontract.") for k,v in api["signatures"].items()}}
+            return {**{k:v for k,v in api.items() if k!="raw_signatures"},"signatures":{k:v.replace(module+".","qcontract.") for k,v in api["signatures"].items()}}
         assert normalized(old_api, OLD) == normalized(new_api, "qcontract"), "public API/evidence parity"
         (ROOT / "p02-api-parity.json").write_text(json.dumps(new_api, indent=2), encoding="utf-8")
 
