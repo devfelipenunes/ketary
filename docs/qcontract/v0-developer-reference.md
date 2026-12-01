@@ -40,6 +40,57 @@ Observable form still works. This is not a new language or contract family.
 explicit mapping remains required for different widths. No proof is implied
 by composition; verification is still required.
 
+## Contract-first lifecycle and explicit sessions
+
+Start with the requirement, then implement a circuit. These helpers preserve
+the existing ContractIR names, order, widths and canonical representation.
+
+```python
+from qcontract import Circuit, ContractIR, compile_checked, run_checked
+from qcontract.next_session import VerificationSession
+
+intent = ContractIR.states(2, XX="XX", ZZ="ZZ")
+program = Circuit(2).h(0).cx(0, 1).snapshot()
+session = VerificationSession()
+report = session.evaluate(program, intent, engine="wide-clifford", evidence=True)
+report.require(evidence=True)
+artifact = compile_checked(program, intent)
+result = run_checked(artifact, intent)
+```
+
+The checked compile/run lifecycle is core Clifford only; it independently
+checks obligations and rewrite evidence. It does not accept a SessionReport
+as an authority token. Numerical execution is not mathematical proof.
+Sessions remain experimental, single-threaded and local to a trusted
+process. The default session routing is per claim; explicit native
+requires allow_native=True and the optional installed native profile.
+No silent fallback. Native verdicts do not supply complete portable
+Clifford evidence. SessionReport.require(evidence=True) refuses partial
+or unavailable evidence even when claims passed.
+
+For a bounded Clifford transition, use the existing certificate producer
+and independent replay via the session:
+
+```python
+from qcontract import Circuit, ContractIR, transition
+from qcontract.next_session import VerificationSession
+
+session = VerificationSession()
+h = Circuit(1).h(0).snapshot()
+first = session.certify_transition(h, transition("first", before="Z", after="X"))
+second = session.certify_transition(h, transition("second", before="X", after="Z"))
+result = session.compose((first, second))
+assert result.status == "valid"
+intent = ContractIR(1, (result.claim,))
+session.evaluate(result.program, intent, evidence=True).require(evidence=True)
+```
+
+Composition requires matching signed intermediate observables. Every leaf
+binds exact program and claim identities; cached replay remains charged
+against the full logical budget. A non-valid composition status must not
+be treated as acceptance. The convenience does not certify arbitrary
+state conditions, native domains, or unavailable traces.
+
 ## Migration
 
 Freeze a contract independently of its implementation. Export/import
