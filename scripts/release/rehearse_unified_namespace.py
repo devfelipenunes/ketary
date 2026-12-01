@@ -48,6 +48,9 @@ def stage_core(dest):
     edit(pkg / "bridge.py", "from qcontract import ", "from " + NATIVE + " import ", 2)
     edit(pkg / "bridge.py", "import qcontract as q", "import " + NATIVE + " as q", 1)
     edit(pkg / "preview.py", 'find_spec("qcontract")', 'find_spec("' + NATIVE + '")', 1)
+    exports = json.loads((ROOT / "docs/qcontract/v0-api-baseline.json").read_text(encoding="utf-8"))["core"]["exports"]
+    init = pkg / "__init__.py"
+    init.write_text(init.read_text(encoding="utf-8") + "\n__all__ = " + repr(exports) + "\n", encoding="utf-8")
     # The worker subprocess must invoke its relocated module, not a second SDK.
     # Only explicit old module references are renamed; qcontract.* wire schemas
     # are not touched.
@@ -122,6 +125,40 @@ def smoke(exe, name, native):
                           capture_output=True, text=True).stdout)
 
 
+API_PARITY = """
+import hashlib, importlib, inspect, json, sys
+q = importlib.import_module(sys.argv[1])
+exports = json.loads(sys.argv[2])
+report = importlib.import_module(sys.argv[1] + ".portable_report")
+if sys.argv[1] == "qcontract":
+    assert q.__all__ == exports
+    assert not any(hasattr(q, name) for name in ("Pauli", "Plan", "Prepared", "_prepare_packed"))
+    ns = {}
+    exec("from qcontract import *", ns)
+    assert set(ns) - {"__builtins__"} == set(exports)
+signatures = {name: str(inspect.signature(getattr(q, name))) for name in exports}
+p = q.Circuit(2).h(0).cx(0,1).snapshot()
+bad = q.Circuit(2).h(0).cx(0,1).z(0).snapshot()
+t = q.Circuit(2).t(0).snapshot()
+c = q.ContractIR(2, (q.state_eigen("phase", observable=q.Observable.from_label("XX")),))
+rows = []
+for program, budget in ((p, 100), (bad, 100), (p, 1), (t, 100)):
+    raw = report.make_report(program,c,max_work=budget)
+    checked = report.check_report(program,c,raw)
+    rows.append({"producer":json.loads(raw)["rows"][0]["status"],
+                 "checker":checked.status, "digest":hashlib.sha256(raw).hexdigest()})
+    assert report.check_report(program,c,raw+b" ").status == "invalid"
+assert [r["producer"] for r in rows] == ["PASS","FAIL","INCONCLUSIVE","UNSUPPORTED"]
+assert [r["checker"] for r in rows] == ["valid","valid","partial","partial"]
+print(json.dumps({"exports":exports,"signatures":signatures,"reports":rows},sort_keys=True))
+"""
+
+
+def api_parity(exe, name):
+    exports = json.loads((ROOT / "docs/qcontract/v0-api-baseline.json").read_text(encoding="utf-8"))["core"]["exports"]
+    return json.loads(run(exe, "-I", "-c", API_PARITY, name, json.dumps(exports), capture_output=True, text=True).stdout)
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="qcontract-p02-") as tmp:
         work = Path(tmp)
@@ -148,6 +185,14 @@ def main():
         baseline = smoke(interpreter(work / "baseline"), OLD, "qcontract")
         candidate = smoke(interpreter(work / "candidate"), "qcontract", NATIVE)
         assert baseline == candidate, (baseline, candidate)
+        old_api = api_parity(interpreter(work / "baseline"), OLD)
+        new_api = api_parity(interpreter(work / "candidate"), "qcontract")
+        # inspect.signature may display module names for annotated types.
+        def normalized(api, module):
+            return {**api,"signatures":{k:v.replace(module+".","qcontract.") for k,v in api["signatures"].items()}}
+        assert normalized(old_api, OLD) == normalized(new_api, "qcontract"), "public API/evidence parity"
+        (ROOT / "p02-api-parity.json").write_text(json.dumps(new_api, indent=2), encoding="utf-8")
+
         cli = work / "candidate" / ("Scripts/qcontract.exe" if os.name == "nt" else "bin/qcontract")
         capabilities = json.loads(run(cli, "describe", capture_output=True, text=True).stdout)
         assert capabilities["profile"] == "core-only-clifford"
