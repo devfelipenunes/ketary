@@ -41,6 +41,26 @@ class SessionReport:
     @property
     def accepted(self):
         return bool(self.rows) and all(r.verdict=="PASS" for r in self.rows)
+    def require(self, *, evidence: bool = False) -> "SessionReport":
+        """Require established claims; optionally require complete portable replay.
+
+        A blocked route is not a mathematical verdict. A valid partial
+        certificate does not establish the full contract.
+        """
+        if type(evidence) is not bool:
+            raise TypeError("evidence flag")
+        if not self.accepted:
+            problems = "; ".join(
+                f"{row.name!r}={row.verdict or 'BLOCKED'} "
+                f"[route={row.route}, quota={row.quota}]"
+                + (f": {row.reason}" if row.reason else "")
+                for row in self.rows if row.verdict != "PASS"
+            )
+            raise ValueError("contract not established: " + (problems or "no obligations"))
+        if evidence and not self.portable_evidence_complete:
+            raise ValueError("contract established, complete portable evidence unavailable")
+        return self
+
     def summary(self):
         return canonical({"schema":"qcontract.next-session-summary/v1","program":self.program_digest,
             "contract":self.contract_digest,"max_work":self.max_work,"accepted":self.accepted,
