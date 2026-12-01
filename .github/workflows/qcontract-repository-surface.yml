@@ -1,6 +1,13 @@
 name: QContract repository surface
 on:
   pull_request:
+    paths:
+      - 'docs/repository-retirement.json'
+      - 'scripts/check_repository_surface.py'
+      - '.github/workflows/qcontract-repository-surface.yml'
+      - 'packages/**'
+      - 'research/qcontract_v0/**'
+      - 'research/native_contract_engine/**'
   workflow_dispatch:
 permissions:
   contents: read

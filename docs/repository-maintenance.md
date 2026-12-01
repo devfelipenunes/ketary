@@ -60,3 +60,5 @@ audit them before deletion. Historical wire/digest identifiers are not
 rebranded. Required-check configuration was inaccessible to the connection;
 this is a draft candidate, not permission to bypass protection or merge.
 Do not count the retired test suite as current QContract test coverage.
+
+The release and third-party entry documents now describe only current QContract profiles. The earlier namespace migration experiment is cancelled, not an outstanding deliverable. The 93 retired workflow files include historical experiments; review any unique acceptance coverage and protected-check requirements before merging this candidate.
