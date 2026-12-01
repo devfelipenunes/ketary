@@ -200,3 +200,33 @@ jobs:
           name: qcontract-local-install-${{ matrix.os }}
           path: local-install.json
           if-no-files-found: error
+
+  exact-alpha-693-install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-${{ matrix.os }}
+          run-id: 46639830789
+          github-token: ${{ github.token }}
+          path: qualified-alpha-693
+      - name: Qualify exact newer Alpha wheels without substituting frozen baseline
+        run: python -I scripts/release/r17_local_install.py qualified-alpha-693/bundle constraints/frozen-local-install-py312.txt local-install-alpha-693.json --candidate-693
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qcontract-alpha-693-install-${{ matrix.os }}
+          path: local-install-alpha-693.json
+          if-no-files-found: error
