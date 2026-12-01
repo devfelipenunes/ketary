@@ -11,6 +11,7 @@ on:
       - 'scripts/release/r16_fixture_resolver.py'
       - 'scripts/release/r17_local_install.py'
       - 'constraints/frozen-local-install-py312.txt'
+      - 'constraints/frozen-local-wheelhouse-lock.json'
       - 'docs/qcontract/r12-distribution-proposal.json'
       - 'docs/qcontract/r12-distribution-plan.md'
       - 'docs/qcontract/r11-pilot-readiness.md'
