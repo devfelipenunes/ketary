@@ -68,6 +68,47 @@ def require(condition, message):
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def verify_staged(directory, expected):
+    require(bool(expected), "empty dependency allowlist")
+    require(all(Path(name).name == name and name.endswith(".whl") for name in expected), "invalid wheel filename")
+    actual = {p.name: p for p in directory.iterdir()}
+    require(set(actual) == set(expected), "wheelhouse member set mismatch")
+    for name, path in actual.items():
+        require(path.is_file() and not path.is_symlink(), "wheelhouse member not regular file: " + name)
+        require(sha(path) == expected[name], "dependency hash mismatch: " + name)
+
+def dependency_controls():
+    with tempfile.TemporaryDirectory() as temp:
+        folder = Path(temp)
+        a = folder / "fixture-1-py3-none-any.whl"
+        a.write_bytes(b"fixture")
+        expected = {a.name: sha(a)}
+        verify_staged(folder, expected)
+        rejected = []
+        def negative(label, fn):
+            try:
+                fn()
+            except RuntimeError:
+                rejected.append(label)
+            else:
+                raise RuntimeError("negative control accepted: " + label)
+        a.write_bytes(b"modified")
+        negative("modified_bytes", lambda: verify_staged(folder, expected))
+        a.write_bytes(b"fixture")
+        extra = folder / "extra-1-py3-none-any.whl"
+        extra.write_bytes(b"extra")
+        negative("unexpected_member", lambda: verify_staged(folder, expected))
+        extra.unlink()
+        a.unlink()
+        negative("missing_member", lambda: verify_staged(folder, expected))
+        a.mkdir()
+        negative("directory_member", lambda: verify_staged(folder, expected))
+        a.rmdir()
+        a.write_bytes(b"fixture")
+        negative("empty_allowlist", lambda: verify_staged(folder, {}))
+        verify_staged(folder, expected)
+        return rejected
+
 def call(args, cwd, expected=True):
     env={k:v for k,v in os.environ.items() if not k.startswith(('PIP_','PYTHON'))}
     env['PIP_CONFIG_FILE']=os.devnull
@@ -96,6 +137,12 @@ def main():
         call([sys.executable,'-m','pip','--disable-pip-version-check','download','--only-binary=:all:',
               '-c',constraints,'-d',deps,'numpy>=1.26,<3','qiskit==2.6.2','qiskit-qasm3-import==0.6.0'],root)
         require(all(p.suffix=='.whl' for p in deps.iterdir()),"non-wheel dependency")
+        lock=json.loads((constraints.parent/'frozen-local-wheelhouse-lock.json').read_text())
+        require(lock['schema']=='qcontract.observed-wheelhouse-lock/v1' and lock['source_run']==46637198698,'dependency lock identity')
+        expected=lock['platforms'][sys.platform]
+        require(len(expected)==10,'dependency lock size')
+        verify_staged(deps,expected)
+        controls=dependency_controls()
         staged=[{'file':p.name,'sha256':sha(p)} for p in sorted(deps.iterdir())]
         def setup(label):
             folder=root/label;folder.mkdir()
@@ -138,7 +185,7 @@ def main():
             output.write_text(json.dumps({'schema':'qcontract.r17.recovery-mismatch/v1','profiles':rows,'recovered':recovered},indent=2)+'\n')
             raise RuntimeError('fresh core recovery inventory mismatch; see local-install.json')
         report={'schema':'qcontract.r17.local-install/v1','commit':COMMIT,'platform':sys.platform,
-                'python':sys.version.split()[0],'wheel_hashes':sorted(hashes),'staged_dependencies':staged,
+                'python':sys.version.split()[0],'wheel_hashes':sorted(hashes),'staged_dependencies':staged,'dependency_lock':{'source_run':46637198698,'status':'matched','negative_controls':controls},
                 'profiles':rows,'negative':{'missing_engine':'rejected'},'recovery':'fresh core inventory identical',
                 'inventory_policy':'exclude generated .pyc/.pyo and __pycache__ only; preserve all other selected file hashes',
                 'scope':'real frozen local wheels, exact platform-specific frozen wheels; staged third-party downloads, offline installs; inventory not complete SBOM or legal clearance; fresh environment recovery not in-place rollback'}
