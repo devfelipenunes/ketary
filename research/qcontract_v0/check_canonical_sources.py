@@ -24,7 +24,7 @@ def main():
         stage = Path(td) / "stage"
         subprocess.run([sys.executable, str(lab / "stage_preview.py"), str(stage)], check=True)
         for file in expected | {"py.typed"}:
-            if (SOURCE / file).read_bytes() != (stage / "src/qcontract_v0_preview" / file).read_bytes():
+            if (SOURCE / file).read_bytes() != (stage / "src/qcontract" / file).read_bytes():
                 raise SystemExit(f"staged source mismatch: {file}")
         for file in ("pyproject.toml", "LICENSE", "README.md"):
             if (PROJECT / file).read_bytes() != (stage / file).read_bytes():

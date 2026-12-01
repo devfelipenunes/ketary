@@ -79,7 +79,7 @@ class VerificationSession:
             reason=None;status=None
             if route=="unsupported":status="UNSUPPORTED";reason="outside admitted profile"
             elif route=="native" and not self._allow_native:reason="native not authorized"
-            elif route=="native" and find_spec("qcontract") is None:reason="native dependency absent"
+            elif route=="native" and find_spec("_qcontract_native_api") is None:reason="native dependency absent"
             elif q==0:status="INCONCLUSIVE";reason="zero quota"
             if reason is not None:
                 for c in claims:rows[c.name]=Outcome(c.name,route,status,q,0 if status else None,reason)

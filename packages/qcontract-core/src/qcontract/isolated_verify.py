@@ -32,7 +32,7 @@ def verify_isolated(program,plan,*,policy=ProcessPolicy(),max_work=2_000_000):
     with tempfile.TemporaryDirectory() as td:
         p=pathlib.Path(td)/"program.json";c=pathlib.Path(td)/"contract.json"
         p.write_bytes(program.to_json());c.write_bytes(plan.to_json())
-        args=[sys.executable,"-I","-m","qcontract_v0_preview.isolated_verify",
+        args=[sys.executable,"-I","-m","qcontract.isolated_verify",
               str(p),str(c),str(max_work),str(policy.address_space_mib or 0)]
         try:
             result=subprocess.run(args,cwd=td,capture_output=True,timeout=policy.timeout_seconds,check=False)

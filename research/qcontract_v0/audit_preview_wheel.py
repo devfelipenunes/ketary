@@ -9,12 +9,12 @@ def main():
         assert z.testzip() is None
         names=z.namelist()
         assert len(names)==len(set(names))
-        expected={f"qcontract_v0_preview/{m}.py" for m in MODULES}
-        expected|={"qcontract_v0_preview/__init__.py","qcontract_v0_preview/py.typed"}
-        assert {n for n in names if n.startswith("qcontract_v0_preview/")}==expected
+        expected={f"qcontract/{m}.py" for m in MODULES}
+        expected|={"qcontract/__init__.py","qcontract/py.typed"}
+        assert {n for n in names if n.startswith("qcontract/")}==expected
         assert all(n in expected or ".dist-info/" in n for n in names)
         for module in MODULES:
-            assert z.read(f"qcontract_v0_preview/{module}.py")== (SOURCE/(module+".py")).read_bytes()
+            assert z.read(f"qcontract/{module}.py")== (SOURCE/(module+".py")).read_bytes()
         metadata,=tuple(n for n in names if n.endswith(".dist-info/METADATA"))
         msg=email.message_from_bytes(z.read(metadata))
         requirements=msg.get_all("Requires-Dist",[])

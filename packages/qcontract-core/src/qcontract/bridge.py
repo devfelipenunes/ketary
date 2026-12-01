@@ -21,12 +21,12 @@ def pack(program):
 
 
 def prepare_program(program, **policy_options):
-    from qcontract import _prepare_packed
+    from _qcontract_native_api import _prepare_packed
     return _prepare_packed(program.width, pack(program), **policy_options)
 
 
 def lower_claim(claim, width, references, prepared, policy_options):
-    import qcontract as q
+    import _qcontract_native_api as q
     if type(claim) is Claim:
         before,after=claim.legacy_masks(width)
         return q.Transition(before,after) if claim.domain=="transition" else q.StateEigen(after)
@@ -106,7 +106,7 @@ def verify_program(program, contract, *, max_work=2_000_000, references=None,
     preparation_inventory(program, contract, references=references,
                           max_preparation_operations=max_preparation_operations)
     # No native import, reference preparation or FFI before admission.
-    from qcontract import Plan, Named
+    from _qcontract_native_api import Plan, Named
     if references is None:
         references = {}
     prepared = {}

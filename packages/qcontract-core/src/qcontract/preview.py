@@ -12,7 +12,7 @@ from .execution_policy import ExecutionPolicy,execute
 def verify(program,plan,*,max_work=2_000_000,engine="wide-clifford",references=None):
     # The default remains core-only; explicit native/auto admission is optional.
     import importlib.util
-    if _select(program,plan,engine=engine).engine=="native" and importlib.util.find_spec("qcontract") is None:
+    if _select(program,plan,engine=engine).engine=="native" and importlib.util.find_spec("_qcontract_native_api") is None:
         raise RuntimeError("native profile requires the qualified local Alpha and native wheels")
     return _verify(program,plan,max_work=max_work,engine=engine,references=references)
 

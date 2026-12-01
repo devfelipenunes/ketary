@@ -75,7 +75,7 @@ def rewrite(src,module):
 def stage(dest):
     dest=pathlib.Path(dest).resolve()
     if dest.exists():raise ValueError("stage directory must not exist")
-    pkg=dest/"src"/"qcontract";private=pkg/"_core";private.mkdir(parents=True)
+    pkg=dest/"src"/"_qcontract_native_api";private=pkg/"_core";private.mkdir(parents=True)
     (private/"__init__.py").write_bytes(b'"""Private generated runtime; not a supported import path."""\n')
     manifest={}
     for name in MODULES:
@@ -90,6 +90,6 @@ def stage(dest):
     (dest/"LICENSE").write_bytes(canonical_text(ROOT/"LICENSE"))
     (dest/"README.md").write_bytes(canonical_text(ROOT/"docs"/"qcontract-alpha-guide.md"))
     (dest/"pyproject.toml").write_bytes(canonical_text(PROJECT/"pyproject.toml"))
-    return {"modules":len(MODULES),"manifest":manifest,"distribution":"qcontract-alpha-local","import":"qcontract","scope":"local candidate only"}
+    return {"modules":len(MODULES),"manifest":manifest,"distribution":"qcontract-p02-native-local","import":"_qcontract_native_api","scope":"local candidate only"}
 
 if __name__=="__main__":print(json.dumps(stage(sys.argv[1]),indent=2))
