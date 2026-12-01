@@ -4,6 +4,7 @@ on:
     paths:
       - 'docs/repository-retirement.json'
       - 'scripts/check_repository_surface.py'
+      - 'scripts/release/audit_retired_workflow_commands.py'
       - '.github/workflows/qcontract-repository-surface.yml'
       - 'packages/**'
       - 'research/qcontract_v0/**'
@@ -25,3 +26,14 @@ jobs:
       - run: python scripts/check_repository_surface.py
       - run: python research/qcontract_v0/check_canonical_sources.py
       - run: python research/qcontract_v0/check_native_sources.py
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: fc763c4dea556659b84f2c15b8df91aafb3bdf9c
+          path: _retirement_archive
+          persist-credentials: false
+      - run: python scripts/release/audit_retired_workflow_commands.py _retirement_archive > retirement-review.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qcontract-retirement-review
+          path: retirement-review.json
+          if-no-files-found: error
