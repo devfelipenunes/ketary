@@ -22,6 +22,24 @@ The native verifier is optional and supports ten typed families up to
 and StateEigen only. Numeric backend admission does not certify
 arbitrary circuits. There is no public stable namespace yet.
 
+## Concise authoring (DX candidate)
+
+Use the existing signed Pauli labels directly in the existing helpers:
+
+```python
+intent = ContractIR(2, (state_eigen("XX", observable="XX"),
+                        transition("CNOT X", before="XX", after="IX")))
+```
+
+Labels retain explicit width and rightmost-wire-zero order; normalization
+produces identical typed Claim and ContractIR data and digests. The explicit
+Observable form still works. This is not a new language or contract family.
+
+`Circuit.from_program(program)` creates an independent mutable builder.
+`extend(program)` is identity-order composition only when widths match;
+explicit mapping remains required for different widths. No proof is implied
+by composition; verification is still required.
+
 ## Migration
 
 Freeze a contract independently of its implementation. Export/import
@@ -67,6 +85,14 @@ test instead of tmp_path if artifacts must survive the test process.
 No public PyPI dependency or upload is assumed.
 
 ## Troubleshooting
+
+Checked compilation and execution fail closed with `ValueError` when a required
+property is not established. The message identifies the stage (source, target
+or execution verification), the name and status of each unestablished claim,
+the selected route and the allocated logical quota. A refutation is distinct
+from an exhausted budget or an unsupported domain. These are diagnostics,
+not a new proof, automatic engine switch or root-cause guarantee. Use `verify`
+when structured per-claim results are needed.
 
 - UNSUPPORTED: choose an admitted engine and supported domain, never
   treat this as a refutation. Install reviewed native wheels explicitly
