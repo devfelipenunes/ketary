@@ -107,4 +107,5 @@ def verified_execution_probe(native):
         reject(p,False,"native dependency absent")
 
 if __name__=="__main__":
-    verified_execution_probe("--native" in __import__("sys").argv)main()
+    verified_execution_probe("--native" in __import__("sys").argv)
+    main()
