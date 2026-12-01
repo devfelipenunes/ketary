@@ -146,14 +146,22 @@ jobs:
           name: qcontract-alpha-${{ matrix.os }}
           path: |
             qcontract-qualification/*.json
-            p02-api-parity.json
-            qcontract-qualification/p02-candidate-bundle/manifest.json
-            qcontract-qualification/p02-candidate-bundle/*.whl
             qcontract-qualification/native/*.whl
             qcontract-qualification/python/*.whl
             qcontract-qualification/preview-wheel/*.whl
             qcontract-qualification/bundle/manifest.json
             qcontract-qualification/bundle/*.whl
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qcontract-p02-candidate-${{ matrix.os }}
+          path: |
+            qcontract-qualification/p02-api-parity.json
+            qcontract-qualification/p02-relocated-runtime.json
+            qcontract-qualification/p02-candidate-bundle/manifest.json
+            qcontract-qualification/p02-candidate-bundle/*.whl
+          if-no-files-found: error
 
   matrix-evidence:
     needs: isolated-wheel
