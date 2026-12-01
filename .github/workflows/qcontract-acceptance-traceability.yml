@@ -2,6 +2,7 @@ name: QContract acceptance traceability
 on:
   pull_request:
     paths:
+      - 'docs/qcontract/r05-integration-checkpoint.json'
       - 'docs/qcontract-alpha-execution-register.md'
       - 'docs/qcontract/v0-historical-crosswalk.md'
       - 'docs/qcontract/v0-acceptance-ledger.md'

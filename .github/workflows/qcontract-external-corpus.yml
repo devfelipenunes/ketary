@@ -2,6 +2,7 @@ name: QContract external corpus admission pilot
 on:
   pull_request:
     paths:
+      - 'docs/qcontract/r05-integration-checkpoint.json'
       - 'packages/qcontract-core/**'
       - 'research/qcontract_v0/__init__.py'
       - '.gitattributes'

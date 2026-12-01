@@ -2,6 +2,7 @@ name: QContract research API and specification quality
 on:
   pull_request:
     paths:
+      - 'docs/qcontract/r05-integration-checkpoint.json'
       - 'packages/qcontract-core/**'
       - 'research/qcontract_v0/authoring_pilot.py'
       - 'research/qcontract_v0/quality_pilot.py'

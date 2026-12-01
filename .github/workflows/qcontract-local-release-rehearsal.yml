@@ -2,6 +2,7 @@ name: QContract local release rehearsal
 on:
   pull_request:
     paths:
+      - 'docs/qcontract/r05-integration-checkpoint.json'
       - 'scripts/release/rehearse_release_metadata.py'
       - '.github/workflows/qcontract-local-release-rehearsal.yml'
   workflow_dispatch:

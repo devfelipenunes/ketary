@@ -2,6 +2,7 @@ name: QContract integrated evidence wheel differential
 on:
   pull_request:
     paths:
+      - 'docs/qcontract/r05-integration-checkpoint.json'
       - 'packages/qcontract-core/src/qcontract/portable*.py'
       - 'research/qcontract_v0/compare_evidence_wheels.py'
       - '.github/workflows/qcontract-integrated-evidence.yml'

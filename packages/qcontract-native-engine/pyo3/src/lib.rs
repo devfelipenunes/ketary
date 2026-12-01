@@ -32,7 +32,7 @@ fn compact_witness(n:u32,got:Signed,pre:Signed)->Option<CompactWitness>{
  let value=(if (x|z)&bit!=0{-c}else{c})+(if (a|b)&bit!=0{-d}else{d});
  Some((ax,az,bit,value))
 }
-pyo3::create_exception!(ketary_native_research, BudgetExceeded, PyRuntimeError);
+pyo3::create_exception!(qcontract_native_alpha, BudgetExceeded, PyRuntimeError);
 fn err(code:i32)->PyErr {
  match code {
  2=>BudgetExceeded::new_err("T-count cap"),
@@ -413,7 +413,7 @@ impl CliffordLookup {
  }
 }
 #[pymodule]
-fn ketary_native_research(m:&Bound<'_,PyModule>)->PyResult<()>{
+fn qcontract_native_alpha(m:&Bound<'_,PyModule>)->PyResult<()>{
  m.add_class::<PackedCircuit>()?;
  m.add_class::<CliffordTableau>()?;
  m.add_class::<CliffordLookup>()?;

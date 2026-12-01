@@ -12,7 +12,7 @@ from .models import ProgramIR,canonical
 from .contracts import ContractIR,Claim
 from .preview import verify
 from .portable_report import _report_from_verdicts,check_report
-from ._next_prepared import Prepared,prepared_verify
+from ._next_prepared import Prepared,prepared_verify,basis_worthwhile
 from ._next_composition import CompositionSession,linear
 
 @dataclass(frozen=True,slots=True)
@@ -87,7 +87,9 @@ class VerificationSession:
             batch=ContractIR(plan.width,tuple(claims));budget=q*len(claims)
             if route=="wide-clifford":
                 if self._prepared is None or self._prepared.program!=program:
-                    self._prepared=Prepared(program)
+                    self._prepared=Prepared(program,prepare_basis=basis_worthwhile(program,batch,q))
+                elif self._prepared.basis is None and basis_worthwhile(program,batch,q):
+                    self._prepared=Prepared(program,prepare_basis=True)
                 result=prepared_verify(self._prepared,batch,max_work=budget)
                 program_digest=self._prepared.digest
                 if evidence:

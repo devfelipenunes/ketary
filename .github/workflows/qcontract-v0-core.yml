@@ -2,6 +2,7 @@ name: QContract V0 core prototype
 on:
   pull_request:
     paths:
+      - 'docs/qcontract/r05-integration-checkpoint.json'
       - 'packages/qcontract-core/**'
       - 'research/qcontract_v0/**'
       - 'docs/qcontract/v0-adr-python-core.md'

@@ -1,12 +1,12 @@
 [package]
-name = "ketary-native-research"
+name = "qcontract-native-alpha-local"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
 
 [lib]
-name = "ketary_native_research"
+name = "qcontract_native_alpha"
 crate-type = ["cdylib"]
 
 [dependencies]

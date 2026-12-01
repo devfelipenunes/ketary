@@ -41,27 +41,31 @@ def _report_from_verdicts(program,plan,results,*,max_work=MAX_WORK,evidence_work
                 or r.route not in ("wide-clifford","unsupported")):
             raise ValueError("verdict identity")
     report={**ident,"max_work":max_work,"evidence_work":evidence_work,"rows":[]}
-    rows=report["rows"];remaining=evidence_work
+    # Reserve all mandatory metadata before admitting optional certificates.
+    # Otherwise an earlier certificate can consume the space needed by
+    # later mandatory rows, causing a fail-closed but avoidable cap error.
+    rows=report["rows"]
+    for claim,r in zip(plan.claims,results,strict=True):
+        rows.append({"name":claim.name,"status":r.status,"route":r.route,
+                     "quota":r.quota,"logical_work":r.logical_work,
+                     "image":None,"evidence":None})
+    remaining=evidence_work
     size=len(canonical(report))
-    for claim,r in zip(plan.claims,results):
-        row={"name":claim.name,"status":r.status,"route":r.route,
-             "quota":r.quota,"logical_work":r.logical_work,"image":None,"evidence":None}
-        n=len(program.operations)
-        if (r.status in ("PASS","FAIL") and type(claim) is Claim and
-                n<=MAX_TRACE and remaining>=max(1,n)):
-            actual=r.detail.image
-            payload=_clifford._produce_report_object(program,Claim("image","transition",claim.after,actual),ident["program"],max_work=max(1,n))
-            remaining-=n
-            if payload is not None:
-                row["image"]=[actual.x,actual.z,actual.sign]
-                row["evidence"]=payload
-        comma=int(bool(rows))
-        row_size=len(canonical(row))
-        if size+comma+row_size>MAX_BYTES:
-            row["image"]=row["evidence"]=None
-            row_size=len(canonical(row))
-        rows.append(row)
-        size+=comma+row_size
+    if size>MAX_BYTES:raise ValueError("report byte cap")
+    n=len(program.operations)
+    for claim,r,row in zip(plan.claims,results,rows,strict=True):
+        if (r.status not in ("PASS","FAIL") or type(claim) is not Claim or
+                n>MAX_TRACE or remaining<max(1,n)):
+            continue
+        actual=r.detail.image
+        payload=_clifford._produce_report_object(program,Claim("image","transition",claim.after,actual),ident["program"],max_work=max(1,n))
+        remaining-=n
+        if payload is None:continue
+        enriched={**row,"image":[actual.x,actual.z,actual.sign],"evidence":payload}
+        delta=len(canonical(enriched))-len(canonical(row))
+        if size+delta<=MAX_BYTES:
+            row.update(enriched)
+            size+=delta
     raw=canonical(report)
     if len(raw)!=size:raise ArithmeticError("canonical report accounting")
     if len(raw)>MAX_BYTES:raise ValueError("report byte cap")
