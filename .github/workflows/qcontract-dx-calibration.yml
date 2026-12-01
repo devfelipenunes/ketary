@@ -7,6 +7,7 @@ on:
       - 'experiments/dx_expanded_corpus.py'
       - 'experiments/dx_expanded_after.py'
       - 'experiments/agent_study_grader.py'
+      - 'experiments/dx_bound_lifecycle.py'
       - '.github/workflows/qcontract-dx-calibration.yml'
   workflow_dispatch:
 permissions:
@@ -77,6 +78,10 @@ jobs:
         run: candidate-env/bin/python -I experiments/dx_expanded_after.py dx-expanded-results dx-expanded-after
       - name: Calibrate neutral agent-study grader (not agent trials)
         run: candidate-env/bin/python -I experiments/agent_study_grader.py calibrate agent-grader-calibration.json
+      - name: Compare bound and explicit strict lifecycle on the same installed candidate
+        run: |
+          cpu=$(candidate-env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
+          taskset -c "$cpu" candidate-env/bin/python -I experiments/dx_bound_lifecycle.py dx-bound-lifecycle.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -87,6 +92,7 @@ jobs:
             dx-expanded-results/
             dx-expanded-after/
             agent-grader-calibration.json
+            dx-bound-lifecycle.json
             candidate-wheel/*.whl
             candidate-audit.json
             candidate-SHA256SUMS
