@@ -75,6 +75,9 @@ jobs:
           ldd --version
           readelf --version
       - run: python research/native_contract_engine/alpha/qualify.py
+      - name: Verify next-session against same-head installed native and core wheels
+        if: runner.os == 'Linux'
+        run: python -c "import pathlib,subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/'bin/python'; out=(root/'same-head-next-session.json').open('w',encoding='utf-8'); subprocess.run([str(exe),'-I','experiments/next_session_acceptance.py','--native'],stdout=out,check=True); out.close()"
       - name: Record locked component inventory
         run: python -c "import pathlib,subprocess,sys; out=pathlib.Path('qcontract-qualification/component-inventory.json').open('w',encoding='utf-8'); subprocess.run([sys.executable,'research/qcontract_v0/inventory_release.py','qcontract-qualification'],stdout=out,check=True); out.close()"
       - name: Audit known public dependency advisories (OSV)

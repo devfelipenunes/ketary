@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from .models import ProgramIR,Observable,canonical,unique_object
 from .contracts import ContractIR,Claim
 from .engine_selection import verify
+from . import portable_clifford as _clifford
 from .portable_clifford import produce,replay,MAX_TRACE
 
 SCHEMA="qcontract.clifford-report/v1"
@@ -27,8 +28,21 @@ def identity(program,plan):
 def make_report(program,plan,*,max_work=MAX_WORK,evidence_work=MAX_WORK):
     inputs(program,plan,max_work);inputs(program,plan,evidence_work)
     results=verify(program,plan,engine="wide-clifford",max_work=max_work)
-    report={**identity(program,plan),"max_work":max_work,"evidence_work":evidence_work,"rows":[]}
+    return _report_from_verdicts(program,plan,results,max_work=max_work,evidence_work=evidence_work)
+
+def _report_from_verdicts(program,plan,results,*,max_work=MAX_WORK,evidence_work=MAX_WORK):
+    """Internal producer only; callers must independently replay before trust."""
+    inputs(program,plan,max_work);inputs(program,plan,evidence_work)
+    ident=identity(program,plan)
+    quota=max_work//len(plan.claims)
+    if len(results)!=len(plan.claims):raise ValueError("verdict count")
+    for c,r in zip(plan.claims,results,strict=True):
+        if (r.name!=c.name or r.program_digest!=ident["program"] or r.quota!=quota
+                or r.route not in ("wide-clifford","unsupported")):
+            raise ValueError("verdict identity")
+    report={**ident,"max_work":max_work,"evidence_work":evidence_work,"rows":[]}
     rows=report["rows"];remaining=evidence_work
+    size=len(canonical(report))
     for claim,r in zip(plan.claims,results):
         row={"name":claim.name,"status":r.status,"route":r.route,
              "quota":r.quota,"logical_work":r.logical_work,"image":None,"evidence":None}
@@ -36,15 +50,20 @@ def make_report(program,plan,*,max_work=MAX_WORK,evidence_work=MAX_WORK):
         if (r.status in ("PASS","FAIL") and type(claim) is Claim and
                 n<=MAX_TRACE and remaining>=max(1,n)):
             actual=r.detail.image
-            raw=produce(program,Claim("image","transition",claim.after,actual),max_work=max(1,n))
+            payload=_clifford._produce_report_object(program,Claim("image","transition",claim.after,actual),ident["program"],max_work=max(1,n))
             remaining-=n
-            if raw is not None:
+            if payload is not None:
                 row["image"]=[actual.x,actual.z,actual.sign]
-                row["evidence"]=json.loads(raw)
-        rows.append(row)
-        if len(canonical(report))>MAX_BYTES:
+                row["evidence"]=payload
+        comma=int(bool(rows))
+        row_size=len(canonical(row))
+        if size+comma+row_size>MAX_BYTES:
             row["image"]=row["evidence"]=None
+            row_size=len(canonical(row))
+        rows.append(row)
+        size+=comma+row_size
     raw=canonical(report)
+    if len(raw)!=size:raise ArithmeticError("canonical report accounting")
     if len(raw)>MAX_BYTES:raise ValueError("report byte cap")
     return raw
 
@@ -95,7 +114,11 @@ def check_report(program,plan,raw,*,max_work=MAX_WORK):
             if remaining<max(1,n):
                 checked.append(CheckedRow(claim.name,"exhausted"));continue
             image=Observable(program.width,*actual)
-            result=replay(program,Claim("image","transition",claim.after,image),canonical(cert),max_work=max(1,n))
+            inner=Claim("image","transition",claim.after,image)
+            if len(raw)<=_clifford.MAX_BYTES:
+                result=_clifford._replay_canonical_report_child(program,inner,cert,expected["program"],max_work=max(1,n))
+            else:
+                result=replay(program,inner,canonical(cert),max_work=max(1,n))
             remaining-=result.checked_steps
             if result.status!="valid" or result.verdict!="PASS":return invalid
             verdict=("PASS" if image==claim.before else "FAIL") if claim.domain=="transition" else (

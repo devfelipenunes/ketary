@@ -1,66 +1,70 @@
 # QContract — Quantum Contract-First
 
-An experimental Python SDK for specifying mathematical intent, implementing
-bounded quantum programs, and verifying their stated ideal properties.
-The independent core owns ProgramIR; Qiskit is optional for interoperability.
-The native exact verifier is a separate optional local distribution.
-No custom language, general hardware guarantee, production certification,
-or public package publication is claimed.
+Write the mathematical property first. Build the quantum program second.
+Verify the stated property before accepting the implementation.
 
-## Start with the local Alpha
+QContract is an experimental Python SDK for bounded ideal quantum
+verification, not a general hardware or production correctness guarantee.
 
-Use Python 3.12 and a reviewed local wheel. From a verified checkout, build
-the independent core directly from its canonical package:
+## Start here: local Alpha candidate
+
+Use Python 3.12 and a reviewed wheel. From this exact checkout, build the
+independent core with:
 
 ```sh
 python -m pip wheel --no-deps --wheel-dir dist ./packages/qcontract-core
 ```
 
-Install the exact reviewed wheel by path in a fresh virtual environment.
-The current experimental import remains `qcontract_v0_preview`, distinct
-from the installed native Alpha `qcontract` namespace. The final public
-name and release are not authorized.
+Create a fresh virtual environment and install the exact reviewed wheel
+by path with `python -m pip install --no-index --no-deps <wheel-path>`.
+No Qiskit, NumPy or Rust is required for this first exercise.
 
 ```python
 from qcontract_v0_preview import Circuit, Observable, ContractIR, state_eigen, verify
 
-intent = ContractIR(2, (state_eigen("X correlation", observable=Observable.from_label("XX")),))
+# Specify the required property before implementing it.
+intent = ContractIR(2, (
+    state_eigen("X correlation", observable=Observable.from_label("XX")),
+))
+
 program = Circuit(2).h(0).cx(0, 1).snapshot()
 assert verify(program, intent)[0].status == "PASS"
+
+# A phase error breaks the contract even though measurement frequencies agree.
+mutant = Circuit(2).h(0).cx(0, 1).z(0).snapshot()
+assert verify(mutant, intent)[0].status == "FAIL"
 ```
 
-Read the [local onboarding](docs/qcontract/v0-alpha-onboarding.md),
-[capability and installation guide](docs/qcontract/v0-preview.md),
-[developer reference](docs/qcontract/v0-developer-reference.md),
-and [closure register](docs/qcontract/v0-alpha-closure.md).
-The core-only Clifford verifier admits Transition and StateEigen up to
-1024 wires within its logical budget. Native exact verification covers
-ten admitted contract families up to 64 wires with narrower domain caps.
-This is not general 1024-wire simulation. Numerical execution is not proof.
+The example verifies an ideal zero-input property, not arbitrary-input
+equivalence or physical hardware behavior.
 
-## Repository organization
+- [Five-minute first exercise](docs/qcontract/first-contract.md)
+- [Installation and capabilities](docs/qcontract/v0-alpha-onboarding.md)
+- [API reference](docs/qcontract/v0-developer-reference.md)
+- [Mathematical method](docs/qcontract/method-v1.md)
+- [Limits and evidence](docs/qcontract/v0-preview.md)
 
-- `packages/qcontract-core/`: authoritative independent Python source.
-- `research/qcontract_v0/`: regression and qualification scripts, not duplicate runtime.
-- `packages/qcontract-native-api/`: authoritative native facade and mathematical Python sources.
-- `packages/qcontract-native-engine/pyo3/`: authoritative Rust extension.
-- `research/native_contract_engine/`: native research, compatibility shims and qualified local staging.
-- `research/qcontract_lean/`: scoped formal experiments.
+## One product, one recommended entry point
 
-The repository root is not an installable distribution. Build the independent
-core or the optional native profile from its canonical package.
-## Development status
+Start with the independent core. The optional native verifier is an advanced
+profile for additional typed domains. The currently qualified local imports
+are distinct; do not rename or alias incompatible types just for branding.
+The root is not an installable distribution. No public package name or
+registry release is authorized.
 
-The default branch is the preserved local Alpha. Next-version work remains
-isolated and is not part of the Alpha distribution.
+The core admits Clifford Transition and StateEigen verification up to 1024
+wires under logical quotas; native exact verification admits ten families
+up to 64 wires subject to narrower limits. Numerical execution is not proof.
 
-- Next-version architecture: PR #652
-- Scientific research and evidence: PR #653
-- Integrated evidence performance: PR #655
-- [Repository maintenance and archived work](docs/repository-maintenance.md)
-- [Release validation](docs/release-validation.md) and [security policy](SECURITY.md)
+## Development
 
-Dedicated-host performance and independent review remain separate gates.
-Do not treat research-only diagnostics as production or release approval.
+Canonical sources live under packages/. Research and qualification remain
+separate. The integrated product candidate is not the default branch, a
+release or an independent review. Next-session remains explicit opt-in and
+experimental, not a new supported public API.
 
-Apache-2.0; see [LICENSE](LICENSE) and [third-party review](docs/third-party-review.md).
+See [product gates](docs/qcontract/product-consolidation.md),
+[repository maintenance](docs/repository-maintenance.md) and
+[release validation](docs/release-validation.md).
+
+Apache-2.0; see [LICENSE](LICENSE) and [security policy](SECURITY.md).
