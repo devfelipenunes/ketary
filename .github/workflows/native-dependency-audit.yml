@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'packages/qcontract-native-engine/pyo3/**'
+      - 'packages/qcontract-native-api/**'
       - '.github/workflows/native-dependency-audit.yml'
   workflow_dispatch:
 permissions:

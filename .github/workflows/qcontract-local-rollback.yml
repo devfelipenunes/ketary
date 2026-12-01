@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/release/rehearse_local_rollback.py'
+      - 'scripts/release/rehearse_canonical_rollback.py'
       - '.github/workflows/qcontract-local-rollback.yml'
   workflow_dispatch:
 permissions:
@@ -38,9 +39,35 @@ jobs:
           ref: 60f7e2a34174c759e88d951125e370ab032a8a93
           path: _frozen_harness
           persist-credentials: false
+      - name: Check out exact shared historical ten-family test
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 7e5b0da326f58bc6021ce08355b37d559f74dfbc
+          path: _rollback_reference
+          persist-credentials: false
+      - name: Restore the historically compatible predicate suite
+        run: |
+          test "$(git -C _rollback_reference rev-parse HEAD:research/qcontract_v0/qualify_native_preview.py)" = 6685b19eb07211ad1c5e4c6b5d7cab09faef2319
+          cp _rollback_reference/research/qcontract_v0/qualify_native_preview.py _frozen_harness/research/qcontract_v0/qualify_native_preview.py
       - run: python -I _frozen_harness/scripts/release/rehearse_local_rollback.py rollback/previous/bundle rollback/candidate/bundle > rollback-evidence.json
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-ubuntu-22.04
+          run-id: 46571944157
+          github-token: ${{ github.token }}
+          path: canonical-rollback/previous
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-alpha-ubuntu-22.04
+          run-id: 46572653149
+          github-token: ${{ github.token }}
+          path: canonical-rollback/candidate
+      - name: Rehearse canonical clean-environment rollback
+        run: python -I scripts/release/rehearse_canonical_rollback.py canonical-rollback/previous/bundle canonical-rollback/candidate/bundle > canonical-rollback.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: qcontract-local-rollback
-          path: rollback-evidence.json
+          path: |
+            rollback-evidence.json
+            canonical-rollback.json
           if-no-files-found: error

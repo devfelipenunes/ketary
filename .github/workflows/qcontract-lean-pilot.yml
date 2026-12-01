@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'research/qcontract_lean/**'
+      - 'packages/qcontract-core/src/qcontract/portable*.py'
+      - 'research/qcontract_v0/qualify_lean_pauli.py'
       - '.github/workflows/qcontract-lean-pilot.yml'
   workflow_dispatch:
 permissions:
