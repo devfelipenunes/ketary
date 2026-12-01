@@ -2,7 +2,7 @@ name: QContract integrated evidence wheel differential
 on:
   pull_request:
     paths:
-      - 'packages/qcontract-core/src/qcontract_v0_preview/portable*.py'
+      - 'packages/qcontract-core/src/qcontract/portable*.py'
       - 'research/qcontract_v0/compare_evidence_wheels.py'
       - '.github/workflows/qcontract-integrated-evidence.yml'
   workflow_dispatch:
@@ -41,19 +41,21 @@ jobs:
           p=next(p for p in pathlib.Path("frozen-candidate").rglob("*.whl") if hashlib.sha256(p.read_bytes()).hexdigest()=="fa61c323c3edf76599324abb2fb8226c601ac120d10c3145492f8c53ddf30dbe")
           shutil.copy2(p,p.name)
           PY
-          python -m pip install --no-deps ./*.whl
+          python -m venv frozen-env
+          frozen-env/bin/python -m pip install --no-deps ./*.whl
       - name: Generate frozen reference outcomes
         run: |
           mkdir -p reports candidate
-          python -I research/qcontract_v0/compare_evidence_wheels.py --seed ${{ matrix.seed }} > reports/baseline.json
+          frozen-env/bin/python -I research/qcontract_v0/compare_evidence_wheels.py --frozen-reference --seed ${{ matrix.seed }} > reports/baseline.json
       - name: Build and install candidate wheel
         run: |
           python -m pip wheel --no-deps packages/qcontract-core -w candidate
-          python -m pip install --force-reinstall --no-deps candidate/*.whl
+          python -m venv candidate-env
+          candidate-env/bin/python -m pip install --no-deps candidate/*.whl
           sha256sum candidate/*.whl > reports/candidate-wheel.sha256
       - name: Compare installed outcomes
         run: |
-          python -I research/qcontract_v0/compare_evidence_wheels.py --seed ${{ matrix.seed }} > reports/candidate.json
+          candidate-env/bin/python -I research/qcontract_v0/compare_evidence_wheels.py --seed ${{ matrix.seed }} > reports/candidate.json
           cmp reports/baseline.json reports/candidate.json
           python - <<'PY'
           import json

@@ -1,12 +1,18 @@
 """Compare separate installed wheels with deterministic public/session outputs."""
 import argparse,hashlib,json,random,sys
 from dataclasses import asdict
-from qcontract_v0_preview import Circuit,Observable,transition,state_eigen,verify
-from qcontract_v0_preview.contracts import ContractIR
-from qcontract_v0_preview.models import canonical
-from qcontract_v0_preview.wide_clifford import image
-from qcontract_v0_preview import portable_report as pr,portable_clifford as pc
-from qcontract_v0_preview.next_session import VerificationSession
+# Only the frozen reference environment imports its historical module.
+# The candidate environment imports the sole current public namespace.
+import importlib
+module = "qcontract_v0_preview" if "--frozen-reference" in sys.argv else "qcontract"
+q = importlib.import_module(module)
+Circuit,Observable,transition,state_eigen,verify = (q.Circuit,q.Observable,q.transition,q.state_eigen,q.verify)
+ContractIR = importlib.import_module(module+".contracts").ContractIR
+canonical = importlib.import_module(module+".models").canonical
+image = importlib.import_module(module+".wide_clifford").image
+pr = importlib.import_module(module+".portable_report")
+pc = importlib.import_module(module+".portable_clifford")
+VerificationSession = importlib.import_module(module+".next_session").VerificationSession
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def run(seed,cases):
@@ -48,6 +54,6 @@ def run(seed,cases):
             out.append(item)
     return out
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("--seed",type=int,required=True);a.add_argument("--cases",type=int,default=100);x=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("--seed",type=int,required=True);a.add_argument("--cases",type=int,default=100);a.add_argument("--frozen-reference",action="store_true");x=a.parse_args()
     assert sys.version_info[:2]==(3,12)
     print(json.dumps(run(x.seed,x.cases),sort_keys=True,separators=(",",":")))
