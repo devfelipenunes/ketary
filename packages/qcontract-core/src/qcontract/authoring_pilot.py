@@ -54,12 +54,16 @@ class Circuit:
         return self
 
 
-def transition(name:str,*,before:Observable,after:Observable)->Claim:
-    return Claim(name,"transition",after,before)
+def _observable(value:Observable|str)->Observable:
+    return Observable.from_label(value) if type(value) is str else value
 
+def transition(name:str,*,before:Observable|str,after:Observable|str)->Claim:
+    """All-input signed Pauli transition; labels use rightmost wire zero."""
+    return Claim(name,"transition",_observable(after),_observable(before))
 
-def state_eigen(name:str,*,observable:Observable)->Claim:
-    return Claim(name,"state-eigen",observable)
+def state_eigen(name:str,*,observable:Observable|str)->Claim:
+    """Zero-input +1 eigencondition; labels use rightmost wire zero."""
+    return Claim(name,"state-eigen",_observable(observable))
 
 
 @dataclass(frozen=True,slots=True)
