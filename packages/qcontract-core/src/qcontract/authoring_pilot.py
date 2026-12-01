@@ -39,8 +39,22 @@ class Circuit:
     def snapshot(self)->ProgramIR:
         return ProgramIR(self.width,tuple(self._operations))
 
-    def extend(self,program:ProgramIR,*,wires:tuple[int,...])->"Circuit":
-        if type(program) is not ProgramIR or type(wires) is not tuple or len(wires)!=program.width:
+    @classmethod
+    def from_program(cls, program:ProgramIR)->"Circuit":
+        """Start an independent mutable builder from an immutable program."""
+        if type(program) is not ProgramIR:
+            raise TypeError("ProgramIR required")
+        return cls(program.width).extend(program)
+
+    def extend(self,program:ProgramIR,*,wires:tuple[int,...]|None=None)->"Circuit":
+        """Append a same-width program in identity order, or map wires explicitly."""
+        if type(program) is not ProgramIR:
+            raise ValueError("explicit wire mapping")
+        if wires is None:
+            if program.width != self.width:
+                raise ValueError("explicit wire mapping required for different widths")
+            wires = tuple(range(self.width))
+        if type(wires) is not tuple or len(wires)!=program.width:
             raise ValueError("explicit wire mapping")
         for w in wires:
             wire_check(w,self.width)
@@ -54,12 +68,16 @@ class Circuit:
         return self
 
 
-def transition(name:str,*,before:Observable,after:Observable)->Claim:
-    return Claim(name,"transition",after,before)
+def _observable(value:Observable|str)->Observable:
+    return Observable.from_label(value) if type(value) is str else value
 
+def transition(name:str,*,before:Observable|str,after:Observable|str)->Claim:
+    """All-input signed Pauli transition; labels use rightmost wire zero."""
+    return Claim(name,"transition",_observable(after),_observable(before))
 
-def state_eigen(name:str,*,observable:Observable)->Claim:
-    return Claim(name,"state-eigen",observable)
+def state_eigen(name:str,*,observable:Observable|str)->Claim:
+    """Zero-input +1 eigencondition; labels use rightmost wire zero."""
+    return Claim(name,"state-eigen",_observable(observable))
 
 
 @dataclass(frozen=True,slots=True)

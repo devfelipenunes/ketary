@@ -8,7 +8,7 @@ on:
       - 'scripts/release/audit_native_source_closure.py'
       - 'scripts/check_repository_surface.py'
       - 'scripts/release/audit_retired_workflow_commands.py'
-      - '.github/workflows/qcontract-repository-surface.yml'
+      - '.github/workflows/**'
       - 'packages/**'
       - 'research/qcontract_v0/**'
       - 'research/native_contract_engine/**'
