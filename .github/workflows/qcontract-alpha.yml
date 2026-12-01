@@ -11,6 +11,7 @@ on:
       - 'scripts/release/rehearse_release_metadata.py'
       - 'scripts/release/rehearse_unified_namespace.py'
       - 'scripts/release/qualify_relocated_runtime.py'
+      - 'scripts/release/audit_p02_candidate_matrix.py'
       - 'README.md'
       - 'constraints/linux-py312.txt'
       - 'LICENSE'
@@ -36,6 +37,7 @@ on:
       - 'scripts/release/rehearse_release_metadata.py'
       - 'scripts/release/rehearse_unified_namespace.py'
       - 'scripts/release/qualify_relocated_runtime.py'
+      - 'scripts/release/audit_p02_candidate_matrix.py'
       - 'README.md'
       - 'constraints/linux-py312.txt'
       - 'LICENSE'
@@ -187,6 +189,18 @@ jobs:
         with:
           name: qcontract-alpha-macos-15
           path: matrix-evidence/qcontract-alpha-macos-15
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-p02-candidate-ubuntu-22.04
+          path: p02-matrix/ubuntu-22.04
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-p02-candidate-windows-latest
+          path: p02-matrix/windows-latest
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-p02-candidate-macos-15
+          path: p02-matrix/macos-15
       - name: Install metadata checker dependency
         run: |
           python -m pip install --only-binary=:all: packaging==26.4
@@ -204,6 +218,8 @@ jobs:
       - name: Rehearse metadata from these exact integrated wheels
         run: |
           python scripts/release/rehearse_release_metadata.py --commit "$(git rev-parse HEAD)" matrix-evidence/*.zip > release-rehearsal.json
+      - name: Audit exact tested P02 candidate bundle and pure wheel identity
+        run: python scripts/release/audit_p02_candidate_matrix.py --commit "$(git rev-parse HEAD)" p02-matrix > p02-matrix-evidence.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -211,4 +227,5 @@ jobs:
           path: |
             alpha-matrix-evidence.json
             release-rehearsal.json
+            p02-matrix-evidence.json
           if-no-files-found: error
