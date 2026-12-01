@@ -1,0 +1,78 @@
+name: QContract namespace migration rehearsal
+on:
+  pull_request:
+    paths:
+      - 'scripts/rehearse_namespace_migration.py'
+      - '.github/workflows/qcontract-namespace-rehearsal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [core, dynamic, packaging]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Inventory and create detached rehearsal patch
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/namespace-rehearsal" HEAD
+          python scripts/rehearse_namespace_migration.py --worktree "$RUNNER_TEMP/namespace-rehearsal" --report "$GITHUB_WORKSPACE/namespace-report"
+      - name: Install and exercise renamed historical package
+        if: matrix.profile != 'packaging'
+        run: |
+          cd "$RUNNER_TEMP/namespace-rehearsal"
+          python -m pip install -c constraints/linux-py312.txt -r requirements.txt
+          if [ "${{ matrix.profile }}" = dynamic ]; then
+            python -m pip install -c constraints/linux-py312.txt -e '.[dynamic]'
+            python -m coverage run --branch --source=qcontract_legacy -m pytest -q -rs tests research/probes tests_dynamic --junitxml="$GITHUB_WORKSPACE/namespace-report/tests.xml"
+          else
+            python -m pip install --no-deps -e .
+            python -m mypy --strict --follow-imports=silent --ignore-missing-imports tests/typing/consumer.py
+            python -m coverage run --branch --source=qcontract_legacy -m pytest -q -rs tests research/probes --junitxml="$GITHUB_WORKSPACE/namespace-report/tests.xml"
+          fi
+          python -m coverage report --precision=6 --fail-under=95
+          python -m coverage json -o "$GITHUB_WORKSPACE/namespace-report/coverage.json"
+      - name: Build and audit both distinct package identities
+        if: matrix.profile == 'packaging'
+        run: |
+          cd "$RUNNER_TEMP/namespace-rehearsal"
+          python -m pip install build==1.6.1 twine==7.0.0 setuptools==84.2.1 wheel==0.48.0
+          python -m build --no-isolation
+          python -m twine check dist/*
+          python tools/check_distribution.py
+          python -m pip wheel --no-deps --wheel-dir core-dist packages/qcontract-core
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import hashlib,json
+          rows=[]
+          for folder in ("dist","core-dist"):
+              for p in Path(folder).glob("*.whl"):
+                  with ZipFile(p) as z:
+                      assert z.testzip() is None
+                      names=z.namelist()
+                      if folder=="dist":assert any(n.startswith("qcontract_legacy/") for n in names)
+                      else:assert any(n.startswith("qcontract_v0_preview/") for n in names)
+                      rows.append({"wheel":p.name,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()})
+          assert len(rows)==2
+          print(json.dumps(rows,indent=2))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: namespace-rehearsal-${{ matrix.profile }}
+          path: namespace-report/
+          if-no-files-found: error

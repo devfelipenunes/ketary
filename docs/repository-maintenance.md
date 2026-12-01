@@ -42,3 +42,7 @@ See [Alpha closure](qcontract/v0-alpha-closure.md), [release validation](release
 ## Project identity
 
 QContract is the only current product name. Use neutral historical terminology for archived material. Existing compatibility identifiers, archived hashes and repository URLs are not a second product brand. A complete technical namespace and repository URL migration requires a separate compatibility-qualified change; do not rewrite historical evidence or published commit identities.
+
+### Technical namespace rehearsal
+
+A detached-worktree rehearsal inventories all tracked text, proposes an isolated historical import `qcontract_legacy` (not the current native `qcontract` or independent `qcontract_v0_preview`), and produces a patch and hashes. It preserves the actual repository slug and legal notices. Machine-readable and schema/identity-related changes are explicitly flagged; the patch is not authorized for integration until backward compatibility is reviewed. Core, dynamic and packaging CI exercise the transformed worktree; no remote writes or publication. The frozen candidate branches are not changed.
