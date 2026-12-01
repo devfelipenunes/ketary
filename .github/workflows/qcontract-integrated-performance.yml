@@ -1,0 +1,70 @@
+name: QContract canonical integrated performance comparison
+on:
+  pull_request:
+    paths:
+      - 'research/qcontract_qualification/integrated_performance.py'
+      - '.github/workflows/qcontract-integrated-performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  paired:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {width: 8, gates: 128, claims: 8}
+          - {width: 64, gates: 128, claims: 8}
+          - {width: 64, gates: 4096, claims: 64}
+          - {width: 512, gates: 1024, claims: 32}
+          - {width: 1024, gates: 1024, claims: 8}
+          - {width: 1024, gates: 1024, claims: 64}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-canonical-core-ubuntu-22.04
+          run-id: 46509609031
+          github-token: ${{ github.token }}
+          path: frozen
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qcontract-canonical-core-ubuntu-22.04
+          run-id: 46551329117
+          github-token: ${{ github.token }}
+          path: integrated
+      - name: Verify and install exact canonical artifacts into separate environments
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib,hashlib,shutil
+          for folder,expected in [("frozen","fa61c323c3edf76599324abb2fb8226c601ac120d10c3145492f8c53ddf30dbe"),("integrated","8af56ec7c26e590a4ce378eeef448123690ae92a2164044cd38a2f2f325a3223")]:
+              p=next(p for p in pathlib.Path(folder).rglob("*.whl") if hashlib.sha256(p.read_bytes()).hexdigest()==expected)
+              dst=pathlib.Path("pinned")/folder;dst.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(p,dst/p.name)
+          PY
+          python -m venv baseline-venv
+          python -m venv candidate-venv
+          baseline-venv/bin/python -m pip install --no-deps pinned/frozen/*.whl
+          candidate-venv/bin/python -m pip install --no-deps pinned/integrated/*.whl
+      - name: Compare public and session performance with exact outcome checks
+        run: |
+          mkdir -p reports
+          python -I research/qcontract_qualification/integrated_performance.py --width ${{ matrix.width }} --gates ${{ matrix.gates }} --claims ${{ matrix.claims }} --baseline-python baseline-venv/bin/python --candidate-python candidate-venv/bin/python --baseline-wheel pinned/frozen/*.whl --candidate-wheel pinned/integrated/*.whl > reports/performance.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: integrated-performance-${{ matrix.width }}-${{ matrix.gates }}-${{ matrix.claims }}
+          path: reports/
+          if-no-files-found: error
