@@ -36,7 +36,7 @@ def main():
     retired = {x["path"]:x["git_blob_sha"] for x in m["removed"]
                if x["path"].startswith(".github/workflows/")}
     current = set(m["retained_workflows"]) | {".github/workflows/qcontract-repository-surface.yml"}
-    assert len(retired) == 93 and len(current) == 22 and not current & retired
+    assert len(retired) == 93 and len(current) == 22 and not current & set(retired)
     current_commands = {p:commands((ROOT/p).read_text(encoding="utf-8")) for p in sorted(current)}
     rows = []
     for path, sha in sorted(retired.items()):
