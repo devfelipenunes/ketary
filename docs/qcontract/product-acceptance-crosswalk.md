@@ -67,7 +67,7 @@ This is a conservative engineering desk review, not independent sign-off. All 60
 
 ## Checkpoint update — R55–R66
 
-#664 a29a23f81870252d30700afe9320ca7280252b04: all 9 triggered workflows approved, including 3-platform Alpha, exact wheel matrix and B1–B5. #665 removes duplicate research runtime and preserves the 36 canonical source identities; 8/9 triggered workflows passed at review, Alpha pending. No claim of 15/15 or external sign-off.
+#664 a29a23f81870252d30700afe9320ca7280252b04: all 9 triggered workflows approved, including 3-platform Alpha, exact wheel matrix and B1–B5. #665 removes duplicate research runtime and preserves the 36 canonical source identities; 9/9 triggered workflows passed, including Alpha run 46572653149. #666 initial head 2250491aeedf8c057aee9729be818a1bca6f4312 reached 17/19 successes with rollback failing and Alpha pending; full 22-workflow candidate requalification is required. No claim of 15/15 or external sign-off.
 
 | Partial criteria | Remaining acceptance boundary after reviewed checkpoint |
 |---|---|
