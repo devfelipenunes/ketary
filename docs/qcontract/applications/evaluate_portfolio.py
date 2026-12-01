@@ -4,9 +4,9 @@ import pathlib
 import sys
 import time
 
-import qcontract
+import _qcontract_native_api as qcontract
 from qiskit import QuantumCircuit
-from qcontract import Plan, pauli_on, prepare, zero_input
+from _qcontract_native_api import Plan, pauli_on, prepare, zero_input
 
 
 def ghz_scaling():
@@ -51,7 +51,7 @@ def diagnostic_scope():
     # One all-input transition can survive a meaningful defect. An
     # independent second generator makes the single-qubit action complete
     # modulo global phase. Count concrete survivors, not inferred causes.
-    from qcontract import transition
+    from _qcontract_native_api import transition
     first=transition("Z to X",before="Z",after="X")
     second=transition("X to Z",before="X",after="Z")
     full=Plan((first,second))

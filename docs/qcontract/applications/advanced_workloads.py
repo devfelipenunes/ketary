@@ -6,7 +6,7 @@ import runpy
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator, Statevector, Pauli as MP
-from qcontract import Named, Pauli, Plan, ZBranch, prepare, transition, zero_input
+from _qcontract_native_api import Named, Pauli, Plan, ZBranch, prepare, transition, zero_input
 
 ROOT=pathlib.Path(__file__).resolve().parent
 ARITH=runpy.run_path(str(ROOT/"arithmetic_and_qec.py"))

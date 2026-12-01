@@ -8,8 +8,8 @@ import time
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector, Pauli
-from qcontract import Plan, prepare, zero_input
-import qcontract
+from _qcontract_native_api import Plan, prepare, zero_input
+import _qcontract_native_api as qcontract
 
 POLICIES = {
     "default": {},

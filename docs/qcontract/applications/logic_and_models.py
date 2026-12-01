@@ -4,7 +4,7 @@ from fractions import Fraction
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator, Pauli as MP
-from qcontract import (Named, NoiseAfter, Pauli, Plan, SumTransition,
+from _qcontract_native_api import (Named, NoiseAfter, Pauli, Plan, SumTransition,
                        clean_ancillas, prepare, transition)
 
 

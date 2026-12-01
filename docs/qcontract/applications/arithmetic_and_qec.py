@@ -2,7 +2,7 @@
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator, Statevector, Pauli as MP
-from qcontract import Correctable, Named, Pauli, Plan, ZBranch, prepare, zero_input
+from _qcontract_native_api import Correctable, Named, Pauli, Plan, ZBranch, prepare, zero_input
 
 HALF=((1,0),1)
 ZERO=((0,0),0)

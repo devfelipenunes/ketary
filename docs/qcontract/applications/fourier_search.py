@@ -2,7 +2,7 @@
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator, Statevector, Pauli as MP
-from qcontract import Named, Plan, Pauli, prepare, zero_input
+from _qcontract_native_api import Named, Plan, Pauli, prepare, zero_input
 
 
 def cs(c,a,b,*,inverse=False):

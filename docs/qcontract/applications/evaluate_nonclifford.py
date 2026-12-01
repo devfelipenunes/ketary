@@ -10,10 +10,10 @@ import sys
 import time
 
 import numpy as np
-import qcontract
+import _qcontract_native_api as qcontract
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector, Pauli
-from qcontract import Plan, pauli_on, prepare, zero_input
+from _qcontract_native_api import Plan, pauli_on, prepare, zero_input
 
 
 WIDTHS = (4, 8, 16, 32, 64)

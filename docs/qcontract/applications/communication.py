@@ -6,7 +6,7 @@ numerical calculations cross-check exact admitted QContract predicates.
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector, Pauli as MP
-from qcontract import Named, Pauli, Plan, Separable, ZBranch, prepare, zero_input
+from _qcontract_native_api import Named, Pauli, Plan, Separable, ZBranch, prepare, zero_input
 
 HALF = ((1, 0), 1)
 NEG_HALF = ((-1, 0), 1)

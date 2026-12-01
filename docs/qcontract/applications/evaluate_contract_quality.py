@@ -10,10 +10,10 @@ import pathlib
 import sys
 
 import numpy as np
-import qcontract
+import _qcontract_native_api as qcontract
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator, Pauli as MatrixPauli
-from qcontract import Plan, prepare, transition
+from _qcontract_native_api import Plan, prepare, transition
 
 
 # Names, input observable A, output observable B for U† B U = A.
