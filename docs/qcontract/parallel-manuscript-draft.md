@@ -59,3 +59,7 @@ lack of hardware execution, external humans and autonomous agents. Retain
 negative outcomes, counts and exact versions. Release rights/provenance,
 dedicated host and external review remain open. This is an internal draft,
 not a submission or completed scientific article.
+
+## R05 applied project and comparative extension
+
+A phase gadget implements the parity of two data wires by computing it into a clean workspace, applying T and uncomputing. Its reference applies T to the parity via a data-wire CNOT pair. On clean-workspace inputs these are the same logical action, but full-register strict equality is false: the workspace initial value matters. Test all clean columns of the independent dense operator; require cleanup and reference action separately, and report strict equality as a negative diagnostic. Wrong phase and dirty workspace mutations exercise two independent obligations. A bounded deterministic edit search illustrates repair, not autonomous agency. Batches of repeated named RelativeAction claims share a single reference digest; compare same per-claim quota and total cost with separate calls, including reference preparation. Do not generalize these repetitive benchmark workloads to arbitrary applications or claim new native cache functionality.
