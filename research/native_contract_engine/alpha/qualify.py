@@ -71,11 +71,10 @@ def main():
             run([sys.executable,LAB/"alpha"/"linux_abi.py",nw],stdout=f)
     with (OUT/"native-audit.json").open("w",encoding="utf-8") as f:
         run([sys.executable,LAB/"wheel_audit10.py",native],stdout=f)
-    staged=OUT/"staged"
     with (OUT/"stage.json").open("w",encoding="utf-8") as f:
-        run([sys.executable,LAB/"stage_alpha.py",staged],stdout=f)
+        run([sys.executable,LAB/"stage_alpha.py","--prepare-project"],stdout=f)
     pywheel=OUT/"python";pywheel.mkdir()
-    run([sys.executable,"-m","pip","wheel","--no-deps","--no-build-isolation","--wheel-dir",pywheel,staged],env=env)
+    run([sys.executable,"-m","pip","wheel","--no-deps","--no-build-isolation","--wheel-dir",pywheel,PROJECT],env=env)
     pw,=pywheel.glob("*.whl")
     with (OUT/"python-original-record-audit.json").open("w",encoding="utf-8") as f:
         run([sys.executable,LAB/"wheel_audit10.py",pywheel],stdout=f)

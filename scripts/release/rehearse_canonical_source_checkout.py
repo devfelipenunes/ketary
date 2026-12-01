@@ -49,7 +49,7 @@ def main():
             assert (checkout/"packages/qcontract-core/src/qcontract").is_dir()
             assert not (checkout/"packages/qcontract-core/src"/OLD).exists()
             paths=["packages/qcontract-core/src","packages/qcontract-core/pyproject.toml",
-                   "packages/qcontract-native-api/pyproject.toml",
+                   "packages/qcontract-native-api",
                    "research/native_contract_engine/stage_alpha.py"]
             # Record exact tracked Git blobs, not a second source migration patch.
             patch=git(checkout,"ls-tree","-r",commit,"--",*paths)
@@ -62,10 +62,9 @@ def main():
                         "qcontract-alpha-local","from qcontract import","import qcontract")}
             # Build core straight from the migrated tracked source tree.
             core=build(checkout/"packages/qcontract-core",work/"core-wheel")
-            # The private native package is extracted at its new identity
-            # directly; its extraction itself is not yet eliminated.
-            native_src=work/"native-source"
-            run(sys.executable,checkout/"research/native_contract_engine/stage_alpha.py",native_src)
+            # The native package is also built directly from tracked sources.
+            native_src=checkout/"packages/qcontract-native-api"
+            run(sys.executable,checkout/"research/native_contract_engine/stage_alpha.py","--prepare-project")
             assert (native_src/"src"/NATIVE).is_dir()
             assert not (native_src/"src/qcontract").exists()
             native=build(native_src,work/"native-wheel")
@@ -84,13 +83,13 @@ def main():
             run(exe,"-m","pip","check")
             result=smoke(exe,"qcontract",NATIVE)
             report={"status":"passed","commit":commit,"direct_core_build":True,
-                    "native_identity_extraction":True,"native_extraction_removed":False,
+                    "native_identity_extraction":True,"native_extraction_removed":True,"direct_native_build":True,
                     "pure_wheels_equal_to_tested_candidate":wheels,
                     "source_tree_sha256":hashlib.sha256(patch).hexdigest(),
                     "source_tree_matches_head":True,"core_smoke":result,
                     "remaining_consumer_inventory":inventory,
                     "canonical_sources_committed":True,"public_release_authorized":False,
-                    "scope":"clean checkout of committed canonical sources; native extraction remains open"}
+                    "scope":"clean checkout of committed canonical sources; reference extraction retained as a parity oracle only"}
             (qualified/"p02-canonical-source.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
             print(json.dumps({"status":"passed","direct_core_build":True,
                               "matching_pure_wheels":len(wheels),

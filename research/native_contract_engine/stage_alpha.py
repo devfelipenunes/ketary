@@ -111,4 +111,17 @@ def stage(dest):
     return {"modules":len(MODULES),"manifest":manifest,"distribution":"qcontract-p02-native-local","import":"_qcontract_native_api","scope":"tracked private runtime; local candidate only"}
 
 
-if __name__=="__main__":print(json.dumps(stage(sys.argv[1]),indent=2))
+def prepare_project():
+    manifest=verify_canonical()
+    pkg=PROJECT/"src"/"_qcontract_native_api"
+    # Generate metadata only. The build reads tracked Python files directly.
+    (pkg/"runtime-manifest.json").write_bytes(json.dumps(manifest,sort_keys=True,indent=2).encode("utf-8"))
+    return {"modules":len(MODULES),"manifest":manifest,
+            "distribution":"qcontract-p02-native-local","import":"_qcontract_native_api",
+            "scope":"direct build; tracked runtime source unchanged"}
+
+
+if __name__=="__main__":
+    result=prepare_project() if sys.argv[1]=="--prepare-project" else stage(sys.argv[1])
+    print(json.dumps(result,indent=2))
+

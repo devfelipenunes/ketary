@@ -67,7 +67,7 @@ def inspect(folder, commit):
     require(source["status"]=="passed" and source["commit"]==commit,"source checkpoint")
     require(source["direct_core_build"] is True and source["native_identity_extraction"] is True,"source ownership gate")
     require(source["source_tree_matches_head"] is True and source["source_tree_sha256"]==hashlib.sha256(patch).hexdigest(),"source tree integrity")
-    require(source["native_extraction_removed"] is False and source["canonical_sources_committed"] is True,"scope")
+    require(source["native_extraction_removed"] is True and source["direct_native_build"] is True and source["canonical_sources_committed"] is True,"scope")
     require(source["public_release_authorized"] is False,"source authorization")
     expected={v["file"]:{"sha256":v["sha256"],"record_entries":v["record_entries"]}
               for k,v in files.items() if k.startswith("qcontract_p02_")}

@@ -48,6 +48,10 @@ def main():
         assert one["modules"]==32 and len(manifest)==33
         pkg=a/"src/_qcontract_native_api"
         assert (pkg/"__init__.py").read_bytes()==(OWNER/"api.py").read_bytes()
+        canonical=OWNER/"src/_qcontract_native_api"
+        assert {p.relative_to(canonical).as_posix() for p in canonical.rglob("*") if p.is_file() and p.suffix in (".py",".pyi")}=={p.relative_to(pkg).as_posix() for p in pkg.rglob("*") if p.is_file() and p.suffix in (".py",".pyi")}
+        for p in canonical.rglob("*.py"):
+            assert p.read_text(encoding="utf-8")==(pkg/p.relative_to(canonical)).read_text(encoding="utf-8")
         assert (pkg/"__init__.pyi").read_bytes()==(OWNER/"api.pyi").read_bytes()
         assert (a/"pyproject.toml").read_bytes()==(OWNER/"pyproject.toml").read_bytes()
         assert json.loads((pkg/"runtime-manifest.json").read_bytes())==manifest
@@ -68,6 +72,6 @@ def main():
         assert cfg["package"]["publish"] is False
         assert cfg["lib"]["name"]=="qcontract_native_alpha"
         print(json.dumps({"runtime_modules":32,"native_crate_files":9,
-                          "repeat_stage_equal":True,"scope":"source and metadata, not binary reproduction"}))
+                          "repeat_stage_equal":True,"tracked_runtime_modules":32,"scope":"source and metadata, not binary reproduction"}))
 
 if __name__=="__main__":main()
