@@ -14,7 +14,7 @@ def project(path):
 
 def main():
     core=project(ROOT/"packages/qcontract-core/pyproject.toml")
-    legacy=project(ROOT/"pyproject.toml")
+    assert not (ROOT/"pyproject.toml").exists(), "retired root must not be installable"
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         alpha=root/"alpha";crate=root/"crate"
@@ -31,15 +31,14 @@ def main():
         assert core["optional-dependencies"]["interop"]==["qiskit==2.6.2","qiskit-qasm3-import==0.6.0"]
         assert native["optional-dependencies"]["qiskit"]==["qiskit==2.6.2"]
         assert core["scripts"]=={"qcontract-preview":"qcontract_v0_preview.preview_cli:main"}
-        assert legacy["name"]=="ketary" and "qiskit==2.6.2" in legacy["dependencies"]
         assert (alpha/"src/qcontract/__init__.py").is_file()
         crate_config=tomllib.loads((crate/"pyproject.toml").read_text(encoding="utf-8"))
         assert crate_config["tool"]["maturin"]["module-name"]=="qcontract_native_alpha"
         print(json.dumps({"status":"passed","product":"QContract","profiles":{
             "core":{"distribution":core["name"],"version":core["version"],"import":"qcontract_v0_preview"},
             "native":{"distribution":native["name"],"version":native["version"],"import":"qcontract"},
-            "private_extension":{"distribution":extension["name"],"version":extension["version"],"import":"qcontract_native_alpha"},
-            "historical_root":{"distribution":legacy["name"],"version":legacy["version"],"import":"ketary"}},
+            "private_extension":{"distribution":extension["name"],"version":extension["version"],"import":"qcontract_native_alpha"}},
+            "retired_root_installable":False,
             "requires_python":">=3.12,<3.13","public_registry_authorized":False,
             "scope":"local Alpha identity freeze; no public namespace, tag or stable API promise"}))
 
