@@ -17,6 +17,9 @@ NATIVE_HASHES = {
     "win32": "4ea30c770f8f1997a561c0c200e89c3f7640389e15c6187b0bc17b7373309bfa",
     "darwin": "2f3004a84b019c6714df4e513bb654779c97c030fde36ea35d944097bf57b676",
 }
+ALPHA_693_COMMIT = "e5cd98cdc5e991f351a0bf5e9d23d7ce30399239"
+ALPHA_693_CORE = "8b1d4668971afa45a16a23fbab4c7f3de662bc69d029c813a5cebe4fd1d6f0e7"
+FROZEN_CORE = "5282c120dfed3e33c8d55c6f9f0bfada60c2d7892f59ce0888926f8bf9400dff"
 CORE = "qcontract-p02-core-local"
 RUNTIME = "qcontract-p02-native-local"
 ENGINE = "qcontract-native-alpha-local"
@@ -120,14 +123,19 @@ def call(args, cwd, expected=True):
     return p
 
 def main():
+    require(len(sys.argv) in (4,5),'expected bundle constraints output [--candidate-693]')
+    require(len(sys.argv)==4 or sys.argv[4]=='--candidate-693','unknown candidate selector')
+    recent=len(sys.argv)==5
+    expected_commit=ALPHA_693_COMMIT if recent else COMMIT
     bundle=Path(sys.argv[1]).resolve()
     constraints=Path(sys.argv[2]).resolve()
     output=Path(sys.argv[3]).resolve()
     require(sys.version_info[:2]==(3,12),"Python 3.12 required")
     require(sys.platform in NATIVE_HASHES,"supported platform")
-    hashes=PURE_HASHES | {NATIVE_HASHES[sys.platform]}
+    pure=(PURE_HASHES-{FROZEN_CORE})|{ALPHA_693_CORE} if recent else PURE_HASHES
+    hashes=pure | {NATIVE_HASHES[sys.platform]}
     manifest=json.loads((bundle/'manifest.json').read_text())
-    require(manifest['commit']==COMMIT,"commit")
+    require(manifest['commit']==expected_commit,"commit")
     require(len(manifest['wheels'])==3 and {r['sha256'] for r in manifest['wheels']}==hashes,"manifest hashes")
     require(all(Path(r['file']).name==r['file'] and sha(bundle/r['file'])==r['sha256'] for r in manifest['wheels']),"wheel integrity")
     with tempfile.TemporaryDirectory() as td:
@@ -165,6 +173,8 @@ def main():
             smoke=json.loads(call([py,'-I','-c',SMOKE,str(int(native)),str(int(interop))],folder).stdout)
             cli=folder/'venv'/('Scripts/qcontract.exe' if os.name=='nt' else 'bin/qcontract')
             helptext=call([cli,'--help'],folder).stdout
+            if recent:
+                require(helptext.splitlines()[0].split()[:2]==['usage:', 'qcontract'],'candidate CLI program name')
             return {'profile':label,'components':inv,'smoke':smoke,'cli_help_first_line':helptext.splitlines()[0]}
         # Independent environments; limit concurrency to avoid shared runner pressure.
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -184,7 +194,7 @@ def main():
         if recovered['components']!=original['components']:
             output.write_text(json.dumps({'schema':'qcontract.r17.recovery-mismatch/v1','profiles':rows,'recovered':recovered},indent=2)+'\n')
             raise RuntimeError('fresh core recovery inventory mismatch; see local-install.json')
-        report={'schema':'qcontract.r17.local-install/v1','commit':COMMIT,'platform':sys.platform,
+        report={'schema':'qcontract.r17.local-install/v1','commit':expected_commit,'bundle_profile':'alpha-693' if recent else 'frozen-674','platform':sys.platform,
                 'python':sys.version.split()[0],'wheel_hashes':sorted(hashes),'staged_dependencies':staged,'dependency_lock':{'source_run':46637198698,'status':'matched','negative_controls':controls},
                 'profiles':rows,'negative':{'missing_engine':'rejected'},'recovery':'fresh core inventory identical',
                 'inventory_policy':'exclude generated .pyc/.pyo and __pycache__ only; preserve all other selected file hashes',
