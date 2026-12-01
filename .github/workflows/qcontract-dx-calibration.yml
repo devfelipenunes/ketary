@@ -9,6 +9,7 @@ on:
       - 'experiments/agent_study_grader.py'
       - 'experiments/dx_bound_lifecycle.py'
       - 'experiments/h2_application_pilot.py'
+      - 'experiments/h2_discrete_search_control.py'
       - '.github/workflows/qcontract-dx-calibration.yml'
   workflow_dispatch:
 permissions:
@@ -110,6 +111,8 @@ jobs:
         run: |
           cpu=$(chemistry-env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
           taskset -c "$cpu" chemistry-env/bin/python -I experiments/h2_application_pilot.py h2-results.json
+      - name: Independent broader search and actual SDK replay
+        run: chemistry-env/bin/python -I experiments/h2_discrete_search_control.py h2-results.json h2-search-control.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -122,6 +125,7 @@ jobs:
             agent-grader-calibration.json
             dx-bound-lifecycle.json
             h2-results.json
+            h2-search-control.json
             chemistry-environment.txt
             chemistry-qualified/bundle/manifest.json
             candidate-wheel/*.whl
