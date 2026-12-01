@@ -8,7 +8,7 @@ Sessions are single-threaded; do not share across concurrent callers.
 from dataclasses import dataclass
 from importlib.util import find_spec
 from collections import defaultdict
-from .models import ProgramIR,canonical
+from .models import ProgramIR,Observable,canonical
 from .contracts import ContractIR,Claim
 from .preview import verify, compile_checked, run_checked, Artifact
 from .execution_policy import ExecutionPolicy
@@ -157,6 +157,26 @@ class VerificationSession:
 
 
 @dataclass(frozen=True, slots=True)
+class Diagnostic:
+    name: str
+    status: str
+    route: str
+    quota: int
+    logical_work: int | None
+    domain: str | None
+    expected_before: str | None
+    observable: str | None
+    computed_image: str | None
+    replay_status: str
+    reason: str
+
+def _signed_label(o: Observable) -> str:
+    return ("-" if o.sign else "+") + "".join(
+        "IXZY"[((o.x >> i) & 1) + 2 * ((o.z >> i) & 1)]
+        for i in reversed(range(o.width)))
+
+
+@dataclass(frozen=True, slots=True)
 class ContractWorkflow:
     """Core-Clifford lifecycle with one immutable intent.
 
@@ -181,6 +201,58 @@ class ContractWorkflow:
     def verify(self, program: ProgramIR) -> SessionReport:
         return self.session.evaluate(program, self.intent, max_work=self.max_work,
                                      engine="wide-clifford", evidence=self.evidence)
+
+    def explain(self, program: ProgramIR) -> tuple[Diagnostic, ...]:
+        """Explain actual verification; expose images only after valid replay.
+
+        This explicitly requests evidence for diagnosis even in a verdict-only
+        workflow. It does not change intent, accept a result, or infer the
+        faulty gate. Unavailable evidence never fabricates a computed image.
+        """
+        import json
+        report = self.session.evaluate(program, self.intent, max_work=self.max_work,
+                                       engine="wide-clifford", evidence=True)
+        images = {}
+        replay_states = {}
+        if report.wide_evidence is not None:
+            wide_names = {r.name for r in report.rows if r.route == "wide-clifford"}
+            wide_plan = ContractIR(self.intent.width, tuple(
+                c for c in self.intent.claims if c.name in wide_names))
+            checked = check_report(program, wide_plan, report.wide_evidence)
+            if checked.status == "invalid":
+                raise RuntimeError("invalid diagnostic evidence")
+            payload = json.loads(report.wide_evidence)
+            for row, checked_row in zip(payload["rows"], checked.rows, strict=True):
+                replay_states[checked_row.name] = checked_row.status
+                if checked_row.status == "valid":
+                    images[checked_row.name] = Observable(program.width, *row["image"])
+        diagnostics = []
+        for claim, row in zip(self.intent.claims, report.rows, strict=True):
+            status = row.verdict or "BLOCKED"
+            typed = type(claim) is Claim
+            image = images.get(row.name)
+            reason = row.reason
+            if reason is None:
+                if status == "PASS":
+                    reason = "property established in admitted ideal scope"
+                elif status == "FAIL" and image is not None:
+                    reason = ("computed conjugated observable differs from required input"
+                              if claim.domain == "transition" else
+                              "computed observable does not stabilize the zero input with eigenvalue +1")
+                elif status == "FAIL":
+                    reason = "property refuted; replayed image unavailable"
+                elif status == "INCONCLUSIVE":
+                    reason = "no verdict within logical quota"
+                else:
+                    reason = "outside admitted profile or operationally blocked"
+            diagnostics.append(Diagnostic(
+                row.name, status, row.route, row.quota, row.logical_work,
+                claim.domain if typed else None,
+                _signed_label(claim.before) if typed and claim.before is not None else None,
+                _signed_label(claim.after) if typed else None,
+                _signed_label(image) if image is not None else None,
+                replay_states.get(row.name, "unavailable"), reason))
+        return tuple(diagnostics)
 
     def compile(self, program: ProgramIR) -> Artifact:
         self.verify(program).require(evidence=self.evidence)
