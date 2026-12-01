@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -127,6 +128,21 @@ def main():
                   "core_uninstall_preserves_native":True,
                   "scope":"temporary relocated wheels, existing ten-family and 25-application preparation parity; no public release"}
         (qualified / "p02-relocated-runtime.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+        # Preserve the exact tested bytes, separate from the original Alpha bundle.
+        bundle = qualified / "p02-candidate-bundle"
+        bundle.mkdir(exist_ok=False)
+        wheels = []
+        for wheel in (cw,nw,extension):
+            target = bundle / wheel.name
+            shutil.copyfile(wheel,target)
+            wheels.append({"file":wheel.name,"sha256":hashlib.sha256(target.read_bytes()).hexdigest(),
+                           "record_entries":records[wheel.name]})
+        manifest = {"schema":"qcontract.p02-local-candidate/v1",
+                    "commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
+                    "wheels":wheels,"public_release_authorized":False,
+                    "scope":"experimentally relocated wheels, not a released distribution"}
+        (bundle/"manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
+
         print(json.dumps({"status":"passed","families":domains["families"],"applications":apps["matched"],
                           "cases":apps["expected_cases"],"record_entries":records}))
 
