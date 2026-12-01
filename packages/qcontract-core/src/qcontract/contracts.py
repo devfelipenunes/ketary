@@ -76,6 +76,24 @@ class ContractIR:
                 raise ValueError("duplicate claim name")
             names.add(claim.name)
 
+    @classmethod
+    def states(cls, width: int, /, **properties: Observable | str) -> "ContractIR":
+        """Named zero-input +1 Pauli eigenconditions, in declaration order."""
+        from .authoring_pilot import state_eigen
+        return cls(width, tuple(state_eigen(name, observable=value)
+                                for name, value in properties.items()))
+
+    @classmethod
+    def transitions(cls, width: int, /, **properties: tuple[Observable | str, Observable | str]) -> "ContractIR":
+        """Named all-input Pauli transitions, each pair (before, after)."""
+        from .authoring_pilot import transition
+        claims = []
+        for name, pair in properties.items():
+            if type(pair) is not tuple or len(pair) != 2:
+                raise ValueError("transition requires a (before, after) tuple")
+            claims.append(transition(name, before=pair[0], after=pair[1]))
+        return cls(width, tuple(claims))
+
     def to_data(self):
         return {"schema": SCHEMA, "width": self.width,
                 "claims": [c.to_data() for c in self.claims]}
