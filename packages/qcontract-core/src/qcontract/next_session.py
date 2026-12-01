@@ -79,6 +79,21 @@ class VerificationSession:
         self._prepared=None
     def clear(self):
         self._prepared=None;self._composition.clear()
+    def certify_transition(self, program: ProgramIR, claim: Claim, *, max_work: int = 2_000_000) -> tuple[ProgramIR, Claim, bytes]:
+        """Produce and independently replay a bounded Clifford transition leaf.
+
+        No admission of state-only claims, unavailable traces, or refutations.
+        The composition boundary still checks leaf identities and total budget.
+        """
+        from .portable_clifford import produce, replay
+        raw = produce(program, claim, max_work=max_work)
+        if raw is None:
+            raise ValueError("transition evidence unavailable within admitted scope or budget")
+        checked = replay(program, claim, raw, max_work=max_work)
+        if checked.status != "valid" or checked.verdict != "PASS":
+            raise ValueError(f"transition not established: {checked.status}/{checked.verdict}")
+        return program, claim, raw
+
     def compose(self,leaves,*,max_work=2_000_000,incremental=True):
         if type(incremental) is not bool:raise TypeError("incremental flag")
         return self._composition.check(leaves,max_work=max_work) if incremental else linear(leaves,max_work=max_work)
