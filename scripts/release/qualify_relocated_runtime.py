@@ -96,6 +96,14 @@ def main():
         cw = build(core, work / "core-wheel")
         nw = build(native, work / "native-wheel")
         records = {w.name: audit_record(w) for w in (cw,nw,extension)}
+        # Rebuild from fresh staging roots, not an existing build directory.
+        stage_core(work / "core-rebuild")
+        stage_native(work / "native-rebuild")
+        rebuilt = (build(work / "core-rebuild", work / "core-rebuild-wheel"),
+                   build(work / "native-rebuild", work / "native-rebuild-wheel"))
+        for original, repeat in zip((cw,nw), rebuilt, strict=True):
+            assert original.name == repeat.name and original.read_bytes() == repeat.read_bytes(), original.name
+        shutil.copyfile(ROOT / "p02-api-parity.json", qualified / "p02-api-parity.json")
         scripts = stage_tests(work)
         env = work / "venv"
         run(sys.executable, "-m", "venv", env)
@@ -125,7 +133,7 @@ def main():
         report = {"status":"passed","native_status":native_status,"domains":domains,
                   "applications":apps,"record_entries":records,
                   "core_after_native_uninstall":after,
-                  "core_uninstall_preserves_native":True,
+                  "core_uninstall_preserves_native":True,"pure_wheel_clean_rebuilds":2,
                   "scope":"temporary relocated wheels, existing ten-family and 25-application preparation parity; no public release"}
         (qualified / "p02-relocated-runtime.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         # Preserve the exact tested bytes, separate from the original Alpha bundle.
