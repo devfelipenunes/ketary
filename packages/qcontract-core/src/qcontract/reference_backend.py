@@ -59,21 +59,25 @@ def run(program):
         a = 1 << op.wires[0]
         if op.gate == "cx":
             b = 1 << op.wires[1]
-            for i in range(size):
-                if i & a and not i & b:
-                    j = i | b
-                    state[i],state[j] = state[j],state[i]
+            # Visit exactly the control=1,target=0 pairs in ascending order.
+            low,high=min(a,b),max(a,b)
+            for base in range(0,size,2*high):
+                for middle in range(0,high,2*low):
+                    start=base+middle+a
+                    for i in range(start,start+low):
+                        j=i|b
+                        state[i],state[j]=state[j],state[i]
         elif op.gate in ("h","x"):
-            for i in range(size):
-                if not i & a:
-                    j = i | a
-                    x,y = state[i],state[j]
-                    state[i],state[j] = ((x+y)*h,(x-y)*h) if op.gate=="h" else (y,x)
+            for base in range(0,size,2*a):
+                for i in range(base,base+a):
+                    j=i|a
+                    x,y=state[i],state[j]
+                    state[i],state[j]=((x+y)*h,(x-y)*h) if op.gate=="h" else (y,x)
         else:
             p = phases[op.gate]
-            for i in range(size):
-                if i & a:
-                    state[i] *= p
+            for base in range(a,size,2*a):
+                for i in range(base,base+a):
+                    state[i]*=p
     if not math.isclose(sum(abs(a)**2 for a in state),1,abs_tol=1e-10,rel_tol=0):
         raise ArithmeticError("state norm")
     return Result(program.digest,n,tuple(state))
