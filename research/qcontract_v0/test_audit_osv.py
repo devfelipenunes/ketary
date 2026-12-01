@@ -19,11 +19,11 @@ class OSVTests(unittest.TestCase):
             with self.assertRaises(ValueError):audit(p,lambda q:reply)
     def test_no_private_queries(self):
         i={"schema":"qcontract.component-inventory/v1","python":[{"name":"numpy","version":"1"},
-           {"name":"qcontract-alpha-local","version":"1"},{"name":"internal-private","version":"1"}],
+           {"name":"qcontract-p02-native-local","version":"1"},{"name":"qcontract-p02-core-local","version":"1"},{"name":"internal-private","version":"1"}],
            "cargo_resolution":{"root":"root"},"rust":[{"id":"root","source":None,"name":"local","version":"1"},
            {"id":"public","source":"registry+https://github.com/rust-lang/crates.io-index","name":"pyo3","version":"1"},
            {"id":"private","source":"git+https://private.invalid","name":"private","version":"1"}]}
         packages,local,unknown=components(i)
         self.assertEqual(set(packages),{("PyPI","numpy","1"),("crates.io","pyo3","1")})
-        self.assertEqual(len(local),2);self.assertEqual(len(unknown),2)
+        self.assertEqual(len(local),3);self.assertEqual(len(unknown),2)
 if __name__=="__main__":unittest.main()
