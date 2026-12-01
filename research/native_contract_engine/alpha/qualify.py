@@ -38,12 +38,12 @@ def audit_python(w):
         assert {n for n in names if n.startswith("_qcontract_native_api/")}==expected_files
         for name,row in manifest.items():
             path="_qcontract_native_api/__init__.py" if name=="public_api" else "_qcontract_native_api/_core/"+name+".py"
-            source=PROJECT/"api.py" if name=="public_api" else PROJECT/"runtime_sources"/(name+".py")
+            source=PROJECT/"src"/"_qcontract_native_api"/("__init__.py" if name=="public_api" else "_core/"+name+".py")
             assert source_sha(source)==row["source_sha256"]
             want=row.get("runtime_sha256",row["source_sha256"])
             assert hashlib.sha256(z.read(path)).hexdigest()==want
         assert "_qcontract_native_api/py.typed" in names
-        assert hashlib.sha256(z.read("_qcontract_native_api/__init__.pyi")).hexdigest()==manifest["public_api"]["stub_sha256"]==source_sha(PROJECT/"api.pyi")
+        assert hashlib.sha256(z.read("_qcontract_native_api/__init__.pyi")).hexdigest()==manifest["public_api"]["stub_sha256"]==source_sha(PROJECT/"src/_qcontract_native_api/__init__.pyi")
         return {"entries":len(names),"runtime_modules":len(manifest)-1,"sha256":sha(w)}
 def main():
     OUT.mkdir(exist_ok=False)

@@ -83,13 +83,13 @@ def main():
             run(exe,"-m","pip","check")
             result=smoke(exe,"qcontract",NATIVE)
             report={"status":"passed","commit":commit,"direct_core_build":True,
-                    "native_identity_extraction":True,"native_extraction_removed":True,"direct_native_build":True,
+                    "native_identity_extraction":True,"reference_sources_retired":True,"native_extraction_removed":True,"direct_native_build":True,
                     "pure_wheels_equal_to_tested_candidate":wheels,
                     "source_tree_sha256":hashlib.sha256(patch).hexdigest(),
                     "source_tree_matches_head":True,"core_smoke":result,
                     "remaining_consumer_inventory":inventory,
                     "canonical_sources_committed":True,"public_release_authorized":False,
-                    "scope":"clean checkout of committed canonical sources; reference extraction retained as a parity oracle only"}
+                    "scope":"clean checkout of committed canonical sources; reference source identities pinned in Git history"}
             (qualified/"p02-canonical-source.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
             print(json.dumps({"status":"passed","direct_core_build":True,
                               "matching_pure_wheels":len(wheels),
