@@ -223,6 +223,22 @@ jobs:
                       items=lines[0].split("depends on axioms:",1)[1].strip().strip("[]").split(",")
                       assert all(x.strip() in {"propext","Classical.choice","Quot.sound"} for x in items)
           PY
+      - name: Check evidence length accounting and conditional structured replay transport
+        working-directory: research/qcontract_lean
+        run: |
+          set -euo pipefail
+          lean EvidenceAccounting.lean 2>&1 | tee evidence-accounting-audit.txt
+          python - <<'PY'
+          from pathlib import Path
+          t=Path("evidence-accounting-audit.txt").read_text()
+          assert "sorryAx" not in t
+          for n in ("append_row_cost","incremental_cost","cap_decision","subtree_bound","nested_cap","structured_transport"):
+              lines=[s for s in t.splitlines() if ("."+n+"'") in s and "axiom" in s]
+              assert len(lines)==1,(n,lines)
+              if "depends on axioms:" in lines[0]:
+                  items=lines[0].split("depends on axioms:",1)[1].strip().strip("[]").split(",")
+                  assert all(x.strip() in {"propext","Classical.choice","Quot.sound"} for x in items)
+          PY
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -273,4 +289,5 @@ jobs:
             research/qcontract_lean/verified-envelope-audit.txt
             research/qcontract_lean/matrix-context-audit.txt
             research/qcontract_lean/grammar-bridge.json
+            research/qcontract_lean/evidence-accounting-audit.txt
           if-no-files-found: error
