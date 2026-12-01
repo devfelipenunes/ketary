@@ -23,27 +23,27 @@ def audit_python(w):
         names=z.namelist()
         assert z.testzip() is None and len(names)==len(set(names))
         assert not any(n.startswith("/") or ".." in pathlib.PurePosixPath(n).parts for n in names)
-        assert all(n.startswith("qcontract/") or ".dist-info/" in n for n in names)
+        assert all(n.startswith("_qcontract_native_api/") or ".dist-info/" in n for n in names)
         assert not any("/benchmark" in n or "/front_" in n or "/test_" in n for n in names)
         assert any(n.endswith("/licenses/LICENSE") for n in names)
-        manifest=json.loads(z.read("qcontract/runtime-manifest.json"))
+        manifest=json.loads(z.read("_qcontract_native_api/runtime-manifest.json"))
         # Compare the wheel's manifest against the independent stage record,
         # not merely against the hashes declared inside the wheel itself.
         expected = json.loads((OUT/"stage.json").read_text(encoding="utf-8"))["manifest"]
         assert manifest == expected
         assert len(manifest)==33 and "public_api" in manifest
-        expected_files={"qcontract/__init__.py","qcontract/__init__.pyi","qcontract/py.typed",
-                        "qcontract/runtime-manifest.json","qcontract/_core/__init__.py"}
-        expected_files.update("qcontract/_core/"+name+".py" for name in expected if name!="public_api")
-        assert {n for n in names if n.startswith("qcontract/")}==expected_files
+        expected_files={"_qcontract_native_api/__init__.py","_qcontract_native_api/__init__.pyi","_qcontract_native_api/py.typed",
+                        "_qcontract_native_api/runtime-manifest.json","_qcontract_native_api/_core/__init__.py"}
+        expected_files.update("_qcontract_native_api/_core/"+name+".py" for name in expected if name!="public_api")
+        assert {n for n in names if n.startswith("_qcontract_native_api/")}==expected_files
         for name,row in manifest.items():
-            path="qcontract/__init__.py" if name=="public_api" else "qcontract/_core/"+name+".py"
+            path="_qcontract_native_api/__init__.py" if name=="public_api" else "_qcontract_native_api/_core/"+name+".py"
             source=PROJECT/"api.py" if name=="public_api" else PROJECT/"runtime_sources"/(name+".py")
             assert source_sha(source)==row["source_sha256"]
             want=row.get("runtime_sha256",row["source_sha256"])
             assert hashlib.sha256(z.read(path)).hexdigest()==want
-        assert "qcontract/py.typed" in names
-        assert hashlib.sha256(z.read("qcontract/__init__.pyi")).hexdigest()==manifest["public_api"]["stub_sha256"]==source_sha(PROJECT/"api.pyi")
+        assert "_qcontract_native_api/py.typed" in names
+        assert hashlib.sha256(z.read("_qcontract_native_api/__init__.pyi")).hexdigest()==manifest["public_api"]["stub_sha256"]==source_sha(PROJECT/"api.pyi")
         return {"entries":len(names),"runtime_modules":len(manifest)-1,"sha256":sha(w)}
 def main():
     OUT.mkdir(exist_ok=False)
@@ -88,8 +88,7 @@ def main():
     # Build all three local wheels first; install the complete native profile
     # in one pip invocation. Dependencies resolve under the existing constraints.
     preview_stage=OUT/"preview-stage";preview_wheel=OUT/"preview-wheel";preview_wheel.mkdir()
-    run([sys.executable,ROOT/"research/qcontract_v0/stage_preview.py",preview_stage],env=env)
-    run([sys.executable,"-m","pip","wheel","--no-deps","--wheel-dir",preview_wheel,preview_stage],env=env)
+    run([sys.executable,"-m","pip","wheel","--no-deps","--wheel-dir",preview_wheel,ROOT/"packages/qcontract-core"],env=env)
     preview,=preview_wheel.glob("*.whl")
     with (OUT/"preview-original-record-audit.json").open("w",encoding="utf-8") as f:
         run([sys.executable,LAB/"wheel_audit10.py",preview_wheel],stdout=f)
@@ -149,8 +148,8 @@ def main():
     run([python,"-m","pip","install","mypy==1.15.0"],env=env)
     positive=OUT/"typing_positive.py"
     negative=OUT/"typing_negative.py"
-    positive.write_text("from qiskit import QuantumCircuit\nfrom qcontract import Contract, Pauli, prepare, Status\np=prepare(QuantumCircuit(2))\nr=p.check(Contract(requires=Pauli('IZ'), ensures=Pauli('IZ')))\nstatus: Status=r.status\np.verify(p.equivalent_to(p), p.action_matches(p,ancillas=(1,)))\nfrom qcontract import Plan, transition, pauli_on\nplan=Plan((transition('H property', before=pauli_on(2, ((0, 'Z'),)), after='IZ'),))\nplan.verify(p).require()\np.statuses(Contract(requires=pauli_on(2, ((0, 'Z'),)), ensures=Pauli('IZ')))\n",encoding="utf-8")
-    negative.write_text("from qiskit import QuantumCircuit\nfrom qcontract import prepare\np=prepare(QuantumCircuit(2))\np.check('not a contract')\n",encoding="utf-8")
+    positive.write_text("from qiskit import QuantumCircuit\nfrom _qcontract_native_api import Contract, Pauli, prepare, Status\np=prepare(QuantumCircuit(2))\nr=p.check(Contract(requires=Pauli('IZ'), ensures=Pauli('IZ')))\nstatus: Status=r.status\np.verify(p.equivalent_to(p), p.action_matches(p,ancillas=(1,)))\nfrom _qcontract_native_api import Plan, transition, pauli_on\nplan=Plan((transition('H property', before=pauli_on(2, ((0, 'Z'),)), after='IZ'),))\nplan.verify(p).require()\np.statuses(Contract(requires=pauli_on(2, ((0, 'Z'),)), ensures=Pauli('IZ')))\n",encoding="utf-8")
+    negative.write_text("from qiskit import QuantumCircuit\nfrom _qcontract_native_api import prepare\np=prepare(QuantumCircuit(2))\np.check('not a contract')\n",encoding="utf-8")
     args=[python,"-m","mypy","--strict","--follow-imports=silent","--disable-error-code=import-untyped","--no-incremental"]
     good=run([*args,positive],cwd=OUT,env=env,capture_output=True,text=True)
     bad=subprocess.run([str(x) for x in [*args,negative]],cwd=OUT,env=env,capture_output=True,text=True)

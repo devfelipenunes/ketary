@@ -4,8 +4,8 @@ import importlib.util
 import inspect
 import json
 from pathlib import Path
-import qcontract
-import qcontract_v0_preview as core
+import _qcontract_native_api as qcontract
+import qcontract as core
 
 def check():
     baseline=json.loads((Path(__file__).resolve().parents[2]/"docs/qcontract/v0-api-baseline.json").read_text(encoding="utf-8"))
@@ -15,6 +15,7 @@ def check():
         assert md.version(spec["distribution"])==spec["version"]
         assert all(hasattr(module,n) for n in spec["exports"])
         assert len(spec["exports"])==len(set(spec["exports"]))
+    assert set(core.__all__)==set(baseline["core"]["exports"])
     assert set(qcontract.__all__)==set(baseline["native"]["exports"])
     assert qcontract.__version__==baseline["native"]["version"]
     assert md.version(baseline["native_extension"]["distribution"])==baseline["native_extension"]["version"]

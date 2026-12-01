@@ -4,7 +4,7 @@ from dataclasses import replace
 from fractions import Fraction
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Clifford,PauliList
-from qcontract import (prepare,Pauli,Contract,StateEigen,Plan,Named,transition,invariant,zero_input,
+from _qcontract_native_api import (prepare,Pauli,Contract,StateEigen,Plan,Named,transition,invariant,zero_input,
                        clean_ancillas,pauli_on,Separable,SumTransition,NoiseAfter,ZBranch,Correctable)
 def main():
     checks=0

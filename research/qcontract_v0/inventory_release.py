@@ -29,7 +29,7 @@ def main():
     rows=python["components"]
     def normalize(name):return name.lower().replace("_","-").replace(".","-")
     names={normalize(p["name"]) for p in rows}
-    assert {"qcontract-native-alpha-local","qcontract-alpha-local","qcontract-v0-preview-local"}<=names
+    assert {"qcontract-native-alpha-local","qcontract-p02-native-local","qcontract-p02-core-local"}<=names
     assert "qiskit" not in names
     manifest=json.loads((root/"bundle/manifest.json").read_text(encoding="utf-8"))
     out={"schema":"qcontract.component-inventory/v1","commit":manifest["commit"],

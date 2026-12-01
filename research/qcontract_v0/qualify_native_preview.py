@@ -3,9 +3,9 @@ import pathlib
 import sys
 import json
 from fractions import Fraction
-from qcontract_v0_preview.models import ProgramIR,Operation,Observable
-from qcontract_v0_preview.contracts import Claim,ContractIR
-from qcontract_v0_preview import domains as d,verify
+from qcontract.models import ProgramIR,Operation,Observable
+from qcontract.contracts import Claim,ContractIR
+from qcontract import domains as d,verify
 import importlib.util
 
 def verify_program(program,plan,**kw):
@@ -16,15 +16,16 @@ def verify_program(program,plan,**kw):
 def main():
     assert sys.flags.isolated
     assert importlib.util.find_spec('qiskit') is None
-    import qcontract,qcontract_v0_preview
+    import _qcontract_native_api as qcontract
+    import qcontract as qcontract_v0_preview
     assert pathlib.Path(qcontract_v0_preview.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
     assert pathlib.Path(qcontract.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())
     import runpy
     compatibility=runpy.run_path(str(pathlib.Path(__file__).with_name("check_api_baseline.py")))["check"]()
     # The removed frontend must never be imported, even if present on sys.path.
-    from qcontract._core.native9 import RustSession
-    from qcontract._core.facade17 import signed
-    from qcontract._core.planner19 import snapshot_id
+    from _qcontract_native_api._core.native9 import RustSession
+    from _qcontract_native_api._core.facade17 import signed
+    from _qcontract_native_api._core.planner19 import snapshot_id
     import hashlib,struct
     assert not hasattr(RustSession,"from_circuit")
     assert signed("IZ",2)==(0,1,0)
@@ -59,7 +60,7 @@ def main():
         try: verify_program(p,plan,references=refs)
         except ValueError: pass
         else: raise AssertionError("reference admission")
-    from qcontract_v0_preview.verification_summary import summarize
+    from qcontract.verification_summary import summarize
     summary=summarize(p,plan,engine="native",references={p.digest:p})
     assert len(summary["rows"])==10
     assert all(r["status"]=="PASS" and not r["evidence"]["independently_replayed"]

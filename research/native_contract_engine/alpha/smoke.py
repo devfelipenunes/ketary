@@ -4,7 +4,7 @@ import json,sys,time
 from dataclasses import replace
 from fractions import Fraction
 from qiskit import QuantumCircuit
-from qcontract import Pauli,Contract,StateEigen,CleanInput,Separable,ZBranch,SumTransition,NoiseAfter,Correctable,prepare
+from _qcontract_native_api import Pauli,Contract,StateEigen,CleanInput,Separable,ZBranch,SumTransition,NoiseAfter,Correctable,prepare
 
 def main():
     checks=0
@@ -115,5 +115,5 @@ def main():
     else:raise AssertionError("historical native distribution installed")
     check("qcontract_native_alpha" in sys.modules and "ketary_native_research" not in sys.modules)
     check("ketary" not in sys.modules and "benchmark" not in sys.modules and "native9" not in sys.modules)
-    print(json.dumps({"checks":checks,"distribution":md.version("qcontract-alpha-local"),"native":md.version("qcontract-native-alpha-local"),"qiskit":md.version("qiskit"),"scope":"isolated installed wheels, ten admitted families, GHZ through 64, Bernstein-Vazirani, immutable snapshot, replay and invalid requests"},indent=2))
+    print(json.dumps({"checks":checks,"distribution":md.version("qcontract-p02-native-local"),"native":md.version("qcontract-native-alpha-local"),"qiskit":md.version("qiskit"),"scope":"isolated installed wheels, ten admitted families, GHZ through 64, Bernstein-Vazirani, immutable snapshot, replay and invalid requests"},indent=2))
 if __name__=="__main__":main()

@@ -8,10 +8,10 @@ import json,random,statistics,time
 from dataclasses import replace
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Clifford,PauliList
-from qcontract import Contract,StateEigen,prepare
-from qcontract._core.qualified30 import Report,validate as validate_base
-from qcontract._core.qualified31 import validate as validate_outer
-from qcontract._core.consolidated12 import Engine as Legacy
+from _qcontract_native_api import Contract,StateEigen,prepare
+from _qcontract_native_api._core.qualified30 import Report,validate as validate_base
+from _qcontract_native_api._core.qualified31 import validate as validate_outer
+from _qcontract_native_api._core.consolidated12 import Engine as Legacy
 
 def reference(p,specs,budget):
     core=p._engine.base.prepared;s=core.session;n=s.width
