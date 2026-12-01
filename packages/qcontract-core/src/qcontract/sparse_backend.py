@@ -92,7 +92,10 @@ def run_sparse(program,*,max_support=MAX_SUPPORT,max_work=MAX_WORK):
             state={i^a:v for i,v in state.items()}
         else:
             p=phases[op.gate]
-            state={i:v*p if i&a else v for i,v in state.items()}
+            # Phase gates preserve keys, support and iteration order. No
+            # additional amplitude map is needed; keep the same multiplication.
+            for i,v in state.items():
+                if i&a:state[i]=v*p
         peak=max(peak,len(state))
     if not isclose(sum(abs(v)**2 for v in state.values()),1,abs_tol=1e-10,rel_tol=0):
         raise ArithmeticError("state norm")
