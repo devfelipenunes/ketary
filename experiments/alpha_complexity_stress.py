@@ -206,6 +206,70 @@ def sparse_boundary():
         expanded=ProgramIR(n,p.operations+(Operation("h",(16,)),))
         rejects(lambda:execute(expanded,ExecutionPolicy(backend="sparse",max_support=65536)))
         yield dict(width=n,support=65536,work=u.work,ms=ms,one_below_rejected=True,one_extra_h_rejected=True)
+def scalable_evidence():
+    # Diagnostic only: existing certificates vs a checkpoint witness whose
+    # independent checker recomputes EVERY gate. Not a succinct proof.
+    from qcontract.portable_clifford import independent_step
+    from hashlib import sha256
+    def encoded(o):return [o.x,o.z,o.sign]
+    def verify_checkpoints(program,claim,raw,*,max_work):
+        if len(raw)>1_000_000:return "invalid"
+        try:
+            obj=json.loads(raw)
+            if canonical(obj)!=raw or set(obj)!={"schema","program","claim","chunk","points"}:return "invalid"
+            if obj["schema"]!="experimental-checkpoints/v1" or obj["program"]!=program.digest or canonical(obj["claim"])!=canonical(claim.to_data()):return "invalid"
+            if claim.domain!="transition" or type(obj["chunk"]) is not int or not 1<=obj["chunk"]<=4096:return "invalid"
+            if any(o.gate not in NAMES for o in program.operations):return "unavailable"
+            if len(program.operations)>max_work:return "exhausted"
+            expected=(len(program.operations)+obj["chunk"]-1)//obj["chunk"]
+            if type(obj["points"]) is not list or len(obj["points"])!=expected:return "invalid"
+            cur=claim.after;idx=0
+            for j,op in enumerate(reversed(program.operations),1):
+                cur=independent_step(cur,op)
+                if j%obj["chunk"]==0 or j==len(program.operations):
+                    if canonical(obj["points"][idx])!=canonical([j,*encoded(cur)]):return "invalid"
+                    idx+=1
+            return "valid" if cur==claim.before else "refuted"
+        except (ValueError,TypeError,KeyError,RecursionError,OverflowError):return "invalid"
+    for n,k in ((32,8192),(128,32768),(512,32768),(1024,100000)):
+        for seed in (17,31):
+            p=random_program(n,k,seed+4000,True);rng=random.Random(n+seed)
+            before=Observable(n,rng.getrandbits(n),rng.getrandbits(n),seed%2)
+            after=obs(tableau(p)(pauli(before)),n)
+            claim=transition("original",before=before,after=after)
+            # Produce intermediate points with external Stim, not replay.
+            # Segment direction follows U_i P_i U_i^dagger = P_{i+1}.
+            sess=VerificationSession();leaves=[];points=[];cur=before;chunk=4096;raw_bytes=0
+            start=time.perf_counter_ns()
+            # Equal segments from the END make reverse replay checkpoints agree.
+            cuts=list(range(k,0,-chunk));cuts=sorted([0,*cuts])
+            for i,(a,b) in enumerate(zip(cuts,cuts[1:])):
+                part=ProgramIR(n,p.operations[a:b])
+                nxt=obs(tableau(part)(pauli(cur)),n)
+                leaf=sess.certify_transition(part,transition(str(i),before=cur,after=nxt))
+                raw_bytes+=len(leaf[2]);leaves.append(leaf)
+                need(raw_bytes<=128_000_000,"diagnostic evidence byte cap")
+                points.append([k-a,*encoded(cur)]);cur=nxt
+            need(cur==after,"external segment composition")
+            prep_ms=(time.perf_counter_ns()-start)/1e6
+            leaves=tuple(leaves)
+            traditional,traditional_ms=timed(lambda:sess.compose(leaves,incremental=False))
+            need(traditional.status==("valid" if raw_bytes<=16_000_000 else "unavailable"),"composition admission")
+            if traditional.status=="valid":need(traditional.program==p and traditional.claim.before==before and traditional.claim.after==after and traditional.checked_steps==k,"composition identity")
+            witness=canonical(dict(schema="experimental-checkpoints/v1",program=p.digest,claim=claim.to_data(),chunk=chunk,points=list(reversed(points))))
+            status,check_ms=timed(lambda:verify_checkpoints(p,claim,witness,max_work=k))
+            need(status=="valid","full independent checkpoint replay")
+            need(verify_checkpoints(p,claim,witness,max_work=k-1)=="exhausted","budget bypass")
+            mutated=json.loads(witness);mutated["points"][-1][-1]^=1
+            need(verify_checkpoints(p,claim,canonical(mutated),max_work=k)=="invalid","checkpoint tamper")
+            mutated=json.loads(witness);mutated["points"].reverse()
+            need(verify_checkpoints(p,claim,canonical(mutated),max_work=k)=="invalid","reordered checkpoints")
+            altered=ProgramIR(n,p.operations[:-1]+(Operation("x",(0,)),))
+            if altered!=p:need(verify_checkpoints(altered,claim,witness,max_work=k)=="invalid","program substitution")
+            bad=transition("original",before=Observable(n,before.x,before.z,1-before.sign),after=after)
+            mutated=json.loads(witness);mutated["claim"]=bad.to_data()
+            need(verify_checkpoints(p,bad,canonical(mutated),max_work=k)=="refuted","false endpoint acceptance")
+            yield dict(width=n,gates=k,seed=seed,segments=len(leaves),legacy_bytes=raw_bytes,legacy_status=traditional.status,legacy_ms=traditional_ms,checkpoint_bytes=len(witness),checkpoint_ms=check_ms,prep_ms=prep_ms,checked_steps=k,checkpoint_sha256=sha256(witness).hexdigest(),tamper_rejected=True)
 def main():
     task,out=sys.argv[1:];rows=[];error=None
     try:
