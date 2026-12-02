@@ -87,7 +87,9 @@ def grade(text,arm,phase):
     return dict(valid_python_subset=True,correct=correct,fidelity=fidelity,paired_sector_probability=parity,amplitudes=[[float(a.real),float(a.imag)] for a in state],operations=ops,feedback="correct" if correct else f"State fidelity {fidelity:.6f}; paired-sector probability {parity:.6f}. Correct the implementation, not the required state.")
 
 def main():
-    tag,out=sys.argv[1:];mid,revision=MODELS[tag]
+    tag,out,*modes=sys.argv[1:];mid,revision=MODELS[tag]
+    mode=modes[0] if modes else "amplitude"
+    need(mode in ("amplitude","semantics","translation"),"mode")
     torch.manual_seed(42);torch.set_num_threads(2)
     tok=AutoTokenizer.from_pretrained(mid,revision=revision,trust_remote_code=False)
     model=AutoModelForCausalLM.from_pretrained(mid,revision=revision,trust_remote_code=False,use_safetensors=True,torch_dtype=torch.bfloat16).eval()
@@ -100,6 +102,15 @@ def main():
             example = ("from qiskit import QuantumCircuit\nc = QuantumCircuit(2)\nc.x(1)\nresult = c" if arm=="qiskit" else
                        "from qcontract import Circuit\nc = Circuit(2)\nc.x(1)\nresult = c.snapshot()")
             prompt = prompt + "\nSyntax example for a DIFFERENT task (prepare |10>):\n" + example + "\nNow solve the original paired-state task, not the example. Use exactly the shown SDK import and final assignment. Return only the new short code."
+            if mode=="semantics":
+                # Identical SDK-neutral gate descriptions, no task-specific answer.
+                prompt+="\nGate reference: H creates equal superpositions from a basis state; X flips a bit; CX flips target only when control is one; Z gives |1> a minus sign; S gives |1> phase i; T gives |1> phase exp(i*pi/4); sdg and tdg are inverses. Mentally track both occupied basis states and their relative phase before emitting code."
+            elif mode=="translation":
+                # Positive control: supply a correct mathematical plan, measure only API translation.
+                plan="H on wire 0, then CX with control 0 and target 1"
+                if name=="paired-negative":plan+=", then Z on wire 0"
+                if name=="paired-complex":plan+=", then T on wire 0"
+                prompt+="\nThe mathematical plan is supplied for this translation-only control: "+plan+". Translate exactly this ordered gate plan into the requested SDK."
             messages=[{"role":"user","content":prompt}];attempts=[]
             for attempt in range(2):
                 rendered=tok.apply_chat_template(messages,tokenize=False,add_generation_prompt=True)
@@ -117,7 +128,7 @@ def main():
                     feedback += " Computed amplitudes in order |00>, |01>, |10>, |11> (real, imaginary): "+json.dumps(scored["amplitudes"])+". Compare every amplitude with the original target, accounting for global phase. Keep the target unchanged."
                 messages.extend([{"role":"assistant","content":completion},{"role":"user","content":"Validation feedback: "+feedback+" Return corrected Python for the same original task and API."}])
             rows.append(dict(task=name,arm=arm,attempts=attempts,success=attempts[-1]["grade"]["correct"]))
-    result=dict(schema="qcontract.model-amplitude-feedback/v1",dtype="bfloat16",scope="larger model pilot; same public tasks and example-guided prompts; model size, dtype and SDK version differ from historical probe; real model generations and bounded interpretation of SDK gate calls; 3 public paired state tasks, 2 arms per model, one repair attempt; not autonomous agents, chemistry optimization or human productivity",model=mid,revision=revision,versions={x:md.version(x) for x in ("torch","transformers","qiskit","qcontract-p02-core-local","numpy")},rows=rows)
+    result=dict(schema="qcontract.model-amplitude-feedback/v1",dtype="bfloat16",mode=mode,scope="three public paired state tasks; amplitude baseline vs SDK-neutral gate semantics or supplied-plan translation control; supplied plans intentionally solve the math and cannot measure independent problem solving; bounded SDK interpretation, not human productivity",model=mid,revision=revision,versions={x:md.version(x) for x in ("torch","transformers","qiskit","qcontract-p02-core-local","numpy")},rows=rows)
     Path(out).write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(dict(model=mid,revision=revision,trials=len(rows),success={arm:sum(r["success"] for r in rows if r["arm"]==arm) for arm in DOCS},first_attempt={arm:sum(r["attempts"][0]["grade"]["correct"] for r in rows if r["arm"]==arm) for arm in DOCS},generations=sum(len(r["attempts"]) for r in rows))))
 if __name__=="__main__":main()
