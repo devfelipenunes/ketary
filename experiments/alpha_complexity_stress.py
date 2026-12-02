@@ -166,6 +166,46 @@ def synthesis():
             need(r.within_tolerance==(r.estimated_error<=.025),"admission")
             if old.within_tolerance:need(r.within_tolerance and len(r.program.operations)<=len(old.program.operations),"incumbent regression")
             yield dict(axis=axis,angle=angle,admitted=r.within_tolerance,old_admitted=old.within_tolerance,error=delta,gates=len(r.program.operations),ms=ms)
+def certificate_boundary():
+    # Explicit trace boundary and report splitting; no new proof format.
+    for n in (32,128,1024):
+        for k in (4095,4096,4097):
+            p=random_program(n,k,900+n+k,True)
+            after=Observable(n,1,1);before=obs(tableau(p).inverse()(pauli(after)),n)
+            plan=ContractIR(n,(transition("fixed",before=before,after=after),))
+            sess=VerificationSession()
+            r,ms=timed(lambda:sess.evaluate(p,plan,engine="wide-clifford",evidence=True))
+            need(r.accepted,"verdict mismatch")
+            need(r.portable_evidence_complete==(k<=4096),"unexpected trace boundary")
+            if k>4096:rejects(lambda:r.require(evidence=True),ValueError)
+            yield dict(kind="trace",width=n,gates=k,complete=r.portable_evidence_complete,bytes=len(r.wide_evidence),ms=ms)
+    n=128;p=random_program(n,4096,1239,True);inv=tableau(p).inverse();rng=random.Random(193)
+    claims=[]
+    for i in range(64):
+        a=Observable(n,rng.getrandbits(n),rng.getrandbits(n))
+        claims.append(transition(str(i),before=obs(inv(pauli(a)),n),after=a))
+    sess=VerificationSession()
+    whole=sess.evaluate(p,ContractIR(n,tuple(claims)),engine="wide-clifford",evidence=True)
+    need(whole.accepted,"whole verdict")
+    for group in (8,16,32):
+        complete=0;size=0;t=time.perf_counter_ns()
+        for i in range(0,64,group):
+            plan=ContractIR(n,tuple(claims[i:i+group]))
+            r=sess.evaluate(p,plan,engine="wide-clifford",evidence=True)
+            need(r.accepted,"partition verdict")
+            checked=check_report(p,plan,r.wide_evidence)
+            complete+=sum(row.status=="valid" for row in checked.rows);size+=len(r.wide_evidence)
+        yield dict(kind="partition",width=n,gates=4096,claims=64,group=group,independently_replayed=complete,total_bytes=size,ms=(time.perf_counter_ns()-t)/1e6,whole_complete=whole.portable_evidence_complete)
+def sparse_boundary():
+    for n in (32,128,1024):
+        p=ProgramIR(n,tuple(Operation("h",(i,)) for i in range(16)))
+        (v,u),ms=timed(lambda:execute(p,ExecutionPolicy(backend="sparse",max_support=65536)))
+        need(len(v.amplitudes)==65536 and u.peak_support==65536,"support maximum")
+        need(all(i==j and abs(a-1/256)<1e-12 for j,(i,a) in enumerate(v.amplitudes)),"analytic maximum support")
+        rejects(lambda:execute(p,ExecutionPolicy(backend="sparse",max_support=65535)))
+        expanded=ProgramIR(n,p.operations+(Operation("h",(16,)),))
+        rejects(lambda:execute(expanded,ExecutionPolicy(backend="sparse",max_support=65536)))
+        yield dict(width=n,support=65536,work=u.work,ms=ms,one_below_rejected=True,one_extra_h_rejected=True)
 def main():
     task,out=sys.argv[1:];rows=[];error=None
     try:
