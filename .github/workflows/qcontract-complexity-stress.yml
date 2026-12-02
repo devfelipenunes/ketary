@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'experiments/alpha_complexity_stress.py'
+      - 'packages/qcontract-core/src/qcontract/specialized_evidence.py'
+      - 'packages/qcontract-core/src/qcontract/sdk_workflow.py'
+      - 'docs/qcontract/preview_examples/test_sdk_algorithm_project.py'
       - '.github/workflows/qcontract-complexity-stress.yml'
   workflow_dispatch:
 permissions:
