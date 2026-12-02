@@ -506,6 +506,134 @@ def qcec_stress():
                 q,qt=timed(native);m,mt=timed(external)
                 need(q in (want,"INCONCLUSIVE","UNSUPPORTED") and m in (want,"INCONCLUSIVE"),"incorrect equivalence")
                 yield dict(width=n,seed=seed,gates=len(a.operations),case=case,expected=want,qcontract=q,qcec=m,qcontract_ms=qt,qcec_ms=mt)
+def factorization_heldout():
+    """Independent C1/C2, all phase residues, signed non-invariant images.
+    A contiguous diagonal block conjugates a transverse Pauli into multiple
+    distinct Paulis iff any transverse site's residue is odd. Clifford
+    conjugation preserves distinctness. This is NOT general Clifford+T.
+    """
+    from qcontract.portable_clifford import independent_step
+    from qiskit.quantum_info import Pauli
+    def decide(p,claim,budget):
+        if type(budget) is not int or not 1<=budget<=2_000_000:raise ValueError("budget")
+        if claim.domain!="transition" or claim.before.width!=p.width or claim.after.width!=p.width:return "UNSUPPORTED"
+        if len(p.operations)>budget:return "INCONCLUSIVE"
+        indices=[i for i,o in enumerate(p.operations) if o.gate in ("t","tdg")]
+        if not indices:return "UNSUPPORTED"
+        a,b=indices[0],indices[-1]+1
+        if b-a!=len(indices):return "UNSUPPORTED"
+        cur=claim.after
+        for o in reversed(p.operations[b:]):cur=independent_step(cur,o)
+        residues={}
+        for o in p.operations[a:b]:
+            wire=o.wires[0];residues[wire]=(residues.get(wire,0)+(1 if o.gate=="t" else -1))%8
+        for wire,k in residues.items():
+            if cur.x&(1<<wire) and k%2:return "FAIL"
+            for _ in range(k//2):cur=independent_step(cur,Operation("s",(wire,)))
+        for o in reversed(p.operations[:a]):cur=independent_step(cur,o)
+        return "PASS" if cur==claim.before else "FAIL"
+    def mat(o):
+        return Pauli(("-" if o.sign else "+")+"".join("IXZY"[((o.x>>i)&1)+2*((o.z>>i)&1)] for i in reversed(range(o.width)))).to_matrix()
+    for n in (2,4,8,16,64,128,1024):
+        for seed in (101,307,911):
+            rng=random.Random(seed+n)
+            c1=random_program(n,3*n,seed+123,True);c2=random_program(n,5*n,seed+987,True)
+            tab1=tableau(c1).inverse();tab2=tableau(c2)
+            # Every residue 0..7 appears for n>=8; mixed T and TDG sequences.
+            residues=[(i+seed)%8 for i in range(n)]
+            seq=[]
+            for i,k in enumerate(residues):
+                for _ in range(k):seq.append(Operation("t",(i,)))
+                seq.extend((Operation("t",(i,)),Operation("tdg",(i,))))
+            rng.shuffle(seq)
+            p=c1.then(ProgramIR(n,tuple(seq))).then(c2)
+            odd_mask=sum(1<<i for i,k in enumerate(residues) if k%2)
+            # Independent Stim oracle for the Clifford image on the admitted
+            # Pauli-preserving portion, and exact tensor-product criterion otherwise.
+            diagonal=stim.Circuit();diagonal.append("I",[n-1])
+            for i,k in enumerate(residues):
+                for _ in range(k//2):diagonal.append("S",[i])
+            dt=stim.Tableau.from_circuit(diagonal).inverse()
+            checks=0;positive=negative=nonpauli=0;different=0;sign_changes=0
+            u=Operator(to_qiskit(p)).data if n<=8 else None
+            start=time.perf_counter_ns()
+            for q in range(24):
+                x=rng.getrandbits(n);z=rng.getrandbits(n);sign=rng.randrange(2)
+                if q%3!=2:x&=~odd_mask
+                elif odd_mask:x|=odd_mask&-odd_mask
+                mid=Observable(n,x,z,sign)
+                after=obs(tab2(pauli(mid)),n)
+                if x&odd_mask:
+                    before=Observable(n,rng.getrandbits(n),rng.getrandbits(n),rng.randrange(2));want="FAIL";nonpauli+=1
+                else:
+                    before=obs(tab1(dt(pauli(mid))),n)
+                    if q%3==1:before=Observable(n,before.x,before.z,1-before.sign);want="FAIL"
+                    else:want="PASS"
+                if u is not None:
+                    delta=np.max(abs(u.conj().T@mat(after)@u-mat(before)))
+                    need(("PASS" if delta<1e-9 else "FAIL")==want,"heldout matrix oracle")
+                claim=transition("heldout",before=before,after=after)
+                need(decide(p,claim,len(p.operations))==want,"heldout exact parity")
+                need(decide(p,claim,len(p.operations)-1)=="INCONCLUSIVE","quota")
+                positive+=want=="PASS";negative+=want=="FAIL";different+=(before.x,before.z)!=(after.x,after.z);sign_changes+=before.sign!=after.sign;checks+=1
+            interleaved=ProgramIR(n,(Operation("t",(0,)),Operation("h",(0,)),Operation("tdg",(0,))))
+            need(decide(interleaved,claim,10)=="UNSUPPORTED","interleaved admission")
+            yield dict(width=n,seed=seed,gates=len(p.operations),checks=checks,positive=positive,negative=negative,nonpauli=nonpauli,different_images=different,sign_changes=sign_changes,ms=(time.perf_counter_ns()-start)/1e6)
+def equivalence_reduction():
+    """Exact common-prefix/suffix cancellation, plus residual Clifford
+    generator images. Up-to-phase equivalence only; no strict-phase claim.
+    Non-Clifford residuals stay on the existing verifier.
+    """
+    from qcontract import verify
+    from qcontract.domains import NamedDomain,Equivalent,Reference
+    from mqt import qcec
+    from qcontract.portable_clifford import independent_step
+    def residual(a,b):
+        x,y=a.operations,b.operations;i=0
+        while i<min(len(x),len(y)) and x[i]==y[i]:i+=1
+        x,y=x[i:],y[i:];j=0
+        while j<min(len(x),len(y)) and x[-1-j]==y[-1-j]:j+=1
+        if j:x,y=x[:-j],y[:-j]
+        return ProgramIR(a.width,x),ProgramIR(b.width,y)
+    def exact(a,b):
+        x,y=residual(a,b)
+        if any(o.gate not in NAMES for o in x.operations+y.operations):return "UNSUPPORTED",len(x.operations)+len(y.operations)
+        n=x.width
+        # Equal conjugation on 2n Pauli generators iff unitaries differ
+        # by scalar phase. Use independent step, not the external comparator.
+        for i in range(n):
+            for q in (Observable(n,1<<i,0),Observable(n,0,1<<i)):
+                l=r=q
+                for o in reversed(x.operations):l=independent_step(l,o)
+                for o in reversed(y.operations):r=independent_step(r,o)
+                if l!=r:return "FAIL",len(x.operations)+len(y.operations)
+        return "PASS",len(x.operations)+len(y.operations)
+    for n in (4,8,16,32,64):
+        for seed in (17,31,307):
+            a=random_program(n,8*n,seed)
+            head=random_program(n,4*n,seed+321);tail=random_program(n,4*n,seed+654)
+            empty=ProgramIR(n)
+            for case,l,r,want in (
+                ("phase-tail",a,a.then(ProgramIR(n,tuple(Operation(g,(0,)) for g in ("x","z","x","z")))),"PASS"),
+                ("mutant-tail",a,a.then(ProgramIR(n,(Operation("x",(0,)),))),"FAIL"),
+                ("internal-CX-inverse",head.then(ProgramIR(n,(Operation("cx",(0,1)),Operation("cx",(0,1))))).then(tail),head.then(tail),"PASS"),
+                ("internal-HZH",head.then(ProgramIR(n,(Operation("h",(0,)),Operation("z",(0,)),Operation("h",(0,))))).then(tail),head.then(ProgramIR(n,(Operation("x",(0,)),))).then(tail),"PASS"),
+                ("internal-HXH-mutant",head.then(ProgramIR(n,(Operation("h",(0,)),Operation("x",(0,)),Operation("h",(0,))))).then(tail),head.then(ProgramIR(n,(Operation("x",(0,)),))).then(tail),"FAIL"),
+                ("nonclifford-residual",head.then(ProgramIR(n,(Operation("t",(0,)),))).then(tail),head.then(tail),"FAIL")):
+                (got,rg),ms=timed(lambda:exact(l,r))
+                plan=ContractIR(n,(NamedDomain("equivalent",Equivalent(Reference(n,r.digest),strict=False)),))
+                native,nt=timed(lambda:verify(l,plan,engine="native",references={r.digest:r},max_work=2_000_000)[0].status)
+                ql,qr=to_qiskit(l),to_qiskit(r)
+                def external():
+                    v=str(qcec.verify(ql,qr,method="alternating",timeout=5).equivalence).split(".")[-1].lower()
+                    return "PASS" if v in ("equivalent","equivalent_up_to_global_phase") else "FAIL" if v=="not_equivalent" else "INCONCLUSIVE"
+                ext,et=timed(external)
+                if n<=8:
+                    u,v=Operator(ql).data,Operator(qr).data
+                    need(("PASS" if abs(abs(np.trace(u.conj().T@v))/(1<<n)-1)<1e-9 else "FAIL")==want,"matrix oracle")
+                need(got==(want if case!="nonclifford-residual" else "UNSUPPORTED"),"exact residual admission")
+                need(native in (want,"INCONCLUSIVE","UNSUPPORTED") and ext in (want,"INCONCLUSIVE"),"wrong comparator")
+                yield dict(width=n,seed=seed,case=case,expected=want,native=native,qcec=ext,reduced=got,combined=got if got!="UNSUPPORTED" else native,residual_gates=rg,source_gates=len(l.operations),target_gates=len(r.operations),reduced_ms=ms,native_ms=nt,qcec_ms=et)
 def main():
     task,out=sys.argv[1:];rows=[];error=None
     try:
