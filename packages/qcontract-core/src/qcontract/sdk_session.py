@@ -86,9 +86,9 @@ class SDKSession:
                 rows.append(SDKRow(c.name,"residual-"+r.route,r.status,q,r.work))
             else:rows.append(SDKRow(c.name,"unsupported","UNSUPPORTED",q,0))
         return SDKReport(program.digest,plan.digest,tuple(rows),raw,status)
-    def execute_verified(self,program,plan,*,execution_policy,portable=True,max_work=2_000_000,references=None):
+    def execute_verified(self,program,plan,*,execution_policy,portable=True,max_work=2_000_000,references=None,interval=0):
         if type(execution_policy) is not ExecutionPolicy:raise TypeError("execution policy")
-        report=self.verify(program,plan,portable=portable,max_work=max_work,references=references).require(portable=portable)
+        report=self.verify(program,plan,portable=portable,max_work=max_work,references=references,interval=interval).require(portable=portable)
         result,usage=execute(program,execution_policy)
         if result.program_digest!=report.program_digest:raise RuntimeError("execution identity")
         return report,result,usage
