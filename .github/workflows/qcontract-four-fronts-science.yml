@@ -1,0 +1,54 @@
+name: QContract precision and larger scientific applications
+on:
+  pull_request:
+    paths:
+      - 'experiments/four_fronts_science.py'
+      - '.github/workflows/qcontract-four-fronts-science.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  science:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [precision, qaoa, chemistry]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install exact candidate wheel
+        run: |
+          python -m pip wheel --no-deps --wheel-dir wheel ./packages/qcontract-core
+          python research/native_contract_engine/wheel_audit10.py wheel > audit.json
+          sha256sum wheel/*.whl > wheel.sha256
+          python -m venv env
+          env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt wheel/*.whl qiskit==2.6.2 pyscf==2.10.0
+          env/bin/python -m pip check
+          env/bin/python -m pip freeze > environment.txt
+          git rev-parse HEAD > commit.txt
+      - name: Execute scientific pilot
+        run: |
+          cpu=$(env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
+          taskset -c "$cpu" env/bin/python -I experiments/four_fronts_science.py "${{ matrix.task }}" results.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qcontract-four-fronts-${{ matrix.task }}
+          path: |
+            results.json
+            audit.json
+            wheel.sha256
+            environment.txt
+            commit.txt
+          if-no-files-found: error
