@@ -76,7 +76,7 @@ def molecular():
                 assert loss>=float(exact)-1e-8
                 candidates.append((loss,angles,err))
             best=min(candidates)
-            rows.append(dict(molecule=atom+"H",distance_angstrom=d,casci_ha=float(exact),rhf_ha=float(mf.e_tot),energy_ha=best[0],gap_ha=best[0]-float(exact),angles=best[1],cases=len(candidates),max_error=max(x[2] for x in candidates)))
+            rows.append(dict(molecule="H2" if atom=="H" else "LiH",distance_angstrom=d,casci_ha=float(exact),rhf_ha=float(mf.e_tot),energy_ha=best[0],gap_ha=best[0]-float(exact),angles=best[1],cases=len(candidates),max_error=max(x[2] for x in candidates)))
     return dict(scope="PySCF STO-3G H2 full active orbitals and LiH CAS(2e,2o), 2 determinant-index wires, finite Ry ansatz; exact CASCI reference, not chemical accuracy promise",rows=rows)
 
 def ccx(c,a,b,t):
@@ -226,9 +226,10 @@ def derivatives():
         prices=np.array([S*u**i.bit_count()*d**(n-i.bit_count()) for i in range(1<<n)])
         for K in (80.,100.,120.):
             call=float(prob@np.maximum(prices-K,0)/R**n);put=float(prob@np.maximum(K-prices,0)/R**n)
-            ca=sum(math.comb(n,i)*max(S*u**i*d**(n-i)-K,0) for i in range(n))/2**n/R**n
-            pu=sum(math.comb(n,i)*max(K-S*u**i*d**(n-i),0) for i in range(n))/2**n/R**n
-            assert max(abs(call-ca),abs(put-pu),abs(call-put-(S-K/R**n)))<1e-9
+            assert sum(math.comb(n,i) for i in range(n+1))==2**n
+            ca=sum(math.comb(n,i)*max(S*u**i*d**(n-i)-K,0) for i in range(n+1))/2**n/R**n
+            pu=sum(math.comb(n,i)*max(K-S*u**i*d**(n-i),0) for i in range(n+1))/2**n/R**n
+            assert max(abs(call-ca),abs(put-pu),abs(call-put-(S-K/R**n)))<1e-9,(n,K,call,ca,put,pu)
             rows.append(dict(n=n,strike=K,call=call,put=put,classical_call=ca,classical_put=pu,put_call_parity_error=abs(call-put-(S-K/R**n)),max_state_error=e))
     return dict(scope="synthetic risk-neutral binomial European call/put, statevector expectation not amplitude estimation; exact uniform preparation, numerical discounted payoff, no pricing advantage",rows=rows)
 
