@@ -270,6 +270,121 @@ def scalable_evidence():
             mutated=json.loads(witness);mutated["claim"]=bad.to_data()
             need(verify_checkpoints(p,bad,canonical(mutated),max_work=k)=="refuted","false endpoint acceptance")
             yield dict(width=n,gates=k,seed=seed,segments=len(leaves),legacy_bytes=raw_bytes,legacy_status=traditional.status,legacy_ms=traditional_ms,checkpoint_bytes=len(witness),checkpoint_ms=check_ms,prep_ms=prep_ms,checked_steps=k,checkpoint_sha256=sha256(witness).hexdigest(),tamper_rejected=True)
+def multi_evidence():
+    # Compare bare independent recomputation against checkpoint transport.
+    # This tests a prototype envelope, not a new SDK public proof format.
+    from qcontract.portable_clifford import independent_step
+    from qcontract.models import unique_object
+    def replay_all(p,plan,raw,cap):
+        if type(cap) is not int or not 1<=cap<=2_000_000:raise ValueError("budget")
+        count=len(p.operations)*len(plan.claims)
+        if count>cap:return "exhausted",[]
+        if any(o.gate not in NAMES for o in p.operations):return "unsupported",[]
+        payload=None
+        if raw is not None:
+            try:
+                if type(raw) is not bytes or len(raw)>8_000_000:return "invalid",[]
+                payload=json.loads(raw,object_pairs_hook=unique_object)
+                if type(payload) is not dict or set(payload)!={"schema","program","contract","chunk","points"} or canonical(payload)!=raw:return "invalid",[]
+                if payload["schema"]!="experimental-multi-checkpoint/v1" or payload["program"]!=p.digest or payload["contract"]!=plan.digest:return "invalid",[]
+                chunk=payload["chunk"];points=payload["points"]
+                if type(chunk) is not int or not 1<=chunk<=4096 or type(points) is not list or len(points)!=len(plan.claims):return "invalid",[]
+                if any(type(row) is not list or len(row)!=(len(p.operations)+chunk-1)//chunk for row in points):return "invalid",[]
+            except (ValueError,TypeError,RecursionError,OverflowError):return "invalid",[]
+        verdicts=[]
+        for i,claim in enumerate(plan.claims):
+            cur=claim.after;j=0
+            for step,o in enumerate(reversed(p.operations),1):
+                cur=independent_step(cur,o)
+                if payload is not None and (step%chunk==0 or step==len(p.operations)):
+                    if canonical(points[i][j])!=canonical([step,cur.x,cur.z,cur.sign]):return "invalid",[]
+                    j+=1
+            verdicts.append("PASS" if cur==claim.before else "FAIL")
+        return "valid",verdicts
+    for n,k,count in ((128,4096,64),(512,32768,16),(1024,100000,16)):
+        p=random_program(n,k,792+n,True);rng=random.Random(n);chunk=4096
+        claims=[];points=[]
+        # External Stim derives every intermediate in reverse order.
+        invs=[tableau(ProgramIR(n,p.operations[max(0,b-chunk):b])).inverse() for b in range(k,0,-chunk)]
+        start=time.perf_counter_ns()
+        for i in range(count):
+            a=Observable(n,rng.getrandbits(n),rng.getrandbits(n),i%2);cur=a;row=[]
+            for j,inv in enumerate(invs):
+                cur=obs(inv(pauli(cur)),n);row.append([min((j+1)*chunk,k),cur.x,cur.z,cur.sign])
+            before=cur if i%4!=3 else Observable(n,cur.x,cur.z,cur.sign^1)
+            claims.append(transition(str(i),before=before,after=a));points.append(row)
+        plan=ContractIR(n,tuple(claims));cap=k*count
+        raw=canonical(dict(schema="experimental-multi-checkpoint/v1",program=p.digest,contract=plan.digest,chunk=chunk,points=points))
+        prep=(time.perf_counter_ns()-start)/1e6
+        expected=["FAIL" if i%4==3 else "PASS" for i in range(count)]
+        bare,bt=timed(lambda:replay_all(p,plan,None,cap))
+        checked,ct=timed(lambda:replay_all(p,plan,raw,cap))
+        need(bare==checked==("valid",expected),"full multi-claim replay")
+        need(replay_all(p,plan,raw,cap-1)==("exhausted",[]),"aggregate quota")
+        bad=json.loads(raw);bad["points"][0][0][-1]^=1
+        need(replay_all(p,plan,canonical(bad),cap)==("invalid",[]),"altered checkpoint")
+        bad=json.loads(raw);bad["points"].pop()
+        need(replay_all(p,plan,canonical(bad),cap)==("invalid",[]),"missing claim")
+        reordered=ContractIR(n,tuple(reversed(plan.claims)))
+        need(replay_all(p,reordered,raw,cap)==("invalid",[]),"claim ordering")
+        yield dict(width=n,gates=k,claims=count,work=cap,correct=count,checkpoint_bytes=len(raw),bare_ms=bt,checkpoint_ms=ct,prep_ms=prep,negative_claims=expected.count("FAIL"))
+def native_clifford_t():
+    # Native exact verification on the frozen qualified Alpha bundle.
+    # C D C† with D diagonal T phases: conjugated Z commutes, conjugated
+    # X does not unless all phases cancel. No statevector at large widths.
+    from qcontract import verify
+    from qiskit.quantum_info import Pauli
+    for n in (4,8,16,32,64):
+        for sites in (1,2,4,8,12):
+            if sites>n:continue
+            for mode in ("distributed","cancelled"):
+                c=random_program(n,4*n,771+n+sites,True)
+                ops=tuple(Operation("t",(i,)) for i in range(sites))
+                if mode=="cancelled":ops+=tuple(Operation("tdg",(i,)) for i in reversed(range(sites)))
+                p=c.adjoint().then(ProgramIR(n,ops)).then(c)
+                tab=tableau(c);mask=(1<<sites)-1
+                z=obs(tab(pauli(Observable(n,0,mask))),n)
+                x=obs(tab(pauli(Observable(n,mask,0))),n)
+                wrong=Observable(n,z.x,z.z,z.sign^1)
+                plan=ContractIR(n,(transition("commuting",before=z,after=z),transition("phase",before=x,after=x),transition("wrong-sign",before=wrong,after=z)))
+                expected=["PASS","PASS" if mode=="cancelled" else "FAIL","FAIL"]
+                if n<=8:
+                    u=Operator(to_qiskit(p)).data
+                    for claim,want in zip(plan.claims,expected):
+                        def mat(o):
+                            return Pauli(("-" if o.sign else "+")+"".join("IXZY"[((o.x>>i)&1)+2*((o.z>>i)&1)] for i in reversed(range(n)))).to_matrix()
+                        delta=np.max(abs(u.conj().T@mat(claim.after)@u-mat(claim.before)))
+                        need(("PASS" if delta<1e-9 else "FAIL")==want,"independent numeric oracle")
+                last=None
+                for budget in (1000,100000,2000000):
+                    result,ms=timed(lambda:verify(p,plan,engine="native",max_work=budget))
+                    got=[v.status for v in result]
+                    need(all(g in (e,"INCONCLUSIVE","UNSUPPORTED") for g,e in zip(got,expected)),"wrong exact decision")
+                    if last is not None:need(all(a not in ("PASS","FAIL") or b not in ("PASS","FAIL") or a==b for a,b in zip(last,got)),"contradiction")
+                    last=got
+                    if n==4 and sites==1 and budget==2000000:need(got==expected,"small native positive control")
+                    yield dict(width=n,sites=sites,mode=mode,t_count=len(ops),gates=len(p.operations),budget=budget,expected=expected,observed=got,decided=sum(g in ("PASS","FAIL") for g in got),ms=ms)
+def aer_comparison():
+    from qiskit_aer import AerSimulator
+    # Same static program, compiled circuit object prepared outside timings.
+    # Aer saves full statevector, QContract returns full tuple; conversion included.
+    sim=AerSimulator(method="statevector",device="CPU",max_parallel_threads=1,max_parallel_experiments=1)
+    for n,k in ((6,1000),(8,4000),(10,3000),(12,976)):
+        for seed in (17,31,79):
+            p=random_program(n,k,seed);qc=to_qiskit(p);aq=qc.copy();aq.save_statevector()
+            funcs={"statevector":lambda:np.asarray(Statevector.from_instruction(qc).data),
+                   "aer":lambda:np.asarray(sim.run(aq).result().get_statevector(aq)),
+                   "qcontract":lambda:np.asarray(execute(p,ExecutionPolicy(backend="dense-vector"))[0].amplitudes)}
+            reference=funcs["statevector"]();times={a:[] for a in funcs};deltas={a:0. for a in funcs}
+            for a,fn in funcs.items():fn()
+            rng=random.Random(seed)
+            for _ in range(5):
+                arms=list(funcs);rng.shuffle(arms)
+                for a in arms:
+                    v,ms=timed(funcs[a]);delta=float(np.max(abs(v-reference)))
+                    need(delta<1e-9,"Aer/QContract parity")
+                    times[a].append(ms);deltas[a]=max(deltas[a],delta)
+            yield dict(width=n,gates=k,seed=seed,median_ms={a:statistics.median(t) for a,t in times.items()},samples_ms=times,max_delta=deltas,aer_version=md.version("qiskit-aer"))
 def main():
     task,out=sys.argv[1:];rows=[];error=None
     try:
