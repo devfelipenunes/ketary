@@ -47,6 +47,8 @@ jobs:
           python research/qcontract_v0/audit_preview_wheel.py preview-wheel > preview-source-audit.json
       - name: Test documented projects and downstream fail-closed CI
         run: python research/qcontract_v0/qualify_core_wheel.py projects
+      - name: Rehearse offline handoff across independent clean environments
+        run: python research/qcontract_v0/rehearse_offline_sdk.py preview-wheel > offline-handoff.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: qcontract-canonical-core-${{ matrix.os }}
@@ -59,3 +61,4 @@ jobs:
             preview-first-use.json
             preview-projects.xml
             canonical-session.json
+            offline-handoff.json
