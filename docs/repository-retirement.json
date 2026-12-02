@@ -1488,6 +1488,7 @@
     ".github/workflows/qcontract-paired-performance.yml",
     ".github/workflows/qcontract-qcec-pilot.yml",
     ".github/workflows/qcontract-stim-pilot.yml",
+    ".github/workflows/qcontract-stronger-model-dx.yml",
     ".github/workflows/qcontract-v0-api-pilot.yml",
     ".github/workflows/qcontract-v0-core.yml",
     ".github/workflows/qcontract-v0-preview.yml",
