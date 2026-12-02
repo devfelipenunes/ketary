@@ -122,7 +122,8 @@ def ml():
     # before model fit, no hyperparameter selection on test set.
     for seed in (71,307,911):
         rng=np.random.default_rng(seed)
-        x=rng.integers(0,8,size=(80,3))
+        ids=rng.choice(512,size=80,replace=False)
+        x=((ids[:,None]>>(3*np.arange(3)))&7)
         y=np.where((x[:,0]>=4)^(x[:,1]>=4),1.,-1.)
         order=rng.permutation(len(x));tr,te=order[:56],order[56:]
         states=[];err=0.
@@ -231,7 +232,64 @@ def derivatives():
             rows.append(dict(n=n,strike=K,call=call,put=put,classical_call=ca,classical_put=pu,put_call_parity_error=abs(call-put-(S-K/R**n)),max_state_error=e))
     return dict(scope="synthetic risk-neutral binomial European call/put, statevector expectation not amplitude estimation; exact uniform preparation, numerical discounted payoff, no pricing advantage",rows=rows)
 
-TASKS={"A03":molecular,"A04":arithmetic,"A05":ml,"A06":optimization,"A08":risk,"A09":derivatives}
+def exchange(c,a,b,m):
+    # CNOT changes the second bit to the pair parity. Controlled Rx
+    # only on odd parity, then inverse mapping. Exactly preserves weight.
+    c.cx(a,b).h(a);phase(c,a,m);c.cx(b,a);phase(c,a,-m);c.cx(b,a);c.h(a).cx(a,b)
+
+def portfolio_refined():
+    rows=[];parity_contract()
+    for m in range(4):
+        c=Circuit(2);exchange(c,0,1,m);u=Operator(qiskit(c.snapshot())).data
+        ideal=np.eye(4,dtype=complex);theta=m*np.pi/2
+        ideal[1,1]=ideal[2,2]=np.cos(theta/2)
+        ideal[1,2]=ideal[2,1]=-1j*np.sin(theta/2)
+        assert abs(abs(np.trace(ideal.conj().T@u))/4-1)<1e-9
+    for n,seed,risk in itertools.product((6,8,10),(71,307),(1,2)):
+        rng=np.random.default_rng(seed);mu=rng.integers(1,9,size=n);f=rng.integers(-2,3,size=(3,n));cov=f.T@f+np.eye(n,dtype=int)
+        ix=np.arange(1<<n);bits=((ix[:,None]>>np.arange(n))&1);k=n//2
+        feasible=bits.sum(axis=1)==k;cost=risk*np.einsum("bi,ij,bj->b",bits,cov,bits)-bits@mu
+        opt=int(cost[feasible].min());uniform=float(cost[feasible].mean())
+        # Start from a cheap greedy marginal-cost construction, not the optimum.
+        selected=[]
+        for _ in range(k):
+            chosen=min((i for i in range(n) if i not in selected),key=lambda i:(int(risk*(cov[i,i]+2*sum(cov[i,j] for j in selected))-mu[i]),i))
+            selected.append(chosen)
+        init=sum(1<<i for i in selected);greedy=int(cost[init])
+        # Stronger classical baseline: deterministic best single-swap descent.
+        current=init;steps=0
+        while True:
+            nb=[current^(1<<a)^(1<<b) for a in range(n) if current>>a&1 for b in range(n) if not current>>b&1]
+            nxt=min(nb,key=lambda i:(cost[i],i))
+            if cost[nxt]>=cost[current]:break
+            current=nxt;steps+=1
+        candidates=[]
+        for g,m in itertools.product(range(4),range(4)):
+            c=Circuit(n)
+            for i in selected:c.x(i)
+            # Same integer objective as A07, without penalty because mixer
+            # preserves the feasible subspace; finite phase still aliases.
+            for i in range(n):phase(c,i,-2*g*int(risk*cov[i,i]-mu[i]))
+            for i in range(n):
+                for j in range(i+1,n):
+                    v=int(2*risk*cov[i,j]);phase(c,i,-g*v);phase(c,j,-g*v)
+                    if g*v%8:c.cx(i,j);phase(c,j,g*v);c.cx(i,j)
+            for i in range(n-1):exchange(c,i,i+1,m)
+            a,err=checked_state(c.snapshot());p=abs(a)**2
+            assert float(p[~feasible].sum())<1e-9
+            # Independent vector model, exact phase and exchange on each pair.
+            v=np.zeros(1<<n,complex);v[init]=np.exp(-.5j*np.pi*g*cost[init])
+            for i in range(n-1):
+                odd=((ix>>i)^(ix>>(i+1)))&1!=0
+                v[odd]=np.cos(m*np.pi/4)*v[odd]-1j*np.sin(m*np.pi/4)*v[ix[odd]^(3<<i)]
+            assert abs(abs(np.vdot(v,a))**2-1)<1e-9
+            best_index=int(np.flatnonzero(feasible)[np.argmax(p[feasible])])
+            candidates.append(dict(g=g,m=m,expected=float(p@cost),feasible_probability=float(p[feasible].sum()),optimal_probability=float(p[feasible&(cost==opt)].sum()),most_likely_gap=int(cost[best_index]-opt),max_error=err))
+        best=min(candidates,key=lambda r:r["expected"])
+        rows.append(dict(n=n,seed=seed,risk=risk,optimum=opt,uniform_feasible=uniform,greedy=greedy,local_search=int(cost[current]),local_search_steps=steps,cases=len(candidates),best=best,candidates=candidates))
+    return dict(scope="same 12 synthetic A07 portfolios, one finite-angle layer, feasible initial greedy basis state, excitation-preserving exchange mixer; exact optimum and classical swap descent; no quantum advantage, no global proof",rows=rows)
+
+TASKS={"A07B":portfolio_refined,"A03":molecular,"A04":arithmetic,"A05":ml,"A06":optimization,"A08":risk,"A09":derivatives}
 if __name__=="__main__":
     task,out=sys.argv[1:];r=TASKS[task]();r.update(task=task,record_count=len(r["rows"]))
     Path(out).write_text(json.dumps(r,indent=2)+"\n")
