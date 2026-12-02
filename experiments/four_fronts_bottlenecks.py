@@ -139,30 +139,37 @@ def route_profile(vector=False):
         groups.append(dict(width=n,cases=len(group),median_ms={a:statistics.median(r["arms"][a]["median_ns"] for r in group)/1e6 for a in arm_names},max_delta=max(r["arms"][a]["delta"] for r in group for a in arm_names)))
     return dict(scope="prepared circuits, numerical execution and dense array conversion only; 8 fixed parameter sets per width, 6 interleaved timings, no automatic backend selection; experimental vector preparation reported separately when enabled",groups=groups,rows=rows)
 def precision_synthesizer(lib):
-    prefixes=[lib._entries[0]]+random.Random(411).sample(list(lib._entries[1:]),127)
-    by_word={w:p for p,w in lib._entries}
+    # Test the installed public strategy, not a duplicate experimental implementation.
     @lru_cache(maxsize=4096)
-    def pool(angle):
-        half=math.remainder(angle,2*math.pi)/2
-        target=(math.cos(half),0.,math.sin(half),0.)
-        base=lib.synthesize("y",angle,tolerance=.1)
-        word=tuple(o.gate for o in base.program.operations)
-        candidates=[(base.estimated_error,len(word),word)]
-        for p,w in prefixes:
-            inv=(p[0],-p[1],-p[2],-p[3])
-            (_,_,suffix),_=_nearest_index(lib._index,_canonical(_mul(target,inv)))
-            word=w+suffix
-            if len(word)<=48:candidates.append((_distance(_canonical(_mul(by_word[suffix],p)),target),len(word),word))
-        return tuple(candidates)
     def synth(angle,tolerance):
-        valid=[(n,e,w) for e,n,w in pool(float(angle)) if e<=tolerance]
-        if not valid:raise ValueError("bounded prefix search tolerance miss")
-        _,e,w=min(valid)
-        p=ProgramIR(1,tuple(Operation(g,(0,)) for g in w))
+        report=lib.synthesize("y",angle,tolerance=tolerance,strategy="bounded_shortest").require()
+        p=report.program
         actual=F["phase_norm"](Operator(RYGate(angle)).data,Operator(to_qiskit(p)).data)
-        need(abs(actual-e)<1e-9 and actual<=tolerance+1e-12,"synthesis radius parity")
+        need(abs(actual-report.estimated_error)<1e-9 and actual<=tolerance+1e-12,"synthesis radius parity")
         return p
     return synth
+def synthesis_sdk_controls():
+    lib=RotationLibrary(max_depth=24,max_states=32768)
+    rows=[]
+    for axis,gate in zip("xyz",(RXGate,RYGate,RZGate)):
+        for angle in (0.,math.pi/2,-math.pi,.073,.239,-1.731):
+            default=lib.synthesize(axis,angle,tolerance=.025)
+            r=lib.synthesize(axis,angle,tolerance=.025,strategy="bounded_shortest")
+            again=lib.synthesize(axis,angle,tolerance=.025,strategy="bounded_shortest")
+            need(r==again,"non-deterministic synthesis")
+            need(default==lib.synthesize(axis,angle,tolerance=.025),"default changed")
+            actual=F["phase_norm"](Operator(gate(angle)).data,Operator(to_qiskit(r.program)).data)
+            need(abs(actual-r.estimated_error)<1e-9,"independent matrix")
+            need(r.within_tolerance==(r.estimated_error<=.025),"admission")
+            if default.within_tolerance:need(r.within_tolerance and len(r.program.operations)<=len(default.program.operations),"incumbent lost")
+            if not r.within_tolerance:
+                try:r.require()
+                except ValueError:pass
+                else:raise RuntimeError("miss admitted")
+            rows.append(dict(axis=axis,angle=angle,error=actual,admitted=r.within_tolerance,gates=len(r.program.operations)))
+    small=RotationLibrary(max_depth=0,max_states=1)
+    need(not small.synthesize("x",.7,tolerance=1e-8,strategy="bounded_shortest").within_tolerance,"small library false admission")
+    return dict(rows=rows)
 def ansatz(high_precision=False):
     from pyscf import gto,scf,ao2mo,fci
     rows=[];lib=RotationLibrary(max_depth=24,max_states=32768)
@@ -238,7 +245,7 @@ def ansatz(high_precision=False):
             rows.append(dict(distance_angstrom=d,layers=layers,parameters=dim,casci_ha=float(exact),continuous_error_ha=best["loss"]-float(exact),trials=trials,discrete_replay=replay,precision_refinement=refinement))
     return dict(scope="LiH CAS(2e,4o), continuous Qiskit optimization of one/two layers, fixed selected angles replay on QContract finite gates; precision variant adds bounded prefix search and two coordinate sweeps, reports misses",rows=rows)
 def main():
-    task,out=sys.argv[1:];r={"pareto":pareto,"route-profile":route_profile,"ansatz":ansatz,"vector-route":lambda:route_profile(True),"precision-ansatz":lambda:ansatz(True)}[task]()
+    task,out=sys.argv[1:];r={"pareto":pareto,"route-profile":route_profile,"ansatz":ansatz,"vector-route":lambda:route_profile(True),"precision-ansatz":lambda:ansatz(True),"synthesis-sdk":synthesis_sdk_controls}[task]()
     r.update(task=task,schema="qcontract.bottleneck-controls/v1")
     Path(out).write_text(json.dumps(r,indent=2)+"\n")
     print(json.dumps(dict(task=task,summary=r.get("groups",r["rows"]))))
