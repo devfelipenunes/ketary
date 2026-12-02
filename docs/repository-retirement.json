@@ -1476,6 +1476,7 @@
     ".github/workflows/qcontract-comparative-b1.yml",
     ".github/workflows/qcontract-comparative-pilots.yml",
     ".github/workflows/qcontract-competitive-baseline.yml",
+    ".github/workflows/qcontract-complexity-stress.yml",
     ".github/workflows/qcontract-dx-calibration.yml",
     ".github/workflows/qcontract-external-corpus.yml",
     ".github/workflows/qcontract-four-fronts-science.yml",
