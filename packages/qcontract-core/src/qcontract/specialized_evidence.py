@@ -80,7 +80,7 @@ def check_specialized(program,plan,raw,*,references=None,max_work=2_000_000):
             if type(row) is not dict or set(row)!={"name","route","verdict","work"} or row["name"]!=c.name or type(row["route"]) is not str or row["verdict"] not in ("PASS","FAIL","INCONCLUSIVE","UNSUPPORTED"):return invalid
         q=declared//len(rows);clifford=all(o.gate not in ("t","tdg") for o in program.operations);verdicts=[];routes=[];works=[]
         for c,row in zip(plan.claims,rows,strict=True):
-            route,v=_row(program,c,refs,q,clifford,checking=True)
+            route,v,work=_row(program,c,refs,q,clifford,checking=True)
             if type(row["work"]) is not int or not 0<=row["work"]<=q or (route,v,work)!=(row["route"],row["verdict"],row["work"]):return invalid
             routes.append(route);verdicts.append(v);works.append(work)
         return SpecializedCheck("valid" if all(v in ("PASS","FAIL") for v in verdicts) else "partial",tuple(verdicts),tuple(routes),tuple(works))
