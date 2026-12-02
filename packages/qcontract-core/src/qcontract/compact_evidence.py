@@ -1,0 +1,81 @@
+"""Opt-in complete Clifford evidence; independent full replay, not a succinct proof."""
+from dataclasses import dataclass
+import json
+from .models import Observable,canonical,unique_object
+from .contracts import Claim
+from .portable_report import inputs
+from .wide_clifford import step
+from .portable_clifford import independent_step
+
+SCHEMA="qcontract.compact-clifford/v1"
+MAX_BYTES=8_000_000
+
+@dataclass(frozen=True,slots=True)
+class CompactCheck:
+    status:str
+    verdicts:tuple[str,...]=()
+    checked_steps:int=0
+
+def _admitted(program,plan):
+    return all(type(c) is Claim for c in plan.claims) and all(o.gate not in ("t","tdg") for o in program.operations)
+
+def _interval(value):
+    if type(value) is not int or not (value==0 or 256<=value<=4096):
+        raise ValueError("checkpoint interval: zero or 256..4096")
+
+def _work(program,plan):
+    return max(1,len(program.operations))*len(plan.claims)
+
+def _identity(program,plan):
+    return {"schema":SCHEMA,"program":program.digest,"contract":plan.digest}
+
+def _verdict(claim,image):
+    ok=image==claim.before if claim.domain=="transition" else image.x==0 and image.sign==0
+    return "PASS" if ok else "FAIL"
+
+def produce_compact(program,plan,*,max_work=2_000_000,interval=0):
+    inputs(program,plan,max_work);_interval(interval)
+    if not _admitted(program,plan) or _work(program,plan)>max_work:return None
+    rows=[]
+    for claim in plan.claims:
+        current=claim.after.mask_for(program.width);points=[]
+        for j,op in enumerate(reversed(program.operations),1):
+            current=step(current,op)
+            if interval and (j%interval==0 or j==len(program.operations)):
+                points.append([j,*current])
+        rows.append({"name":claim.name,"verdict":_verdict(claim,Observable(program.width,*current)),"points":points})
+    raw=canonical({**_identity(program,plan),"interval":interval,"rows":rows})
+    return raw if len(raw)<=MAX_BYTES else None
+
+def check_compact(program,plan,raw,*,max_work=2_000_000):
+    inputs(program,plan,max_work)
+    invalid=CompactCheck("invalid")
+    if type(raw) is not bytes or len(raw)>MAX_BYTES:return invalid
+    if not _admitted(program,plan):return CompactCheck("unavailable")
+    try:
+        obj=json.loads(raw,object_pairs_hook=unique_object)
+        ident=_identity(program,plan)
+        if type(obj) is not dict or set(obj)!=set(ident)|{"interval","rows"} or canonical(obj)!=raw:return invalid
+        if canonical({k:obj[k] for k in ident})!=canonical(ident):return invalid
+        interval=obj["interval"];_interval(interval);rows=obj["rows"]
+        if type(rows) is not list or len(rows)!=len(plan.claims):return invalid
+        count=(len(program.operations)+interval-1)//interval if interval else 0
+        for claim,row in zip(plan.claims,rows,strict=True):
+            if type(row) is not dict or set(row)!={"name","verdict","points"} or row["name"]!=claim.name or row["verdict"] not in ("PASS","FAIL"):return invalid
+            if type(row["points"]) is not list or len(row["points"])!=count:return invalid
+        if _work(program,plan)>max_work:return CompactCheck("exhausted")
+        verdicts=[];steps=0
+        for claim,row in zip(plan.claims,rows,strict=True):
+            current=claim.after;index=0
+            for j,op in enumerate(reversed(program.operations),1):
+                current=independent_step(current,op);steps+=1
+                if interval and (j%interval==0 or j==len(program.operations)):
+                    if canonical(row["points"][index])!=canonical([j,current.x,current.z,current.sign]):return invalid
+                    index+=1
+            # Independently derive verdict, never use producer's helper.
+            verdict="PASS" if (current==claim.before if claim.domain=="transition" else not current.x and not current.sign) else "FAIL"
+            if row["verdict"]!=verdict:return invalid
+            verdicts.append(verdict)
+        return CompactCheck("valid",tuple(verdicts),steps)
+    except (ValueError,TypeError,UnicodeError,RecursionError,OverflowError):
+        return invalid
