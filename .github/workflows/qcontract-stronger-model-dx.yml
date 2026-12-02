@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         model: [qwen15]
-        feedback: [scalar, amplitude]
+        feedback: [scalar, amplitude, semantics, translation]
     env:
       OPENBLAS_NUM_THREADS: '2'
       OMP_NUM_THREADS: '2'
@@ -44,8 +44,11 @@ jobs:
           git rev-parse HEAD > commit.txt
       - name: Run actual pinned model with same prompt and dtype across SDK arms
         run: |
-          if [ "${{ matrix.feedback }}" = "amplitude" ]; then script=experiments/model_amplitude_feedback.py; else script=experiments/stronger_model_dx.py; fi
-          env/bin/python -I "$script" "${{ matrix.model }}" model-results.json
+          if [ "${{ matrix.feedback }}" = "scalar" ]; then
+            env/bin/python -I experiments/stronger_model_dx.py "${{ matrix.model }}" model-results.json
+          else
+            env/bin/python -I experiments/model_amplitude_feedback.py "${{ matrix.model }}" model-results.json "${{ matrix.feedback }}"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
