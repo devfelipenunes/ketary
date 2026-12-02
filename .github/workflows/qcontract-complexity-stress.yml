@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [wide, dense, sparse, composition, qaoa, synthesis, certificate_boundary, sparse_boundary, scalable_evidence, multi_evidence, native_clifford_t, aer_comparison, clifford_t_factorization, qec_codes, qcec_stress, factorization_heldout, equivalence_reduction]
+        task: [wide, dense, sparse, composition, qaoa, synthesis, certificate_boundary, sparse_boundary, scalable_evidence, multi_evidence, native_clifford_t, aer_comparison, clifford_t_factorization, qec_codes, qcec_stress, factorization_heldout, equivalence_reduction, external_corpus, residual_t_exact]
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
@@ -71,9 +71,15 @@ jobs:
           env/bin/python -m pip check
           env/bin/python -m pip freeze > environment.txt
       - name: Install pinned QCEC comparison dependency
-        if: matrix.task == 'qcec_stress' || matrix.task == 'equivalence_reduction'
+        if: matrix.task == 'qcec_stress' || matrix.task == 'equivalence_reduction' || matrix.task == 'residual_t_exact'
         run: |
           env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt mqt.qcec==3.12.0
+          env/bin/python -m pip check
+          env/bin/python -m pip freeze > environment.txt
+      - name: Install pinned external benchmark corpus
+        if: matrix.task == 'external_corpus'
+        run: |
+          env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt mqt.bench==2.4.0
           env/bin/python -m pip check
           env/bin/python -m pip freeze > environment.txt
       - name: Execute stress suite
