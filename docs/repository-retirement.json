@@ -1491,7 +1491,8 @@
     ".github/workflows/qcontract-v0-api-pilot.yml",
     ".github/workflows/qcontract-v0-core.yml",
     ".github/workflows/qcontract-v0-preview.yml",
-    ".github/workflows/qcontract-v0-qasm.yml"
+    ".github/workflows/qcontract-v0-qasm.yml",
+    ".github/workflows/qcontract-variational-natural-flow.yml"
   ],
   "scope": "Candidate only; current QContract package sources unchanged. No namespace replacement, remote branch deletion, merge, release or history rewrite. Required-check configuration not readable."
 }
