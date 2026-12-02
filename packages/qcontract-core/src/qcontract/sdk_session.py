@@ -1,0 +1,85 @@
+"""Explicit experimental SDK lifecycle; no implicit native fallback."""
+from dataclasses import dataclass
+from .models import ProgramIR
+from .contracts import ContractIR,Claim
+from .domains import NamedDomain,Equivalent
+from .wide_clifford import image
+from .compact_evidence import produce_compact,check_compact
+from .structured_t import structured_transition,replay_structured
+from .residual_equivalence import residual_equivalence,replay_residual
+from .execution_policy import ExecutionPolicy,execute
+
+@dataclass(frozen=True,slots=True)
+class SDKRow:
+    name:str
+    route:str
+    verdict:str
+    quota:int
+    work:int
+
+@dataclass(frozen=True,slots=True)
+class SDKReport:
+    program_digest:str
+    contract_digest:str
+    rows:tuple[SDKRow,...]
+    evidence:bytes|None=None
+    evidence_status:str="unavailable"
+    @property
+    def accepted(self):return bool(self.rows) and all(r.verdict=="PASS" for r in self.rows)
+    @property
+    def portable_complete(self):return self.evidence is not None and self.evidence_status=="valid"
+    def require(self,*,portable=False):
+        if type(portable) is not bool:raise TypeError("portable policy")
+        if not self.accepted:raise ValueError("contract not established: "+", ".join(r.name+"="+r.verdict for r in self.rows if r.verdict!="PASS"))
+        if portable and not self.portable_complete:raise ValueError("complete portable evidence unavailable")
+        return self
+
+class SDKSession:
+    """All work budgets apply separately to producer and independent replay.
+    No persistent authorization, automatic native fallback, or hardware proof.
+    """
+    def verify(self,program,plan,*,max_work=2_000_000,portable=False,interval=0,references=None):
+        if type(program) is not ProgramIR or type(plan) is not ContractIR or program.width!=plan.width:raise ValueError("matching typed inputs")
+        if type(max_work) is not int or not 1<=max_work<=2_000_000:raise ValueError("budget")
+        if type(portable) is not bool:raise TypeError("portable policy")
+        if type(interval) is not int or not (interval==0 or 256<=interval<=4096) or interval and not portable:raise ValueError("checkpoint policy")
+        if references is None:references={}
+        if type(references) is not dict or len(references)>64:raise ValueError("bounded references")
+        q=max_work//len(plan.claims);clifford=all(o.gate not in ("t","tdg") for o in program.operations)
+        raw=None;status="unavailable";rows=[]
+        if portable and clifford and all(type(c) is Claim for c in plan.claims) and q:
+            raw=produce_compact(program,plan,max_work=q*len(plan.claims),interval=interval)
+            if raw is not None:
+                checked=check_compact(program,plan,raw,max_work=q*len(plan.claims))
+                if checked.status!="valid":raise RuntimeError("compact replay mismatch")
+                rows=[SDKRow(c.name,"compact-clifford",v,q,max(1,len(program.operations))) for c,v in zip(plan.claims,checked.verdicts,strict=True)]
+                return SDKReport(program.digest,plan.digest,tuple(rows),raw,"valid")
+        for c in plan.claims:
+            if q==0:rows.append(SDKRow(c.name,"blocked","INCONCLUSIVE",q,0));continue
+            if type(c) is Claim and clifford:
+                if max(1,len(program.operations))>q:
+                    rows.append(SDKRow(c.name,"wide-clifford","INCONCLUSIVE",q,0));continue
+                r=image(program,c.after,max_work=q)
+                v="PASS" if (r.image==c.before if c.domain=="transition" else not r.image.x and not r.image.sign) else "FAIL"
+                rows.append(SDKRow(c.name,"wide-clifford",v,q,max(1,r.work)))
+            elif type(c) is Claim and c.domain=="transition":
+                r=structured_transition(program,c,max_work=q)
+                checked=replay_structured(program,c,max_work=q)
+                if r.status!=checked.status or r.work!=checked.work:raise RuntimeError("structured replay mismatch")
+                rows.append(SDKRow(c.name,"structured-t",r.status,q,r.work))
+            elif type(c) is NamedDomain and type(c.specification) is Equivalent:
+                spec=c.specification;ref=references.get(spec.reference.program_digest)
+                if type(ref) is not ProgramIR or ref.width!=plan.width or ref.digest!=spec.reference.program_digest:
+                    raise ValueError("missing or mismatched reference")
+                r=residual_equivalence(program,ref,strict=spec.strict,max_work=q)
+                checked=replay_residual(program,ref,strict=spec.strict,max_work=q)
+                if r!=checked:raise RuntimeError("residual replay mismatch")
+                rows.append(SDKRow(c.name,"residual-"+r.route,r.status,q,r.work))
+            else:rows.append(SDKRow(c.name,"unsupported","UNSUPPORTED",q,0))
+        return SDKReport(program.digest,plan.digest,tuple(rows),raw,status)
+    def execute_verified(self,program,plan,*,execution_policy,portable=True,max_work=2_000_000,references=None):
+        if type(execution_policy) is not ExecutionPolicy:raise TypeError("execution policy")
+        report=self.verify(program,plan,portable=portable,max_work=max_work,references=references).require(portable=portable)
+        result,usage=execute(program,execution_policy)
+        if result.program_digest!=report.program_digest:raise RuntimeError("execution identity")
+        return report,result,usage
