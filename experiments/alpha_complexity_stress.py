@@ -634,7 +634,7 @@ def equivalence_reduction():
                 need(got==(want if case!="nonclifford-residual" else "UNSUPPORTED"),"exact residual admission")
                 need(native in (want,"INCONCLUSIVE","UNSUPPORTED") and ext in (want,"INCONCLUSIVE"),"wrong comparator")
                 yield dict(width=n,seed=seed,case=case,expected=want,native=native,qcec=ext,reduced=got,combined=got if got!="UNSUPPORTED" else native,residual_gates=rg,source_gates=len(l.operations),target_gates=len(r.operations),reduced_ms=ms,native_ms=nt,qcec_ms=et)
-def external_corpus():
+def external_corpus(corrected=False):
     # New externally generated circuits, no approximation of rotation angles.
     from mqt.bench import BenchmarkLevel,get_benchmark
     from qiskit import QuantumCircuit
@@ -643,8 +643,8 @@ def external_corpus():
     from qcontract import verify
     classes=(HGate,SGate,SdgGate,XGate,ZGate,CXGate,TGate,TdgGate,CZGate,SwapGate,CCXGate)
     types={t:c for c in classes for t in (c,type(c()))}
-    for family in ("ghz","graphstate","dj","bv","qft","cdkm_ripple_carry_adder"):
-        for size in (3,5,8,12,16,32):
+    for family in (("cdkm_ripple_carry_adder",) if corrected else ("ghz","graphstate","dj","bv","qft","cdkm_ripple_carry_adder")):
+        for size in ((3,5,7,9,11,13) if corrected else (3,5,8,12,16,32)):
             opts={"kind":"fixed"} if family=="cdkm_ripple_carry_adder" else {}
             try:qc=get_benchmark(benchmark=family,level=BenchmarkLevel.ALG,circuit_size=size,seed=20261201,**opts)
             except Exception as e:
@@ -690,6 +690,24 @@ def external_corpus():
                 expected=Statevector.from_instruction(native).data
                 actual=np.asarray(execute(p,ExecutionPolicy(backend="dense-vector"))[0].amplitudes)
                 numeric=float(np.max(abs(expected-actual)));need(numeric<1e-9,"external numerical mismatch")
+            if corrected:
+                # Test nonzero computational-basis inputs, not just |0>.
+                # Reference uses original MQT gates; SDK uses decomposed gates.
+                rng=random.Random(892+n);samples=sorted({0,(1<<n)-1,*[rng.randrange(1<<n) for _ in range(8)]})
+                deltas=[]
+                for bits in samples:
+                    prefix=ProgramIR(n,tuple(Operation("x",(i,)) for i in range(n) if bits&(1<<i)))
+                    q=QuantumCircuit(n)
+                    for o in prefix.operations:q.x(o.wires[0])
+                    q.compose(native,inplace=True)
+                    expected=Statevector.from_instruction(q).data
+                    v=execute(prefix.then(p),ExecutionPolicy(backend="sparse"))[0]
+                    actual=np.zeros(1<<n,dtype=complex)
+                    for i,a in v.amplitudes:actual[i]=a
+                    delta=float(np.max(abs(expected-actual)));need(delta<1e-9,"external nonzero basis mismatch")
+                    deltas.append(delta)
+                row.update(basis_samples=len(samples),basis_max_delta=max(deltas))
+                numeric=max(deltas)
             if clifford:
                 inv=Clifford(native).adjoint();rng=random.Random(n+173)
                 claims=[];want=[]
@@ -744,6 +762,73 @@ def residual_t_exact():
                     numeric="PASS" if abs(abs(np.trace(u.conj().T@v))/(1<<n)-1)<1e-9 else "FAIL"
                     if want!="UNSUPPORTED":need(numeric==want,"matrix oracle")
                 yield dict(width=n,seed=seed,case=case,expected=want,observed=got,qcec=ext,ms=ms)
+def corrected_adders():
+    rows=list(external_corpus(True))
+    need(len(rows)==6 and all(r["status"]=="evaluated" for r in rows),"corrected corpus incomplete")
+    yield from rows
+def architecture_gate():
+    """Experimental routing contract. No public API change.
+    Charge both full input scans plus worst-case residual Clifford replay.
+    Strict phase is never inferred from conjugation. All checks are exact.
+    """
+    from qcontract.portable_clifford import independent_step
+    from qiskit.quantum_info import Operator
+    weights={"t":1,"tdg":-1,"s":2,"sdg":-2,"z":4}
+    def route(a,b,strict,budget):
+        if type(strict) is not bool or type(budget) is not int or not 1<=budget<=2_000_000:raise ValueError("policy")
+        if a.width!=b.width:raise ValueError("width")
+        scan=len(a.operations)+len(b.operations)
+        if scan>budget:return "INCONCLUSIVE","scan",scan
+        if strict:return "UNSUPPORTED","strict-phase",scan
+        x,y=a.operations,b.operations;i=0
+        while i<min(len(x),len(y)) and x[i]==y[i]:i+=1
+        x,y=x[i:],y[i:];j=0
+        while j<min(len(x),len(y)) and x[-1-j]==y[-1-j]:j+=1
+        if j:x,y=x[:-j],y[:-j]
+        if all(o.gate in weights for o in x+y):
+            required=scan+len(x)+len(y)
+            if required>budget:return "INCONCLUSIVE","diagonal",required
+            res={}
+            for seq,sign in ((x,1),(y,-1)):
+                for o in seq:res[o.wires[0]]=(res.get(o.wires[0],0)+sign*weights[o.gate])%8
+            return ("FAIL" if any(res.values()) else "PASS"),"diagonal",required
+        if any(o.gate not in NAMES for o in x+y):return "UNSUPPORTED","mixed",scan
+        required=scan+2*a.width*(len(x)+len(y))
+        if required>budget:return "INCONCLUSIVE","clifford",required
+        for i in range(a.width):
+            for q in (Observable(a.width,1<<i,0),Observable(a.width,0,1<<i)):
+                l=r=q
+                for o in reversed(x):l=independent_step(l,o)
+                for o in reversed(y):r=independent_step(r,o)
+                if l!=r:return "FAIL","clifford",required
+        return "PASS","clifford",required
+    for n in (4,8,16,32,64,128,1024):
+        for seed in (17,31,307):
+            h=random_program(n,4*n,seed+321);t=random_program(n,4*n,seed+654)
+            def mid(seq):return h.then(ProgramIR(n,tuple(Operation(g,ws) for g,ws in seq))).then(t)
+            cases=(("phase",[("x",(0,)),("z",(0,)),("x",(0,)),("z",(0,))],[],"PASS"),
+                   ("single-X",[("x",(0,))],[],"FAIL"),
+                   ("cx-cancel",[("cx",(0,1)),("cx",(0,1))],[],"PASS"),
+                   ("HZH",[("h",(0,)),("z",(0,)),("h",(0,))],[("x",(0,))],"PASS"),
+                   ("HXH-mutant",[("h",(0,)),("x",(0,)),("h",(0,))],[("x",(0,))],"FAIL"),
+                   ("single-T",[("t",(0,))],[],"FAIL"),
+                   ("T-square",[("t",(0,)),("t",(0,))],[("s",(0,))],"PASS"),
+                   ("T-commute",[("t",(0,)),("tdg",(1,))],[("tdg",(1,)),("t",(0,))],"PASS"),
+                   ("mixed",[("t",(0,)),("h",(0,))],[],"UNSUPPORTED"))
+            counts={"PASS":0,"FAIL":0,"UNSUPPORTED":0};routes={};budget_checks=0
+            for name,x,y,want in cases:
+                a,b=mid(x),mid(y);got,arm,work=route(a,b,False,2_000_000)
+                need(got==want,"combined exact decision")
+                need(route(a,b,True,2_000_000)[0]=="UNSUPPORTED","strict-phase bypass")
+                if got!="UNSUPPORTED":
+                    need(route(a,b,False,work)[0]==want,"exact budget")
+                    need(route(a,b,False,work-1)[0]=="INCONCLUSIVE","budget bypass")
+                    budget_checks+=2
+                    if n<=8:
+                        u,v=Operator(to_qiskit(a)).data,Operator(to_qiskit(b)).data
+                        need(("PASS" if abs(abs(np.trace(u.conj().T@v))/(1<<n)-1)<1e-9 else "FAIL")==want,"matrix oracle")
+                counts[got]+=1;routes[arm]=routes.get(arm,0)+1
+            yield dict(width=n,seed=seed,cases=len(cases),counts=counts,routes=routes,budget_checks=budget_checks,strict_rejections=len(cases))
 def main():
     task,out=sys.argv[1:];rows=[];error=None
     try:
