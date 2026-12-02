@@ -8,6 +8,8 @@ from .compact_evidence import produce_compact,check_compact
 from .structured_t import structured_transition,replay_structured
 from .residual_equivalence import residual_equivalence,replay_residual
 from .execution_policy import ExecutionPolicy,execute
+from .sdk_admission import admit_references
+from .specialized_evidence import produce_specialized,check_specialized
 
 @dataclass(frozen=True,slots=True)
 class SDKRow:
@@ -43,8 +45,7 @@ class SDKSession:
         if type(max_work) is not int or not 1<=max_work<=2_000_000:raise ValueError("budget")
         if type(portable) is not bool:raise TypeError("portable policy")
         if type(interval) is not int or not (interval==0 or 256<=interval<=4096) or interval and not portable:raise ValueError("checkpoint policy")
-        if references is None:references={}
-        if type(references) is not dict or len(references)>64:raise ValueError("bounded references")
+        references=dict(admit_references(program,plan,references).references)
         q=max_work//len(plan.claims);clifford=all(o.gate not in ("t","tdg") for o in program.operations)
         raw=None;status="unavailable";rows=[]
         if portable and clifford and all(type(c) is Claim for c in plan.claims) and q:
@@ -54,6 +55,14 @@ class SDKSession:
                 if checked.status!="valid":raise RuntimeError("compact replay mismatch")
                 rows=[SDKRow(c.name,"compact-clifford",v,q,max(1,len(program.operations))) for c,v in zip(plan.claims,checked.verdicts,strict=True)]
                 return SDKReport(program.digest,plan.digest,tuple(rows),raw,"valid")
+        if portable and not (clifford and all(type(c) is Claim for c in plan.claims)):
+            if interval:raise ValueError("checkpoints available only for all-Clifford claim plans")
+            raw=produce_specialized(program,plan,references=references,max_work=max_work)
+            if raw is None:raise RuntimeError("specialized evidence byte cap")
+            checked=check_specialized(program,plan,raw,references=references,max_work=max_work)
+            if checked.status not in ("valid","partial"):raise RuntimeError("specialized replay mismatch")
+            rows=tuple(SDKRow(c.name,route,v,q,w) for c,route,v,w in zip(plan.claims,checked.routes,checked.verdicts,checked.work,strict=True))
+            return SDKReport(program.digest,plan.digest,rows,raw,checked.status)
         for c in plan.claims:
             if q==0:rows.append(SDKRow(c.name,"blocked","INCONCLUSIVE",q,0));continue
             if type(c) is Claim and clifford:
@@ -69,7 +78,7 @@ class SDKSession:
                 rows.append(SDKRow(c.name,"structured-t",r.status,q,r.work))
             elif type(c) is NamedDomain and type(c.specification) is Equivalent:
                 spec=c.specification;ref=references.get(spec.reference.program_digest)
-                if type(ref) is not ProgramIR or ref.width!=plan.width or ref.digest!=spec.reference.program_digest:
+                if type(ref) is not ProgramIR or ref.width!=plan.width :
                     raise ValueError("missing or mismatched reference")
                 r=residual_equivalence(program,ref,strict=spec.strict,max_work=q)
                 checked=replay_residual(program,ref,strict=spec.strict,max_work=q)
