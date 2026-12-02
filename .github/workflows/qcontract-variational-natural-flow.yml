@@ -4,6 +4,7 @@ on:
     paths:
       - 'packages/qcontract-core/src/qcontract/variational.py'
       - 'experiments/variational_natural_flow.py'
+      - 'docs/qcontract/preview_examples/test_variational_workflow.py'
       - '.github/workflows/qcontract-variational-natural-flow.yml'
   workflow_dispatch:
 permissions:
@@ -41,10 +42,12 @@ jobs:
           sha256sum wheel/*.whl > wheel.sha256
           python research/native_contract_engine/wheel_audit10.py wheel > audit.json
           python -m venv env
-          env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt wheel/*.whl qiskit==2.6.2
+          env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt wheel/*.whl qiskit==2.6.2 pytest
           env/bin/python -m pip check
           env/bin/python -m pip freeze > environment.txt
           git rev-parse HEAD > commit.txt
+      - name: Run installed developer lifecycle controls
+        run: env/bin/python -I -m pytest -q docs/qcontract/preview_examples/test_variational_workflow.py
       - name: Run natural variational flow on frozen molecular objective
         run: |
           cpu=$(env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
