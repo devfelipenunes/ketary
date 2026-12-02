@@ -76,9 +76,11 @@ def check_specialized(program,plan,raw,*,references=None,max_work=2_000_000):
         if declared>max_work:return SpecializedCheck("exhausted")
         rows=obj["rows"]
         if type(rows) is not list or len(rows)!=len(plan.claims):return invalid
+        q=declared//len(rows)
         for c,row in zip(plan.claims,rows,strict=True):
             if type(row) is not dict or set(row)!={"name","route","verdict","work"} or row["name"]!=c.name or type(row["route"]) is not str or row["verdict"] not in ("PASS","FAIL","INCONCLUSIVE","UNSUPPORTED"):return invalid
-        q=declared//len(rows);clifford=all(o.gate not in ("t","tdg") for o in program.operations);verdicts=[];routes=[];works=[]
+            if type(row["work"]) is not int or not 0<=row["work"]<=q:return invalid
+        clifford=all(o.gate not in ("t","tdg") for o in program.operations);verdicts=[];routes=[];works=[]
         for c,row in zip(plan.claims,rows,strict=True):
             route,v,work=_row(program,c,refs,q,clifford,checking=True)
             if type(row["work"]) is not int or not 0<=row["work"]<=q or (route,v,work)!=(row["route"],row["verdict"],row["work"]):return invalid
