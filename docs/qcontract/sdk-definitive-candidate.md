@@ -27,3 +27,19 @@ Install exact wheels in clean Linux/Windows/macOS environments, module closure a
 
 ## R02 mixed contracts
 The `portable=True` policy selects the specialized report for mixed or non-Clifford plans. It independently rechecks every route, verdict and logical work charge. The reference mapping must contain exactly the referenced program digests, with at most 100,000 distinct reference operations and 200,000 combined operations. Repeated references are admitted once. These are structural caps, not CPU or RSS limits. Checkpoints are only supported for all-Clifford simple claims. A partial report never establishes full portable evidence. No external report is accepted as execution authorization.
+
+## R03 bound workflow
+
+```python
+from qcontract import Circuit, ContractIR, ExecutionPolicy
+from qcontract.sdk_workflow import bind, SDKPolicy
+
+intent = ContractIR.states(2, correlation="XX", parity="ZZ")
+workflow = bind(intent, policy=SDKPolicy())
+program = Circuit(2).h(0).cx(0, 1).snapshot()
+report, result, usage = workflow.run(program, execution_policy=ExecutionPolicy(backend="dense"))
+assert workflow.replay(program, report.evidence).established
+print(workflow.explain(program))
+```
+
+The bound object holds immutable intent, a typed policy and canonical reference entries. Replay checks supplied bytes independently, and never authorizes a later run. Run always re-verifies the actual program and separately enforces numerical resource limits. The replay input must include original program, intent and referenced programs. See sdk-pilot-handoff.md for the two-process automated rehearsal, not a completed external study.
