@@ -292,3 +292,72 @@ def numerical_objective(template:ParameterizedCircuit,library:RotationLibrary,sc
         state,usage=execute(bound.program,policy)
         return _number(float(score(state)))
     return objective
+
+
+def minimize_adaptive_grid(score:Callable[[tuple[int,...]],float],dimensions:int,*,levels:int=8,max_evaluations:int=4096,seed:int=42)->GridResult:
+    """Opt-in bounded multivariate search. Not guaranteed better than uniform.
+
+    Half of the budget seeds a uniform search; the rest explores joint
+    neighborhoods of up to eight incumbents. Exact enumeration when affordable.
+    Restricted to eight dimensions to bound neighborhood generation. No
+    duplicate evaluations, implicit retries or suppressed exceptions.
+    """
+    _bound(dimensions,1,8);_bound(levels,2,64);_bound(max_evaluations,1,100000)
+    if type(seed) is not int:raise ValueError("integer search seed")
+    total=levels**dimensions
+    if total<=max_evaluations:return minimize_grid(score,dimensions,levels=levels,max_evaluations=max_evaluations,seed=seed)
+    initial=minimize_grid(score,dimensions,levels=levels,max_evaluations=max(1,max_evaluations//2),seed=seed)
+    seen=dict(initial.trace);rng=random.Random(seed+104729)
+    fallback=itertools.product(range(levels),repeat=dimensions)
+    while len(seen)<max_evaluations:
+        elite=sorted(seen.items(),key=lambda row:(row[1],row[0]))[:8]
+        neighbors=set()
+        for p,_ in elite:
+            for i in range(dimensions):
+                for delta in (1,-1,2,-2,4,-4):
+                    q=list(p);q[i]=(q[i]+delta)%levels;neighbors.add(tuple(q))
+            for i,j in itertools.combinations(range(dimensions),2):
+                for di,dj in itertools.product((-1,1),repeat=2):
+                    q=list(p);q[i]=(q[i]+di)%levels;q[j]=(q[j]+dj)%levels;neighbors.add(tuple(q))
+        points=sorted(neighbors-seen.keys());rng.shuffle(points)
+        take=min(max(1,max_evaluations//8),max_evaluations-len(seen))
+        selected=points[:take]
+        if not selected:
+            # Never materialize the whole grid. At most len(seen)+1
+            # unsuccessful fallback visits before finding a new point.
+            for p in fallback:
+                if p not in seen:
+                    selected=[p];break
+        if not selected:raise RuntimeError("search exhausted before budget")
+        for p in selected:seen[p]=_number(float(score(p)))
+    p,loss=min(seen.items(),key=lambda row:(row[1],row[0]))
+    return GridResult(p,loss,len(seen),len(seen)==total,tuple(seen.items()))
+
+@dataclass(frozen=True,slots=True)
+class VariationalResult:
+    search: GridResult
+    values: tuple[float,...]
+    bound: BoundProgram
+
+def optimize_variational(template:ParameterizedCircuit,library:RotationLibrary,angles,score:Callable,*,policy:ExecutionPolicy,tolerance:float=.05,synthesis:str="nearest",search:str="uniform",max_evaluations:int=4096,seed:int=42)->VariationalResult:
+    """Numerical optimization of a finite angle set with explicit budgets.
+
+    Return the actual selected ProgramIR and approximation records. This is
+    not verification: use the existing session API on bound.program with
+    the original mathematical intent and explicit evidence policy. The
+    execution policy is per objective evaluation, not an aggregate budget.
+    """
+    if type(template) is not ParameterizedCircuit or type(library) is not RotationLibrary or type(policy) is not ExecutionPolicy:
+        raise TypeError("typed template, library and execution policy required")
+    if type(search) is not str or search not in ("uniform","adaptive"):raise ValueError("search strategy")
+    if type(synthesis) is not str or synthesis not in ("nearest","shortest"):raise ValueError("rotation strategy")
+    # Bounded input consumption even if the caller passes an infinite iterator.
+    values=tuple(_number(x) for x in itertools.islice(iter(angles),65))
+    _bound(len(values),2,64)
+    if len(set(values))!=len(values):raise ValueError("duplicate angles")
+    objective=numerical_objective(template,library,score,policy=policy,tolerance=tolerance,strategy=synthesis)
+    run=minimize_grid if search=="uniform" else minimize_adaptive_grid
+    grid=run(lambda p:objective(tuple(values[i] for i in p)),template.parameters,levels=len(values),max_evaluations=max_evaluations,seed=seed)
+    best=tuple(values[i] for i in grid.parameters)
+    bound=template.bind(best,library,tolerance=tolerance,strategy=synthesis)
+    return VariationalResult(grid,best,bound)
