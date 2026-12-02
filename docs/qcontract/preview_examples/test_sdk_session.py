@@ -27,5 +27,29 @@ def test_sdk_specialized_reference_and_scope():
     with pytest.raises(ValueError):s.verify(p,plan)
     # Legacy route retains previous unsupported semantics.
     assert verify(p,ContractIR(2,(plan.claims[0],)))[0].status=="UNSUPPORTED"
-    with pytest.raises(ValueError):s.execute_verified(p,plan,references={ref.digest:ref},execution_policy=ExecutionPolicy(backend="dense"))
+    checked,result,usage=s.execute_verified(p,plan,references={ref.digest:ref},execution_policy=ExecutionPolicy(backend="dense"))
+    assert checked.portable_complete and result.program_digest==p.digest
     assert s.verify(p,plan,max_work=1,references={ref.digest:ref}).rows[0].verdict=="INCONCLUSIVE"
+
+def test_specialized_portable_mixed_and_blocked():
+    from qcontract.specialized_evidence import check_specialized
+    p=Circuit(2).t(0).t(0).snapshot();ref=Circuit(2).s(0).snapshot()
+    plan=ContractIR(2,(transition("z",before="IZ",after="IZ"),NamedDomain("eq",Equivalent(Reference(2,ref.digest)))))
+    refs={ref.digest:ref};s=SDKSession()
+    r=s.verify(p,plan,portable=True,references=refs,max_work=100)
+    assert r.require(portable=True).portable_complete
+    assert check_specialized(p,plan,r.evidence,references=refs,max_work=100).verdicts==("PASS","PASS")
+    assert [x.work for x in r.rows]==list(check_specialized(p,plan,r.evidence,references=refs,max_work=100).work)
+    low=s.verify(p,plan,portable=True,references=refs,max_work=1)
+    assert not low.accepted and not low.portable_complete
+    with pytest.raises(ValueError):low.require(portable=True)
+    with pytest.raises(ValueError):s.verify(p,plan,portable=True,interval=256,references=refs)
+    with pytest.raises(ValueError):s.verify(p,plan,references={ref.digest:ref,p.digest:p})
+
+def test_portable_large_structured_and_equivalence():
+    p=ProgramIR(1024,(Operation("t",(0,)),)*100000)
+    ref=ProgramIR(1024)
+    z=Observable(1024,0,1)
+    plan=ContractIR(1024,(transition("commute",before=z,after=z),NamedDomain("equivalent",Equivalent(Reference(1024,ref.digest)))))
+    r=SDKSession().verify(p,plan,portable=True,references={ref.digest:ref},max_work=500000)
+    assert r.require(portable=True).portable_complete and len(r.evidence)<1024
