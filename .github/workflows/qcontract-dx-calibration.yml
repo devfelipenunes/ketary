@@ -12,6 +12,9 @@ on:
       - 'experiments/h2_discrete_search_control.py'
       - 'experiments/application_suite.py'
       - 'experiments/variational_workloads.py'
+      - 'experiments/shortest_rotation_pilot.py'
+      - 'experiments/execution_support_profile.py'
+      - 'experiments/rotation_coverage.py'
       - 'experiments/rotation_preparation_recheck.py'
       - 'experiments/adaptive_grid_recheck.py'
       - 'experiments/open_model_dx_probe.py'
@@ -253,6 +256,11 @@ jobs:
           taskset -c "$cpu" var-env/bin/python -I experiments/variational_workloads.py "${{ matrix.task }}" var-results.json frozen-lih
           if [ "${{ matrix.task }}" = "chemistry" ]; then
             taskset -c "$cpu" var-env/bin/python -I experiments/rotation_preparation_recheck.py rotation-preparation.json
+            taskset -c "$cpu" var-env/bin/python -I experiments/shortest_rotation_pilot.py frozen-lih/application-results.json var-results.json shortest-rotation.json
+            taskset -c "$cpu" var-env/bin/python -I experiments/rotation_coverage.py rotation-coverage.json
+          fi
+          if [ "${{ matrix.task }}" = "memory" ]; then
+            taskset -c "$cpu" var-env/bin/python -I experiments/execution_support_profile.py support-profile.json
           fi
           if [ "${{ matrix.task }}" = "chemistry" ] || [ "${{ matrix.task }}" = "qaoa" ]; then
             taskset -c "$cpu" var-env/bin/python -I experiments/adaptive_grid_recheck.py "${{ matrix.task }}" adaptive-budget.json frozen-lih
@@ -264,6 +272,9 @@ jobs:
           path: |
             var-results.json
             rotation-preparation.json
+            shortest-rotation.json
+            rotation-coverage.json
+            support-profile.json
             adaptive-budget.json
             var-environment.txt
             var-commit.txt
