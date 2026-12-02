@@ -5,7 +5,7 @@ from .models import Observable,canonical,unique_object
 from .contracts import Claim
 from .portable_report import inputs
 from .wide_clifford import step,_batch_images_admitted,_prefer_batch
-from .portable_clifford import independent_step
+from .portable_clifford import independent_step,_table_replay_admitted
 
 SCHEMA="qcontract.compact-clifford/v1"
 MAX_BYTES=8_000_000
@@ -62,6 +62,10 @@ def produce_compact(program,plan,*,max_work=2_000_000,interval=0):
     if len(raw)!=size:raise ArithmeticError("compact evidence accounting")
     return raw
 
+def _prefer_table_replay(program,count):
+    # Independent checker threshold; avoid table packing on small cases.
+    return count>=4 and len(program.operations)>=max(64,program.width)
+
 def check_compact(program,plan,raw,*,max_work=2_000_000):
     inputs(program,plan,max_work)
     invalid=CompactCheck("invalid")
@@ -83,6 +87,19 @@ def check_compact(program,plan,raw,*,max_work=2_000_000):
                 j,x,z,sign=point
                 if j!=min(index*interval,len(program.operations)) or min(x,z)<0 or max(x,z).bit_length()>program.width or sign not in (0,1):return invalid
         if _work(program,plan)>max_work:return CompactCheck("exhausted")
+        if _prefer_table_replay(program,len(plan.claims)):
+            index=0
+            def checkpoint(j,images):
+                nonlocal index
+                for row,o in zip(rows,images,strict=True):
+                    if row["points"][index]!=[j,o.x,o.z,o.sign]:return False
+                index+=1
+                return True
+            images=_table_replay_admitted(program,tuple(c.after for c in plan.claims),interval,checkpoint=checkpoint)
+            if images is None or index!=count:return invalid
+            verdicts=tuple("PASS" if (o==c.before if c.domain=="transition" else not o.x and not o.sign) else "FAIL" for c,o in zip(plan.claims,images,strict=True))
+            if verdicts!=tuple(row["verdict"] for row in rows):return invalid
+            return CompactCheck("valid",verdicts,len(program.operations)*len(plan.claims))
         verdicts=[];steps=0
         for claim,row in zip(plan.claims,rows,strict=True):
             current=claim.after;index=0
