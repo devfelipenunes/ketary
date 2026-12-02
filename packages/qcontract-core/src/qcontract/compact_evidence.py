@@ -4,7 +4,7 @@ import json
 from .models import Observable,canonical,unique_object
 from .contracts import Claim
 from .portable_report import inputs
-from .wide_clifford import step
+from .wide_clifford import step,_batch_images_admitted,_prefer_batch
 from .portable_clifford import independent_step
 
 SCHEMA="qcontract.compact-clifford/v1"
@@ -36,16 +36,31 @@ def _verdict(claim,image):
 def produce_compact(program,plan,*,max_work=2_000_000,interval=0):
     inputs(program,plan,max_work);_interval(interval)
     if not _admitted(program,plan) or _work(program,plan)>max_work:return None
-    rows=[]
-    for claim in plan.claims:
-        current=claim.after.mask_for(program.width);points=[]
+    # Reserve mandatory rows before any propagation. PASS/FAIL have the same
+    # canonical length. Charge each point and its delimiter before retaining it.
+    rows=[{"name":c.name,"verdict":"PASS","points":[]} for c in plan.claims]
+    obj={**_identity(program,plan),"interval":interval,"rows":rows}
+    size=len(canonical(obj))
+    if size>MAX_BYTES:return None
+    if interval==0 and _prefer_batch(program,len(plan.claims)):
+        images=_batch_images_admitted(program,tuple(c.after for c in plan.claims))
+        for claim,row,image in zip(plan.claims,rows,images,strict=True):
+            row["verdict"]=_verdict(claim,image)
+        raw=canonical(obj)
+        if len(raw)!=size:raise ArithmeticError("compact evidence accounting")
+        return raw
+    for claim,row in zip(plan.claims,rows,strict=True):
+        current=claim.after.mask_for(program.width);points=row["points"]
         for j,op in enumerate(reversed(program.operations),1):
             current=step(current,op)
             if interval and (j%interval==0 or j==len(program.operations)):
-                points.append([j,*current])
-        rows.append({"name":claim.name,"verdict":_verdict(claim,Observable(program.width,*current)),"points":points})
-    raw=canonical({**_identity(program,plan),"interval":interval,"rows":rows})
-    return raw if len(raw)<=MAX_BYTES else None
+                point=[j,*current];delta=len(canonical(point))+bool(points)
+                if size+delta>MAX_BYTES:return None
+                points.append(point);size+=delta
+        row["verdict"]=_verdict(claim,Observable(program.width,*current))
+    raw=canonical(obj)
+    if len(raw)!=size:raise ArithmeticError("compact evidence accounting")
+    return raw
 
 def check_compact(program,plan,raw,*,max_work=2_000_000):
     inputs(program,plan,max_work)
@@ -63,6 +78,10 @@ def check_compact(program,plan,raw,*,max_work=2_000_000):
         for claim,row in zip(plan.claims,rows,strict=True):
             if type(row) is not dict or set(row)!={"name","verdict","points"} or row["name"]!=claim.name or row["verdict"] not in ("PASS","FAIL"):return invalid
             if type(row["points"]) is not list or len(row["points"])!=count:return invalid
+            for index,point in enumerate(row["points"],1):
+                if type(point) is not list or len(point)!=4 or any(type(v) is not int for v in point):return invalid
+                j,x,z,sign=point
+                if j!=min(index*interval,len(program.operations)) or min(x,z)<0 or max(x,z).bit_length()>program.width or sign not in (0,1):return invalid
         if _work(program,plan)>max_work:return CompactCheck("exhausted")
         verdicts=[];steps=0
         for claim,row in zip(plan.claims,rows,strict=True):

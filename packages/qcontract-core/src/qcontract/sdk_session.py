@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from .models import ProgramIR
 from .contracts import ContractIR,Claim
 from .domains import NamedDomain,Equivalent
-from .wide_clifford import _image_admitted
+from .wide_clifford import _image_admitted,_batch_images_admitted,_prefer_batch
 from .compact_evidence import produce_compact,check_compact
 from .structured_t import structured_transition,replay_structured
 from .residual_equivalence import residual_equivalence,replay_residual
@@ -65,14 +65,19 @@ class SDKSession:
             return SDKReport(program.digest,plan.digest,rows,raw,checked.status)
         # Immutable program already structurally admitted and classified once.
         digest=program.digest
+        batch={}
+        claims=[c for c in plan.claims if type(c) is Claim]
+        if clifford and q>=max(1,len(program.operations)) and _prefer_batch(program,len(claims)):
+            batch=dict(zip((c.name for c in claims),_batch_images_admitted(program,tuple(c.after for c in claims)),strict=True))
         for c in plan.claims:
             if q==0:rows.append(SDKRow(c.name,"blocked","INCONCLUSIVE",q,0));continue
             if type(c) is Claim and clifford:
                 if max(1,len(program.operations))>q:
                     rows.append(SDKRow(c.name,"wide-clifford","INCONCLUSIVE",q,0));continue
-                r=_image_admitted(program,c.after,q,False,digest)
-                v="PASS" if (r.image==c.before if c.domain=="transition" else not r.image.x and not r.image.sign) else "FAIL"
-                rows.append(SDKRow(c.name,"wide-clifford",v,q,max(1,r.work)))
+                image=batch.get(c.name)
+                if image is None:image=_image_admitted(program,c.after,q,False,digest).image
+                v="PASS" if (image==c.before if c.domain=="transition" else not image.x and not image.sign) else "FAIL"
+                rows.append(SDKRow(c.name,"wide-clifford",v,q,max(1,len(program.operations))))
             elif type(c) is Claim and c.domain=="transition":
                 r=structured_transition(program,c,max_work=q)
                 checked=replay_structured(program,c,max_work=q)

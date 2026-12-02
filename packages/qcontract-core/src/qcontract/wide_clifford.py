@@ -82,3 +82,49 @@ def state_eigen(program,after,*,max_work=MAX_WORK):
     r=image(program,after,max_work=max_work)
     if r.status!="PASS":return r
     return Report("PASS" if r.image.x==0 and r.image.sign==0 else "FAIL",r.program_digest,r.image,r.work,None)
+
+
+def _batch_images_admitted(program,afters):
+    """Internal bit-sliced signed Pauli propagation for admitted Clifford inputs.
+
+    Each bit in a column corresponds to one claim. The input width and
+    logical work quota are checked by the caller; no changes to accounting.
+    Replay deliberately does not use this implementation.
+    """
+    if not 1<=len(afters)<=64:raise ValueError("batch size")
+    xs=[0]*program.width;zs=[0]*program.width;sign=0
+    for i,o in enumerate(afters):
+        x,z,s=o.mask_for(program.width);bit=1<<i
+        sign|=s*bit
+        while x:
+            low=x&-x;xs[low.bit_length()-1]|=bit;x^=low
+        while z:
+            low=z&-z;zs[low.bit_length()-1]|=bit;z^=low
+    for op in reversed(program.operations):
+        a=op.wires[0];x,z=xs[a],zs[a]
+        if op.gate=="h":
+            sign^=x&z;xs[a],zs[a]=z,x
+        elif op.gate=="s":
+            sign^=x&~z;zs[a]=z^x
+        elif op.gate=="sdg":
+            sign^=x&z;zs[a]=z^x
+        elif op.gate=="x":sign^=z
+        elif op.gate=="z":sign^=x
+        elif op.gate=="cx":
+            b=op.wires[1];u,v=xs[b],zs[b]
+            sign^=x&v&~(u^z)
+            xs[b]=u^x;zs[a]=z^v
+        else:raise ValueError("non-Clifford")
+    outputs_x=[0]*len(afters);outputs_z=[0]*len(afters)
+    for wire,(x,z) in enumerate(zip(xs,zs,strict=True)):
+        bit=1<<wire
+        while x:
+            low=x&-x;outputs_x[low.bit_length()-1]|=bit;x^=low
+        while z:
+            low=z&-z;outputs_z[low.bit_length()-1]|=bit;z^=low
+    return tuple(Observable(program.width,x,z,(sign>>i)&1) for i,(x,z) in enumerate(zip(outputs_x,outputs_z,strict=True)))
+
+def _prefer_batch(program,count):
+    # Keep short/sparse single-query workloads on the scalar path. This
+    # conservative initial threshold is evaluated by the matched benchmark.
+    return count>=4 and len(program.operations)>=max(64,program.width)
