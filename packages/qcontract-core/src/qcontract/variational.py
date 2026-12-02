@@ -138,7 +138,10 @@ class RotationLibrary:
     the numerical exhaustive choice; states_examined denotes the logical
     library population (also for cached queries), not physical leaf visits.
      A miss does not prove
-    that no solution exists. Controlled use of a phase-insensitive result
+    that no solution exists. The opt-in bounded_shortest strategy searches up to
+    128 fixed prefixes of the indexed library and suffix matches, capped at
+    48 gates; states_examined still denotes library population, not probes.
+    It may miss tighter tolerances and is not a proof. Controlled use of a phase-insensitive result
     is NOT supported by this approximation.
     """
     def __init__(self, *, max_depth:int=18,max_states:int=32768):
@@ -166,7 +169,7 @@ class RotationLibrary:
     def size(self)->int:return len(self._entries)
 
     def synthesize(self,axis:str,angle:float,*,tolerance:float=.05,strategy:str="nearest")->RotationApproximation:
-        if type(strategy) is not str or strategy not in ("nearest","shortest"):raise ValueError("rotation strategy")
+        if type(strategy) is not str or strategy not in ("nearest","shortest","bounded_shortest"):raise ValueError("rotation strategy")
         if type(axis) is not str or axis not in ("x","y","z"):raise ValueError("rotation axis")
         angle=_number(angle);tol=_number(tolerance)
         if not 0<tol<=1:raise ValueError("tolerance must be in (0,1]")
@@ -191,6 +194,31 @@ class RotationLibrary:
             best=_shortest_admitted(self._index,self._entries,target,tol)
             if best is None:raise RuntimeError("admitted nearest missing from radius search")
             _,error,word=best
+            program=ProgramIR(1,tuple(Operation(g,(0,)) for g in word))
+        if strategy=="bounded_shortest":
+            # At most 128 deterministic prefixes, each matched against the
+            # existing bounded library. No claim of globally shortest word.
+            # Retain the single-library incumbent, even on a tolerance miss.
+            base=(len(program.operations),error,tuple(o.gate for o in program.operations))
+            admitted=base if error<=tol else None
+            nearest=(error,base[0],base[2])
+            if self._index is not None:
+                if not hasattr(self,"_prefix_rows"):
+                    self._prefix_rows=(self._entries[0],*random.Random(411).sample(
+                        self._entries[1:],min(127,len(self._entries)-1)))
+                    self._quaternions_by_word={w:q for q,w in self._entries}
+                for prefix,word in self._prefix_rows:
+                    inv=(prefix[0],-prefix[1],-prefix[2],-prefix[3])
+                    (_,_,suffix),_=_nearest_index(self._index,_canonical(_mul(target,inv)))
+                    candidate=word+suffix
+                    if len(candidate)>48:continue
+                    distance=_distance(_canonical(_mul(self._quaternions_by_word[suffix],prefix)),target)
+                    key=(len(candidate),distance,candidate)
+                    if distance<=tol and (admitted is None or key<admitted):admitted=key
+                    near=(distance,len(candidate),candidate)
+                    if near<nearest:nearest=near
+            if admitted is None:error,_,word=nearest
+            else:_,error,word=admitted
             program=ProgramIR(1,tuple(Operation(g,(0,)) for g in word))
         return RotationApproximation(axis,angle,tol,program,error,len(self._entries),error<=tol)
 
@@ -229,7 +257,7 @@ class ParameterizedCircuit:
                 if op.parameter>=self.parameters:raise ValueError("parameter index")
             else:raise TypeError("Operation or Rotation required")
     def bind(self,values,library:RotationLibrary,*,tolerance:float=.05,strategy:str="nearest")->BoundProgram:
-        if type(strategy) is not str or strategy not in ("nearest","shortest"):raise ValueError("rotation strategy")
+        if type(strategy) is not str or strategy not in ("nearest","shortest","bounded_shortest"):raise ValueError("rotation strategy")
         if type(library) is not RotationLibrary:raise TypeError("RotationLibrary required")
         values=tuple(_number(x) for x in values)
         if len(values)!=self.parameters:raise ValueError("parameter count")
@@ -350,7 +378,7 @@ def optimize_variational(template:ParameterizedCircuit,library:RotationLibrary,a
     if type(template) is not ParameterizedCircuit or type(library) is not RotationLibrary or type(policy) is not ExecutionPolicy:
         raise TypeError("typed template, library and execution policy required")
     if type(search) is not str or search not in ("uniform","adaptive"):raise ValueError("search strategy")
-    if type(synthesis) is not str or synthesis not in ("nearest","shortest"):raise ValueError("rotation strategy")
+    if type(synthesis) is not str or synthesis not in ("nearest","shortest","bounded_shortest"):raise ValueError("rotation strategy")
     # Bounded input consumption even if the caller passes an infinite iterator.
     values=tuple(_number(x) for x in itertools.islice(iter(angles),65))
     _bound(len(values),2,64)
@@ -388,7 +416,7 @@ def optimize_variational_budgeted(template:ParameterizedCircuit,library:Rotation
     if template.width>MAX_WIDTH or 1<<template.width>policy.max_support:raise ResourceLimit("dense execution support")
     _bound(max_total_work,1,400_000_000_000)
     if type(search) is not str or search not in ("uniform","adaptive"):raise ValueError("search strategy")
-    if type(synthesis) is not str or synthesis not in ("nearest","shortest"):raise ValueError("rotation strategy")
+    if type(synthesis) is not str or synthesis not in ("nearest","shortest","bounded_shortest"):raise ValueError("rotation strategy")
     values=tuple(_number(x) for x in itertools.islice(iter(angles),65))
     _bound(len(values),2,64)
     if len(set(values))!=len(values):raise ValueError("duplicate angles")
