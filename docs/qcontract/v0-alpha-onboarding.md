@@ -50,8 +50,13 @@ The requirement is independently chosen before the implementation. XX detects a 
 | Independent wide Clifford | Transition and StateEigen, up to 1024 wires within quotas | No arbitrary rotations, dynamic circuits or general statevector scaling |
 | Optional native | Ten typed families, up to 64 wires subject to narrower domain limits | Native report is not automatically an independently replayed certificate |
 | Numeric reference execution | Bounded dense/sparse, separate work caps | Numeric execution does not establish exact verification |
+| Optional dense-vector | Explicit NumPy installation, same bounded dense result and quotas | No automatic fallback or hard memory/time bound |
 | Optional Qiskit/OpenQASM | Trusted static subset, eight gates | No sandbox, custom gates, arbitrary phase or dynamic control |
 
 PASS means the stated ideal property was established within admitted semantics. FAIL refutes it; INCONCLUSIVE means no decision; UNSUPPORTED means outside the profile. A required check fails closed unless the chosen policy establishes it. The local Alpha identities are frozen separately; see [identity policy](v0-local-release-identity.md).
 
 The direct source package is the local core build path. The repository root is not an installable distribution; the independent core and optional native profiles remain distinct until final qualification. Do not give a public pip install command before release approval.
+
+## Numerical profile
+
+For optional vectorized execution, install a reviewed NumPy wheel in the same environment (the core has no mandatory NumPy dependency). Choose `ExecutionPolicy(backend="dense-vector")` explicitly; use the original `dense` policy for aggregate variational budgets. See the [developer reference](v0-developer-reference.md#experimental-numerical-optimization) for bounded synthesis, explicit tolerance misses and interpretation of partial searches. No public QContract package installation is authorized.

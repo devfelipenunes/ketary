@@ -152,6 +152,48 @@ against the full logical budget. A non-valid composition status must not
 be treated as acceptance. The convenience does not certify arbitrary
 state conditions, native domains, or unavailable traces.
 
+## Experimental numerical optimization
+
+Numerical optimization is separate from exact contract verification. The
+default synthesis and execution behavior is unchanged. For an explicit
+bounded search, use:
+
+```python
+import math
+from qcontract import Observable
+from qcontract.execution_policy import ExecutionPolicy
+from qcontract.variational import RotationLibrary, Rotation, ParameterizedCircuit, optimize_variational
+
+library = RotationLibrary(max_depth=24, max_states=32768)
+template = ParameterizedCircuit(1, 1, (Rotation("y", 0, 0),))
+result = optimize_variational(
+    template, library, (0., math.pi / 2, math.pi),
+    lambda state: state.expectation(Observable.from_label("Z")),
+    policy=ExecutionPolicy(backend="dense"),
+    synthesis="bounded_shortest", tolerance=.025, max_evaluations=3,
+)
+assert result.search.complete
+program = result.bound.program
+```
+
+The bounded strategy searches at most 128 fixed prefixes and indexed
+suffixes, with a 48-gate cap; a miss raises when the caller requires an
+approximation. This is not globally shortest synthesis or certified
+approximation. Verify the resulting program against its independently
+chosen contract using an admitted verification domain before accepting it.
+
+Explicit `ExecutionPolicy(backend="dense-vector")` requires NumPy to be
+installed separately. The original dense and sparse routes need no NumPy;
+no automatic backend selection or fallback is introduced. The vector route
+has the same logical width, work and state-slot limits as dense, and returns
+the same result type. Logical bounds do not quantify physical memory.
+
+The aggregate optimizer `optimize_variational_budgeted` currently requires
+the original dense policy; its logical work excludes synthesis and scoring.
+Check `stop_reason` and `result.search.complete` before interpreting a
+partial incumbent. Neither numerical optimization nor a low energy is an
+exact verification certificate.
+
 ## Migration
 
 Freeze a contract independently of its implementation. Export/import

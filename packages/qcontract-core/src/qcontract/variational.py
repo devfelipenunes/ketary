@@ -138,7 +138,10 @@ class RotationLibrary:
     the numerical exhaustive choice; states_examined denotes the logical
     library population (also for cached queries), not physical leaf visits.
      A miss does not prove
-    that no solution exists. Controlled use of a phase-insensitive result
+    that no solution exists. The opt-in bounded_shortest strategy searches up to
+    128 fixed prefixes of the indexed library and suffix matches, capped at
+    48 gates; states_examined still denotes library population, not probes.
+    It may miss tighter tolerances and is not a proof. Controlled use of a phase-insensitive result
     is NOT supported by this approximation.
     """
     def __init__(self, *, max_depth:int=18,max_states:int=32768):
@@ -166,7 +169,7 @@ class RotationLibrary:
     def size(self)->int:return len(self._entries)
 
     def synthesize(self,axis:str,angle:float,*,tolerance:float=.05,strategy:str="nearest")->RotationApproximation:
-        if type(strategy) is not str or strategy not in ("nearest","shortest"):raise ValueError("rotation strategy")
+        if type(strategy) is not str or strategy not in ("nearest","shortest","bounded_shortest"):raise ValueError("rotation strategy")
         if type(axis) is not str or axis not in ("x","y","z"):raise ValueError("rotation axis")
         angle=_number(angle);tol=_number(tolerance)
         if not 0<tol<=1:raise ValueError("tolerance must be in (0,1]")
@@ -191,6 +194,31 @@ class RotationLibrary:
             best=_shortest_admitted(self._index,self._entries,target,tol)
             if best is None:raise RuntimeError("admitted nearest missing from radius search")
             _,error,word=best
+            program=ProgramIR(1,tuple(Operation(g,(0,)) for g in word))
+        if strategy=="bounded_shortest":
+            # At most 128 deterministic prefixes, each matched against the
+            # existing bounded library. No claim of globally shortest word.
+            # Retain the single-library incumbent, even on a tolerance miss.
+            base=(len(program.operations),error,tuple(o.gate for o in program.operations))
+            admitted=base if error<=tol else None
+            nearest=(error,base[0],base[2])
+            if self._index is not None:
+                if not hasattr(self,"_prefix_rows"):
+                    self._prefix_rows=(self._entries[0],*random.Random(411).sample(
+                        self._entries[1:],min(127,len(self._entries)-1)))
+                    self._quaternions_by_word={w:q for q,w in self._entries}
+                for prefix,word in self._prefix_rows:
+                    inv=(prefix[0],-prefix[1],-prefix[2],-prefix[3])
+                    (_,_,suffix),_=_nearest_index(self._index,_canonical(_mul(target,inv)))
+                    candidate=word+suffix
+                    if len(candidate)>48:continue
+                    distance=_distance(_canonical(_mul(self._quaternions_by_word[suffix],prefix)),target)
+                    key=(len(candidate),distance,candidate)
+                    if distance<=tol and (admitted is None or key<admitted):admitted=key
+                    near=(distance,len(candidate),candidate)
+                    if near<nearest:nearest=near
+            if admitted is None:error,_,word=nearest
+            else:_,error,word=admitted
             program=ProgramIR(1,tuple(Operation(g,(0,)) for g in word))
         return RotationApproximation(axis,angle,tol,program,error,len(self._entries),error<=tol)
 
@@ -229,7 +257,7 @@ class ParameterizedCircuit:
                 if op.parameter>=self.parameters:raise ValueError("parameter index")
             else:raise TypeError("Operation or Rotation required")
     def bind(self,values,library:RotationLibrary,*,tolerance:float=.05,strategy:str="nearest")->BoundProgram:
-        if type(strategy) is not str or strategy not in ("nearest","shortest"):raise ValueError("rotation strategy")
+        if type(strategy) is not str or strategy not in ("nearest","shortest","bounded_shortest"):raise ValueError("rotation strategy")
         if type(library) is not RotationLibrary:raise TypeError("RotationLibrary required")
         values=tuple(_number(x) for x in values)
         if len(values)!=self.parameters:raise ValueError("parameter count")
@@ -292,3 +320,132 @@ def numerical_objective(template:ParameterizedCircuit,library:RotationLibrary,sc
         state,usage=execute(bound.program,policy)
         return _number(float(score(state)))
     return objective
+
+
+def minimize_adaptive_grid(score:Callable[[tuple[int,...]],float],dimensions:int,*,levels:int=8,max_evaluations:int=4096,seed:int=42)->GridResult:
+    """Opt-in bounded multivariate search. Not guaranteed better than uniform.
+
+    Half of the budget seeds a uniform search; the rest explores joint
+    neighborhoods of up to eight incumbents. Exact enumeration when affordable.
+    Restricted to eight dimensions to bound neighborhood generation. No
+    duplicate evaluations, implicit retries or suppressed exceptions.
+    """
+    _bound(dimensions,1,8);_bound(levels,2,64);_bound(max_evaluations,1,100000)
+    if type(seed) is not int:raise ValueError("integer search seed")
+    total=levels**dimensions
+    if total<=max_evaluations:return minimize_grid(score,dimensions,levels=levels,max_evaluations=max_evaluations,seed=seed)
+    initial=minimize_grid(score,dimensions,levels=levels,max_evaluations=max(1,max_evaluations//2),seed=seed)
+    seen=dict(initial.trace);rng=random.Random(seed+104729)
+    fallback=itertools.product(range(levels),repeat=dimensions)
+    while len(seen)<max_evaluations:
+        elite=sorted(seen.items(),key=lambda row:(row[1],row[0]))[:8]
+        neighbors=set()
+        for p,_ in elite:
+            for i in range(dimensions):
+                for delta in (1,-1,2,-2,4,-4):
+                    q=list(p);q[i]=(q[i]+delta)%levels;neighbors.add(tuple(q))
+            for i,j in itertools.combinations(range(dimensions),2):
+                for di,dj in itertools.product((-1,1),repeat=2):
+                    q=list(p);q[i]=(q[i]+di)%levels;q[j]=(q[j]+dj)%levels;neighbors.add(tuple(q))
+        points=sorted(neighbors-seen.keys());rng.shuffle(points)
+        take=min(max(1,max_evaluations//8),max_evaluations-len(seen))
+        selected=points[:take]
+        if not selected:
+            # Never materialize the whole grid. At most len(seen)+1
+            # unsuccessful fallback visits before finding a new point.
+            for p in fallback:
+                if p not in seen:
+                    selected=[p];break
+        if not selected:raise RuntimeError("search exhausted before budget")
+        for p in selected:seen[p]=_number(float(score(p)))
+    p,loss=min(seen.items(),key=lambda row:(row[1],row[0]))
+    return GridResult(p,loss,len(seen),len(seen)==total,tuple(seen.items()))
+
+@dataclass(frozen=True,slots=True)
+class VariationalResult:
+    search: GridResult
+    values: tuple[float,...]
+    bound: BoundProgram
+
+def optimize_variational(template:ParameterizedCircuit,library:RotationLibrary,angles,score:Callable,*,policy:ExecutionPolicy,tolerance:float=.05,synthesis:str="nearest",search:str="uniform",max_evaluations:int=4096,seed:int=42)->VariationalResult:
+    """Numerical optimization of a finite angle set with explicit budgets.
+
+    Return the actual selected ProgramIR and approximation records. This is
+    not verification: use the existing session API on bound.program with
+    the original mathematical intent and explicit evidence policy. The
+    execution policy is per objective evaluation, not an aggregate budget.
+    """
+    if type(template) is not ParameterizedCircuit or type(library) is not RotationLibrary or type(policy) is not ExecutionPolicy:
+        raise TypeError("typed template, library and execution policy required")
+    if type(search) is not str or search not in ("uniform","adaptive"):raise ValueError("search strategy")
+    if type(synthesis) is not str or synthesis not in ("nearest","shortest","bounded_shortest"):raise ValueError("rotation strategy")
+    # Bounded input consumption even if the caller passes an infinite iterator.
+    values=tuple(_number(x) for x in itertools.islice(iter(angles),65))
+    _bound(len(values),2,64)
+    if len(set(values))!=len(values):raise ValueError("duplicate angles")
+    objective=numerical_objective(template,library,score,policy=policy,tolerance=tolerance,strategy=synthesis)
+    run=minimize_grid if search=="uniform" else minimize_adaptive_grid
+    grid=run(lambda p:objective(tuple(values[i] for i in p)),template.parameters,levels=len(values),max_evaluations=max_evaluations,seed=seed)
+    best=tuple(values[i] for i in grid.parameters)
+    bound=template.bind(best,library,tolerance=tolerance,strategy=synthesis)
+    return VariationalResult(grid,best,bound)
+
+
+@dataclass(frozen=True,slots=True)
+class BudgetedVariationalResult:
+    result: VariationalResult
+    work: int
+    max_total_work: int
+    stop_reason: str
+
+def optimize_variational_budgeted(template:ParameterizedCircuit,library:RotationLibrary,angles,score:Callable,*,policy:ExecutionPolicy,max_total_work:int,tolerance:float=.05,synthesis:str="nearest",search:str="uniform",max_evaluations:int=4096,seed:int=42)->BudgetedVariationalResult:
+    """Experimental dense-only aggregate logical execution budget.
+
+    Count reserved amplitude visits exactly before each numerical execution.
+    Stop at the first candidate that would exceed the total; preserve only
+    evaluated candidates, never mark an incomplete grid complete. Sparse
+    policies are explicitly unsupported here because their logical work is
+    state-dependent. Per-evaluation errors, tolerance misses and score
+    exceptions propagate. The budget excludes synthesis and classical scoring.
+    """
+    from .sparse_backend import ResourceLimit
+    from .reference_backend import MAX_WIDTH
+    if type(template) is not ParameterizedCircuit or type(library) is not RotationLibrary or type(policy) is not ExecutionPolicy:
+        raise TypeError("typed template, library and execution policy required")
+    if policy.backend!="dense":raise ValueError("aggregate budget requires explicit dense execution policy")
+    if template.width>MAX_WIDTH or 1<<template.width>policy.max_support:raise ResourceLimit("dense execution support")
+    _bound(max_total_work,1,400_000_000_000)
+    if type(search) is not str or search not in ("uniform","adaptive"):raise ValueError("search strategy")
+    if type(synthesis) is not str or synthesis not in ("nearest","shortest","bounded_shortest"):raise ValueError("rotation strategy")
+    values=tuple(_number(x) for x in itertools.islice(iter(angles),65))
+    _bound(len(values),2,64)
+    if len(set(values))!=len(values):raise ValueError("duplicate angles")
+    run=minimize_grid if search=="uniform" else minimize_adaptive_grid
+    work=0;trace=[];incumbent=None;best_bound=None
+    class _AggregateStop(Exception):pass
+    def objective(p):
+        nonlocal work,incumbent,best_bound
+        bound=template.bind(tuple(values[i] for i in p),library,tolerance=tolerance,strategy=synthesis)
+        cost=len(bound.program.operations)*(1<<bound.program.width)
+        if cost>policy.max_work:raise ResourceLimit("dense per-evaluation work budget")
+        if cost>max_total_work-work:raise _AggregateStop()
+        state,usage=execute(bound.program,policy)
+        if usage.work!=cost or usage.work_unit!="reserved-amplitude-visits":raise RuntimeError("dense usage identity mismatch")
+        work+=usage.work
+        loss=_number(float(score(state)))
+        trace.append((p,loss))
+        key=(loss,p)
+        if incumbent is None or key<incumbent:incumbent=key;best_bound=bound
+        return loss
+    try:
+        grid=run(objective,template.parameters,levels=len(values),max_evaluations=max_evaluations,seed=seed)
+    except _AggregateStop:
+        if incumbent is None:raise ResourceLimit("aggregate work budget admits no candidate") from None
+        loss,p=incumbent
+        grid=GridResult(p,loss,len(trace),False,tuple(trace))
+        stop="aggregate_work"
+    else:
+        stop="complete_grid" if grid.complete else "evaluation_limit"
+    if incumbent!=(grid.loss,grid.parameters) or best_bound is None:raise RuntimeError("incumbent identity mismatch")
+    result=VariationalResult(grid,tuple(values[i] for i in grid.parameters),best_bound)
+    return BudgetedVariationalResult(result,work,max_total_work,stop)

@@ -1478,6 +1478,7 @@
     ".github/workflows/qcontract-competitive-baseline.yml",
     ".github/workflows/qcontract-dx-calibration.yml",
     ".github/workflows/qcontract-external-corpus.yml",
+    ".github/workflows/qcontract-four-fronts-science.yml",
     ".github/workflows/qcontract-integrated-evidence.yml",
     ".github/workflows/qcontract-lean-pilot.yml",
     ".github/workflows/qcontract-local-identity.yml",
@@ -1488,10 +1489,12 @@
     ".github/workflows/qcontract-paired-performance.yml",
     ".github/workflows/qcontract-qcec-pilot.yml",
     ".github/workflows/qcontract-stim-pilot.yml",
+    ".github/workflows/qcontract-stronger-model-dx.yml",
     ".github/workflows/qcontract-v0-api-pilot.yml",
     ".github/workflows/qcontract-v0-core.yml",
     ".github/workflows/qcontract-v0-preview.yml",
-    ".github/workflows/qcontract-v0-qasm.yml"
+    ".github/workflows/qcontract-v0-qasm.yml",
+    ".github/workflows/qcontract-variational-natural-flow.yml"
   ],
   "scope": "Candidate only; current QContract package sources unchanged. No namespace replacement, remote branch deletion, merge, release or history rewrite. Required-check configuration not readable."
 }

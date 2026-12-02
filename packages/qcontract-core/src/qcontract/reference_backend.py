@@ -104,3 +104,48 @@ def run(program):
     if not math.isclose(sum(abs(a)**2 for a in state),1,abs_tol=1e-10,rel_tol=0):
         raise ArithmeticError("state norm")
     return Result(program.digest,n,tuple(state))
+
+def run_vectorized(program):
+    """Opt-in numerical kernel; NumPy is imported only on explicit use.
+
+    Same logical limits and Result boundary as run. No fallback and no
+    claim that logical work measures memory or elapsed time.
+    """
+    if type(program) is not ProgramIR:
+        raise TypeError("ProgramIR required")
+    n=program.width
+    if n>MAX_WIDTH or len(program.operations)*(1<<n)>MAX_AMPLITUDE_UPDATES:
+        raise ValueError("reference execution resource cap")
+    try:
+        import numpy as np
+    except ImportError as exc:
+        raise ImportError("dense-vector requires NumPy; install it explicitly") from exc
+    size=1<<n
+    state=np.zeros(size,dtype=np.complex128);state[0]=1
+    indices=np.arange(size)
+    pairs={}
+    h=1/math.sqrt(2)
+    phases={"s":1j,"sdg":-1j,"z":-1,"t":complex(h,h),"tdg":complex(h,-h)}
+    for op in program.operations:
+        key=op.wires
+        if key not in pairs:
+            a=1<<key[0]
+            if len(key)==2:
+                b=1<<key[1]
+                i=indices[((indices&a)!=0)&((indices&b)==0)]
+                pairs[key]=(i,i|b)
+            else:
+                i=indices[(indices&a)==0]
+                pairs[key]=(i,i|a)
+        i,j=pairs[key]
+        if op.gate in ("x","cx"):
+            state[i],state[j]=state[j],state[i]
+        elif op.gate=="h":
+            x,y=state[i],state[j]
+            state[i]=(x+y)*h;state[j]=(x-y)*h
+        else:
+            state[j]*=phases[op.gate]
+    result=tuple(complex(a) for a in state)
+    if not math.isclose(sum(abs(a)**2 for a in result),1,abs_tol=1e-10,rel_tol=0):
+        raise ArithmeticError("state norm")
+    return Result(program.digest,n,result)
