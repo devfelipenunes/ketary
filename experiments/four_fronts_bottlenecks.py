@@ -93,6 +93,25 @@ def vector_run(program,pairs):
     return np.asarray(tuple(complex(a) for a in state)),None
 def route_profile(vector=False):
     rows=[]
+    if vector:
+        from qcontract.sparse_backend import ResourceLimit
+        for width in (1,2,4,8,12):
+            c=Circuit(width);q=QuantumCircuit(width)
+            rng=random.Random(590+width)
+            for _ in range(48):
+                gate=rng.choice(("h","x","s","sdg","t","tdg","z","cx") if width>1 else ("h","x","s","sdg","t","tdg","z"))
+                wires=tuple(rng.sample(range(width),2 if gate=="cx" else 1))
+                c.append(gate,*wires);getattr(q,gate)(*wires)
+            program=c.snapshot();policy=ExecutionPolicy(backend="dense-vector",max_support=1<<width,max_work=len(program.operations)*(1<<width))
+            result,usage=execute(program,policy);reference,ref_usage=execute(program,ExecutionPolicy(backend="dense",max_support=policy.max_support,max_work=policy.max_work))
+            need(result.program_digest==reference.program_digest and result.width==reference.width,"result identity")
+            need(max(abs(a-b) for a,b in zip(result.amplitudes,reference.amplitudes))<1e-9,"reference parity")
+            need(float(np.max(abs(np.asarray(result.amplitudes)-Statevector.from_instruction(q).data)))<1e-9,"independent parity")
+            need(usage.backend=="dense-vector" and usage.work==ref_usage.work and usage.peak_support==ref_usage.peak_support,"budget parity")
+            for bad in (ExecutionPolicy(backend="dense-vector",max_work=policy.max_work-1,max_support=policy.max_support),ExecutionPolicy(backend="dense-vector",max_work=policy.max_work,max_support=policy.max_support-1)):
+                try:execute(program,bad)
+                except ResourceLimit:pass
+                else:raise RuntimeError("budget bypass")
     for n in (8,10,12):
         edges=sorted({tuple(sorted((i,(i+1)%n))) for i in range(n)}|{(i,i+n//2) for i in range(n//2)})
         costs=np.array([sum(((i>>a)&1)!=((i>>b)&1) for a,b in edges) for i in range(1<<n)])
@@ -107,9 +126,12 @@ def route_profile(vector=False):
             for name,w in ops:c.append(name,*w);getattr(q,name)(*w)
             program=c.snapshot()
             t0=time.perf_counter_ns();pairs=prepare_vector(program) if vector else None;prep_ns=time.perf_counter_ns()-t0
-            arm_names=("dense","sparse","qiskit","vector") if vector else ("dense","sparse","qiskit")
+            arm_names=("dense","sparse","qiskit","vector","vector-sdk") if vector else ("dense","sparse","qiskit")
             def run(arm):
                 if arm=="vector":return vector_run(program,pairs)
+                if arm=="vector-sdk":
+                    r,u=execute(program,ExecutionPolicy(backend="dense-vector",max_support=65536,max_work=4_000_000))
+                    return np.asarray(r.amplitudes),u
                 if arm=="qiskit":return np.asarray(Statevector.from_instruction(q).data),None
                 r,u=execute(program,ExecutionPolicy(backend=arm,max_support=65536,max_work=4_000_000))
                 if arm=="dense":return np.asarray(r.amplitudes),u
@@ -170,11 +192,11 @@ def synthesis_sdk_controls():
     small=RotationLibrary(max_depth=0,max_states=1)
     need(not small.synthesize("x",.7,tolerance=1e-8,strategy="bounded_shortest").within_tolerance,"small library false admission")
     return dict(rows=rows)
-def ansatz(high_precision=False):
+def ansatz(high_precision=False, distances=(1.6,2.5)):
     from pyscf import gto,scf,ao2mo,fci
     rows=[];lib=RotationLibrary(max_depth=24,max_states=32768)
     synth=precision_synthesizer(lib) if high_precision else None
-    for d in (1.6,2.5):
+    for d in distances:
         mol=gto.M(atom=f"Li 0 0 0; H 0 0 {d}",basis="sto-3g",unit="Angstrom",spin=0,verbose=0)
         mf=scf.RHF(mol);mf.conv_tol=1e-11;mf.kernel();need(mf.converged,"RHF")
         mo=mf.mo_coeff;n=mo.shape[1];h=mo.T@mf.get_hcore()@mo;eri=ao2mo.restore(1,ao2mo.kernel(mol,mo),n)
@@ -245,7 +267,7 @@ def ansatz(high_precision=False):
             rows.append(dict(distance_angstrom=d,layers=layers,parameters=dim,casci_ha=float(exact),continuous_error_ha=best["loss"]-float(exact),trials=trials,discrete_replay=replay,precision_refinement=refinement))
     return dict(scope="LiH CAS(2e,4o), continuous Qiskit optimization of one/two layers, fixed selected angles replay on QContract finite gates; precision variant adds bounded prefix search and two coordinate sweeps, reports misses",rows=rows)
 def main():
-    task,out=sys.argv[1:];r={"pareto":pareto,"route-profile":route_profile,"ansatz":ansatz,"vector-route":lambda:route_profile(True),"precision-ansatz":lambda:ansatz(True),"synthesis-sdk":synthesis_sdk_controls}[task]()
+    task,out=sys.argv[1:];r={"pareto":pareto,"route-profile":route_profile,"ansatz":ansatz,"vector-route":lambda:route_profile(True),"precision-ansatz":lambda:ansatz(True),"synthesis-sdk":synthesis_sdk_controls,"unseen-ansatz":lambda:ansatz(True,(1.2,2.0,3.0))}[task]()
     r.update(task=task,schema="qcontract.bottleneck-controls/v1")
     Path(out).write_text(json.dumps(r,indent=2)+"\n")
     print(json.dumps(dict(task=task,summary=r.get("groups",r["rows"]))))
