@@ -829,6 +829,224 @@ def architecture_gate():
                         need(("PASS" if abs(abs(np.trace(u.conj().T@v))/(1<<n)-1)<1e-9 else "FAIL")==want,"matrix oracle")
                 counts[got]+=1;routes[arm]=routes.get(arm,0)+1
             yield dict(width=n,seed=seed,cases=len(cases),counts=counts,routes=routes,budget_checks=budget_checks,strict_rejections=len(cases))
+def installed_structured():
+    from qcontract.structured_t import structured_transition,replay_structured
+    """Independent C1/C2, all phase residues, signed non-invariant images.
+    A contiguous diagonal block conjugates a transverse Pauli into multiple
+    distinct Paulis iff any transverse site's residue is odd. Clifford
+    conjugation preserves distinctness. This is NOT general Clifford+T.
+    """
+    from qcontract.portable_clifford import independent_step
+    from qiskit.quantum_info import Pauli
+    def decide(p,claim,budget):
+        if type(budget) is not int or not 1<=budget<=2_000_000:raise ValueError("budget")
+        if claim.domain!="transition" or claim.before.width!=p.width or claim.after.width!=p.width:return "UNSUPPORTED"
+        if len(p.operations)>budget:return "INCONCLUSIVE"
+        indices=[i for i,o in enumerate(p.operations) if o.gate in ("t","tdg")]
+        if not indices:return "UNSUPPORTED"
+        a,b=indices[0],indices[-1]+1
+        if b-a!=len(indices):return "UNSUPPORTED"
+        cur=claim.after
+        for o in reversed(p.operations[b:]):cur=independent_step(cur,o)
+        residues={}
+        for o in p.operations[a:b]:
+            wire=o.wires[0];residues[wire]=(residues.get(wire,0)+(1 if o.gate=="t" else -1))%8
+        for wire,k in residues.items():
+            if cur.x&(1<<wire) and k%2:return "FAIL"
+            for _ in range(k//2):cur=independent_step(cur,Operation("s",(wire,)))
+        for o in reversed(p.operations[:a]):cur=independent_step(cur,o)
+        return "PASS" if cur==claim.before else "FAIL"
+    def mat(o):
+        return Pauli(("-" if o.sign else "+")+"".join("IXZY"[((o.x>>i)&1)+2*((o.z>>i)&1)] for i in reversed(range(o.width)))).to_matrix()
+    for n in (2,4,8,16,64,128,1024):
+        for seed in (101,307,911):
+            rng=random.Random(seed+n)
+            c1=random_program(n,3*n,seed+123,True);c2=random_program(n,5*n,seed+987,True)
+            tab1=tableau(c1).inverse();tab2=tableau(c2)
+            # Every residue 0..7 appears for n>=8; mixed T and TDG sequences.
+            residues=[(i+seed)%8 for i in range(n)]
+            seq=[]
+            for i,k in enumerate(residues):
+                for _ in range(k):seq.append(Operation("t",(i,)))
+                seq.extend((Operation("t",(i,)),Operation("tdg",(i,))))
+            rng.shuffle(seq)
+            p=c1.then(ProgramIR(n,tuple(seq))).then(c2)
+            odd_mask=sum(1<<i for i,k in enumerate(residues) if k%2)
+            # Independent Stim oracle for the Clifford image on the admitted
+            # Pauli-preserving portion, and exact tensor-product criterion otherwise.
+            diagonal=stim.Circuit();diagonal.append("I",[n-1])
+            for i,k in enumerate(residues):
+                for _ in range(k//2):diagonal.append("S",[i])
+            dt=stim.Tableau.from_circuit(diagonal).inverse()
+            checks=0;positive=negative=nonpauli=0;different=0;sign_changes=0
+            u=Operator(to_qiskit(p)).data if n<=8 else None
+            start=time.perf_counter_ns()
+            for q in range(24):
+                x=rng.getrandbits(n);z=rng.getrandbits(n);sign=rng.randrange(2)
+                if q%3!=2:x&=~odd_mask
+                elif odd_mask:x|=odd_mask&-odd_mask
+                mid=Observable(n,x,z,sign)
+                after=obs(tab2(pauli(mid)),n)
+                if x&odd_mask:
+                    before=Observable(n,rng.getrandbits(n),rng.getrandbits(n),rng.randrange(2));want="FAIL";nonpauli+=1
+                else:
+                    before=obs(tab1(dt(pauli(mid))),n)
+                    if q%3==1:before=Observable(n,before.x,before.z,1-before.sign);want="FAIL"
+                    else:want="PASS"
+                if u is not None:
+                    delta=np.max(abs(u.conj().T@mat(after)@u-mat(before)))
+                    need(("PASS" if delta<1e-9 else "FAIL")==want,"heldout matrix oracle")
+                claim=transition("heldout",before=before,after=after)
+                result=structured_transition(p,claim);replayed=replay_structured(p,claim)
+                need(result==replayed and result.status==want,"installed structured oracle parity")
+                need(structured_transition(p,claim,max_work=result.work-1).status=="INCONCLUSIVE","installed quota")
+                need(decide(p,claim,len(p.operations))==want,"heldout exact parity")
+                need(decide(p,claim,len(p.operations)-1)=="INCONCLUSIVE","quota")
+                positive+=want=="PASS";negative+=want=="FAIL";different+=(before.x,before.z)!=(after.x,after.z);sign_changes+=before.sign!=after.sign;checks+=1
+            interleaved=ProgramIR(n,(Operation("t",(0,)),Operation("h",(0,)),Operation("tdg",(0,))))
+            need(decide(interleaved,claim,10)=="UNSUPPORTED","interleaved admission")
+            yield dict(width=n,seed=seed,gates=len(p.operations),checks=checks,positive=positive,negative=negative,nonpauli=nonpauli,different_images=different,sign_changes=sign_changes,ms=(time.perf_counter_ns()-start)/1e6)
+def installed_residual():
+    from qcontract.residual_equivalence import residual_equivalence,replay_residual
+    """Experimental routing contract. No public API change.
+    Charge both full input scans plus worst-case residual Clifford replay.
+    Strict phase is never inferred from conjugation. All checks are exact.
+    """
+    from qcontract.portable_clifford import independent_step
+    from qiskit.quantum_info import Operator
+    weights={"t":1,"tdg":-1,"s":2,"sdg":-2,"z":4}
+    def route(a,b,strict,budget):
+        if type(strict) is not bool or type(budget) is not int or not 1<=budget<=2_000_000:raise ValueError("policy")
+        if a.width!=b.width:raise ValueError("width")
+        scan=len(a.operations)+len(b.operations)
+        if scan>budget:return "INCONCLUSIVE","scan",scan
+        if strict:return "UNSUPPORTED","strict-phase",scan
+        x,y=a.operations,b.operations;i=0
+        while i<min(len(x),len(y)) and x[i]==y[i]:i+=1
+        x,y=x[i:],y[i:];j=0
+        while j<min(len(x),len(y)) and x[-1-j]==y[-1-j]:j+=1
+        if j:x,y=x[:-j],y[:-j]
+        if all(o.gate in weights for o in x+y):
+            required=scan+len(x)+len(y)
+            if required>budget:return "INCONCLUSIVE","diagonal",required
+            res={}
+            for seq,sign in ((x,1),(y,-1)):
+                for o in seq:res[o.wires[0]]=(res.get(o.wires[0],0)+sign*weights[o.gate])%8
+            return ("FAIL" if any(res.values()) else "PASS"),"diagonal",required
+        if any(o.gate not in NAMES for o in x+y):return "UNSUPPORTED","mixed",scan
+        required=scan+2*a.width*(len(x)+len(y))
+        if required>budget:return "INCONCLUSIVE","clifford",required
+        for i in range(a.width):
+            for q in (Observable(a.width,1<<i,0),Observable(a.width,0,1<<i)):
+                l=r=q
+                for o in reversed(x):l=independent_step(l,o)
+                for o in reversed(y):r=independent_step(r,o)
+                if l!=r:return "FAIL","clifford",required
+        return "PASS","clifford",required
+    for n in (4,8,16,32,64,128,1024):
+        for seed in (17,31,307):
+            h=random_program(n,4*n,seed+321);t=random_program(n,4*n,seed+654)
+            def mid(seq):return h.then(ProgramIR(n,tuple(Operation(g,ws) for g,ws in seq))).then(t)
+            cases=(("phase",[("x",(0,)),("z",(0,)),("x",(0,)),("z",(0,))],[],"PASS"),
+                   ("single-X",[("x",(0,))],[],"FAIL"),
+                   ("cx-cancel",[("cx",(0,1)),("cx",(0,1))],[],"PASS"),
+                   ("HZH",[("h",(0,)),("z",(0,)),("h",(0,))],[("x",(0,))],"PASS"),
+                   ("HXH-mutant",[("h",(0,)),("x",(0,)),("h",(0,))],[("x",(0,))],"FAIL"),
+                   ("single-T",[("t",(0,))],[],"FAIL"),
+                   ("T-square",[("t",(0,)),("t",(0,))],[("s",(0,))],"PASS"),
+                   ("T-commute",[("t",(0,)),("tdg",(1,))],[("tdg",(1,)),("t",(0,))],"PASS"),
+                   ("mixed",[("t",(0,)),("h",(0,))],[],"UNSUPPORTED"))
+            counts={"PASS":0,"FAIL":0,"UNSUPPORTED":0};routes={};budget_checks=0
+            for name,x,y,want in cases:
+                a,b=mid(x),mid(y);got,arm,work=route(a,b,False,2_000_000)
+                installed=residual_equivalence(a,b);replayed=replay_residual(a,b)
+                need(installed==replayed and installed.status==want,"installed residual oracle parity")
+                need(residual_equivalence(a,b,strict=True).status=="UNSUPPORTED","installed strict phase")
+                if want!="UNSUPPORTED":
+                    need(residual_equivalence(a,b,max_work=installed.work).status==want,"installed exact quota")
+                    need(residual_equivalence(a,b,max_work=installed.work-1).status=="INCONCLUSIVE","installed quota rejection")
+                need(got==want,"combined exact decision")
+                need(route(a,b,True,2_000_000)[0]=="UNSUPPORTED","strict-phase bypass")
+                if got!="UNSUPPORTED":
+                    need(route(a,b,False,work)[0]==want,"exact budget")
+                    need(route(a,b,False,work-1)[0]=="INCONCLUSIVE","budget bypass")
+                    budget_checks+=2
+                    if n<=8:
+                        u,v=Operator(to_qiskit(a)).data,Operator(to_qiskit(b)).data
+                        need(("PASS" if abs(abs(np.trace(u.conj().T@v))/(1<<n)-1)<1e-9 else "FAIL")==want,"matrix oracle")
+                counts[got]+=1;routes[arm]=routes.get(arm,0)+1
+            yield dict(width=n,seed=seed,cases=len(cases),counts=counts,routes=routes,budget_checks=budget_checks,strict_rejections=len(cases))
+def installed_compact():
+    from qcontract.compact_evidence import produce_compact,check_compact
+    from qcontract.sdk_session import SDKSession
+    # Compare bare independent recomputation against checkpoint transport.
+    # This tests a prototype envelope, not a new SDK public proof format.
+    from qcontract.portable_clifford import independent_step
+    from qcontract.models import unique_object
+    def replay_all(p,plan,raw,cap):
+        if type(cap) is not int or not 1<=cap<=2_000_000:raise ValueError("budget")
+        count=len(p.operations)*len(plan.claims)
+        if count>cap:return "exhausted",[]
+        if any(o.gate not in NAMES for o in p.operations):return "unsupported",[]
+        payload=None
+        if raw is not None:
+            try:
+                if type(raw) is not bytes or len(raw)>8_000_000:return "invalid",[]
+                payload=json.loads(raw,object_pairs_hook=unique_object)
+                if type(payload) is not dict or set(payload)!={"schema","program","contract","chunk","points"} or canonical(payload)!=raw:return "invalid",[]
+                if payload["schema"]!="experimental-multi-checkpoint/v1" or payload["program"]!=p.digest or payload["contract"]!=plan.digest:return "invalid",[]
+                chunk=payload["chunk"];points=payload["points"]
+                if type(chunk) is not int or not 1<=chunk<=4096 or type(points) is not list or len(points)!=len(plan.claims):return "invalid",[]
+                if any(type(row) is not list or len(row)!=(len(p.operations)+chunk-1)//chunk for row in points):return "invalid",[]
+            except (ValueError,TypeError,RecursionError,OverflowError):return "invalid",[]
+        verdicts=[]
+        for i,claim in enumerate(plan.claims):
+            cur=claim.after;j=0
+            for step,o in enumerate(reversed(p.operations),1):
+                cur=independent_step(cur,o)
+                if payload is not None and (step%chunk==0 or step==len(p.operations)):
+                    if canonical(points[i][j])!=canonical([step,cur.x,cur.z,cur.sign]):return "invalid",[]
+                    j+=1
+            verdicts.append("PASS" if cur==claim.before else "FAIL")
+        return "valid",verdicts
+    for n,k,count in ((128,4096,64),(512,32768,16),(1024,100000,16)):
+        p=random_program(n,k,792+n,True);rng=random.Random(n);chunk=4096
+        claims=[];points=[]
+        # External Stim derives every intermediate in reverse order.
+        invs=[tableau(ProgramIR(n,p.operations[max(0,b-chunk):b])).inverse() for b in range(k,0,-chunk)]
+        start=time.perf_counter_ns()
+        for i in range(count):
+            a=Observable(n,rng.getrandbits(n),rng.getrandbits(n),i%2);cur=a;row=[]
+            for j,inv in enumerate(invs):
+                cur=obs(inv(pauli(cur)),n);row.append([min((j+1)*chunk,k),cur.x,cur.z,cur.sign])
+            before=cur if i%4!=3 else Observable(n,cur.x,cur.z,cur.sign^1)
+            claims.append(transition(str(i),before=before,after=a));points.append(row)
+        plan=ContractIR(n,tuple(claims));cap=k*count
+        raw=canonical(dict(schema="experimental-multi-checkpoint/v1",program=p.digest,contract=plan.digest,chunk=chunk,points=points))
+        prep=(time.perf_counter_ns()-start)/1e6
+        expected=["FAIL" if i%4==3 else "PASS" for i in range(count)]
+        bare,bt=timed(lambda:replay_all(p,plan,None,cap))
+        checked,ct=timed(lambda:replay_all(p,plan,raw,cap))
+        need(bare==checked==("valid",expected),"full multi-claim replay")
+        for interval in (0,4096):
+            artifact,pm=timed(lambda:produce_compact(p,plan,max_work=cap,interval=interval))
+            need(artifact is not None,"installed evidence admission")
+            check,rm=timed(lambda:check_compact(p,plan,artifact,max_work=cap))
+            need(check.status=="valid" and list(check.verdicts)==expected and check.checked_steps==cap,"installed replay oracle parity")
+            need(check_compact(p,plan,artifact,max_work=cap-1).status=="exhausted","installed replay quota")
+            changed=json.loads(artifact);changed["rows"][0]["verdict"]="FAIL" if expected[0]=="PASS" else "PASS"
+            need(check_compact(p,plan,canonical(changed)).status=="invalid","installed verdict tamper")
+            report=SDKSession().verify(p,plan,portable=True,interval=interval,max_work=cap)
+            need(report.portable_complete and [r.verdict for r in report.rows]==expected,"installed session parity")
+            yield dict(width=n,gates=k,claims=count,interval=interval,work=cap,correct=count,bytes=len(artifact),produce_ms=pm,replay_ms=rm)
+
+        need(replay_all(p,plan,raw,cap-1)==("exhausted",[]),"aggregate quota")
+        bad=json.loads(raw);bad["points"][0][0][-1]^=1
+        need(replay_all(p,plan,canonical(bad),cap)==("invalid",[]),"altered checkpoint")
+        bad=json.loads(raw);bad["points"].pop()
+        need(replay_all(p,plan,canonical(bad),cap)==("invalid",[]),"missing claim")
+        reordered=ContractIR(n,tuple(reversed(plan.claims)))
+        need(replay_all(p,reordered,raw,cap)==("invalid",[]),"claim ordering")
 def main():
     task,out=sys.argv[1:];rows=[];error=None
     try:
