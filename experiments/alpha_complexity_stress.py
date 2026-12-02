@@ -634,6 +634,116 @@ def equivalence_reduction():
                 need(got==(want if case!="nonclifford-residual" else "UNSUPPORTED"),"exact residual admission")
                 need(native in (want,"INCONCLUSIVE","UNSUPPORTED") and ext in (want,"INCONCLUSIVE"),"wrong comparator")
                 yield dict(width=n,seed=seed,case=case,expected=want,native=native,qcec=ext,reduced=got,combined=got if got!="UNSUPPORTED" else native,residual_gates=rg,source_gates=len(l.operations),target_gates=len(r.operations),reduced_ms=ms,native_ms=nt,qcec_ms=et)
+def external_corpus():
+    # New externally generated circuits, no approximation of rotation angles.
+    from mqt.bench import BenchmarkLevel,get_benchmark
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Pauli,Clifford
+    from qiskit.circuit.library import HGate,SGate,SdgGate,XGate,ZGate,CXGate,TGate,TdgGate,CZGate,SwapGate,CCXGate
+    from qcontract import verify
+    classes=(HGate,SGate,SdgGate,XGate,ZGate,CXGate,TGate,TdgGate,CZGate,SwapGate,CCXGate)
+    types={t:c for c in classes for t in (c,type(c()))}
+    for family in ("ghz","graphstate","dj","bv","qft","cdkm_ripple_carry_adder"):
+        for size in (3,5,8,12,16,32):
+            opts={"kind":"fixed"} if family=="cdkm_ripple_carry_adder" else {}
+            try:qc=get_benchmark(benchmark=family,level=BenchmarkLevel.ALG,circuit_size=size,seed=20261201,**opts)
+            except Exception as e:
+                yield dict(family=family,size=size,status="generation-error",reason=str(e));continue
+            n=qc.num_qubits;row=dict(family=family,size=size,width=n,source_ops=dict(qc.count_ops()))
+            ops=[];measure=False;native=QuantumCircuit(n);removed=0;visits=0
+            def emit(g,ws,depth=0):
+                nonlocal visits
+                visits+=1
+                if visits>100000 or depth>8 or len(ops)>100000:raise ValueError("decomposition cap")
+                cls=types.get(type(g))
+                if g.params or g.num_clbits:raise ValueError("parameterized/classical gate: "+g.name)
+                if cls is not None and g.base_class is cls:
+                    if g.mutable and g.definition!=cls().definition:raise ValueError("modified gate")
+                    if g.name=="cz":
+                        a,b=ws;ops.extend(Operation(x,y) for x,y in (("h",(b,)),("cx",(a,b)),("h",(b,))))
+                    elif g.name=="swap":
+                        a,b=ws;ops.extend(Operation("cx",x) for x in ((a,b),(b,a),(a,b)))
+                    elif g.name=="ccx":
+                        a,b,t=ws
+                        ops.extend(Operation(x,y) for x,y in (("h",(t,)),("cx",(b,t)),("tdg",(t,)),("cx",(a,t)),("t",(t,)),("cx",(b,t)),("tdg",(t,)),("cx",(a,t)),("t",(b,)),("t",(t,)),("h",(t,)),("cx",(a,b)),("t",(a,)),("tdg",(b,)),("cx",(a,b))))
+                    else:ops.append(Operation(g.name,ws))
+                elif g.name.lower() in ("oracle","maj","uma") and type(g.definition) is QuantumCircuit and not g.definition.global_phase and not g.definition.num_clbits:
+                    for child in g.definition.data:
+                        if child.clbits:raise ValueError("classical child")
+                        emit(child.operation,tuple(ws[g.definition.find_bit(q).index] for q in child.qubits),depth+1)
+                else:raise ValueError("unsupported gate: "+g.name)
+            try:
+                if qc.num_parameters or qc.global_phase!=0:raise ValueError("parameters/global phase")
+                for ins in qc.data:
+                    g=ins.operation
+                    if g.name=="measure":measure=True;removed+=1;continue
+                    if g.name=="barrier":continue
+                    if measure or ins.clbits:raise ValueError("nonterminal measurement")
+                    ws=tuple(qc.find_bit(q).index for q in ins.qubits)
+                    emit(g,ws);native.append(g,list(ws))
+                p=ProgramIR(n,tuple(ops))
+            except ValueError as e:
+                yield dict(**row,status="excluded",reason=str(e));continue
+            # Compare exact ideal unitary prefix, not terminal measurement.
+            clifford=all(o.gate in NAMES for o in p.operations);checked=0;numeric=None
+            if n<=12 and len(p.operations)*(1<<n)<=4_000_000:
+                expected=Statevector.from_instruction(native).data
+                actual=np.asarray(execute(p,ExecutionPolicy(backend="dense-vector"))[0].amplitudes)
+                numeric=float(np.max(abs(expected-actual)));need(numeric<1e-9,"external numerical mismatch")
+            if clifford:
+                inv=Clifford(native).adjoint();rng=random.Random(n+173)
+                claims=[];want=[]
+                for i in range(16):
+                    a=Observable(n,rng.getrandbits(n),rng.getrandbits(n),i%2)
+                    label=("-" if a.sign else "+")+"".join("IXZY"[((a.x>>j)&1)+2*((a.z>>j)&1)] for j in reversed(range(n)))
+                    got=Pauli(label).evolve(inv,frame="s")
+                    b=Observable(n,sum(int(v)<<j for j,v in enumerate(got.x)),sum(int(v)<<j for j,v in enumerate(got.z)),int(got.phase)//2)
+                    if i%2:b=Observable(n,b.x,b.z,1-b.sign)
+                    claims.append(transition(str(i),before=b,after=a));want.append("FAIL" if i%2 else "PASS")
+                v=verify(p,ContractIR(n,tuple(claims)),engine="wide-clifford")
+                need([x.status for x in v]==want,"external Clifford oracle mismatch")
+                checked=len(claims)
+            yield dict(**row,status="evaluated" if numeric is not None or checked else "admitted-unchecked",gates=len(p.operations),clifford=clifford,removed_terminal_measurements=removed,numeric_delta=numeric,checked_claims=checked)
+def residual_t_exact():
+    # Scope: a residual diagonal T/S/Z product on either side. Mod 8
+    # per wire is exact for these gates, not a generic equivalence algorithm.
+    from mqt import qcec
+    from qiskit.quantum_info import Operator
+    weights={"t":1,"tdg":-1,"s":2,"sdg":-2,"z":4}
+    def decide(a,b):
+        if a.width!=b.width:raise ValueError("width")
+        x,y=a.operations,b.operations;i=0
+        while i<min(len(x),len(y)) and x[i]==y[i]:i+=1
+        x,y=x[i:],y[i:];j=0
+        while j<min(len(x),len(y)) and x[-1-j]==y[-1-j]:j+=1
+        if j:x,y=x[:-j],y[:-j]
+        if any(o.gate not in weights for o in x+y):return "UNSUPPORTED"
+        res={}
+        for seq,sign in ((x,1),(y,-1)):
+            for o in seq:res[o.wires[0]]=(res.get(o.wires[0],0)+sign*weights[o.gate])%8
+        return "PASS" if not any(res.values()) else "FAIL"
+    for n in (4,8,16,32,64,128):
+        for seed in (17,31,307):
+            h=random_program(n,4*n,seed+321);t=random_program(n,4*n,seed+654)
+            def middle(ops):return h.then(ProgramIR(n,tuple(ops))).then(t)
+            cases=(("single-T",middle([Operation("t",(0,))]),middle([]),"FAIL"),
+                   ("T-square",middle([Operation("t",(0,))]*2),middle([Operation("s",(0,))]),"PASS"),
+                   ("T-eight",middle([Operation("t",(0,))]*8),middle([]),"PASS"),
+                   ("disjoint-commute",middle([Operation("t",(0,)),Operation("tdg",(1,))]),middle([Operation("tdg",(1,)),Operation("t",(0,))]),"PASS"),
+                   ("wrong-phase",middle([Operation("tdg",(0,))]),middle([Operation("t",(0,))]),"FAIL"),
+                   ("unsupported",middle([Operation("t",(0,)),Operation("h",(0,))]),middle([]),"UNSUPPORTED"))
+            for case,a,b,want in cases:
+                got,ms=timed(lambda:decide(a,b));need(got==want,"residual exact parity")
+                ext=None
+                if n<=64:
+                    v=str(qcec.verify(to_qiskit(a),to_qiskit(b),method="alternating",timeout=5).equivalence).split(".")[-1].lower()
+                    ext="PASS" if v in ("equivalent","equivalent_up_to_global_phase") else "FAIL" if v=="not_equivalent" else "INCONCLUSIVE"
+                    if want!="UNSUPPORTED":need(ext in (want,"INCONCLUSIVE"),"QCEC oracle mismatch")
+                if n<=8:
+                    u,v=Operator(to_qiskit(a)).data,Operator(to_qiskit(b)).data
+                    numeric="PASS" if abs(abs(np.trace(u.conj().T@v))/(1<<n)-1)<1e-9 else "FAIL"
+                    if want!="UNSUPPORTED":need(numeric==want,"matrix oracle")
+                yield dict(width=n,seed=seed,case=case,expected=want,observed=got,qcec=ext,ms=ms)
 def main():
     task,out=sys.argv[1:];rows=[];error=None
     try:
