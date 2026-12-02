@@ -1489,6 +1489,7 @@
     ".github/workflows/qcontract-next-session.yml",
     ".github/workflows/qcontract-paired-performance.yml",
     ".github/workflows/qcontract-qcec-pilot.yml",
+    ".github/workflows/qcontract-sdk-engineering-corpus.yml",
     ".github/workflows/qcontract-stim-pilot.yml",
     ".github/workflows/qcontract-stronger-model-dx.yml",
     ".github/workflows/qcontract-v0-api-pilot.yml",
