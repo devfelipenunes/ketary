@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [precision, qaoa, chemistry, pareto, route-profile, ansatz, vector-route, precision-ansatz, synthesis-sdk]
+        task: [precision, qaoa, chemistry, pareto, route-profile, ansatz, vector-route, precision-ansatz, synthesis-sdk, unseen-ansatz]
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
@@ -42,7 +42,7 @@ jobs:
         run: |
           cpu=$(env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
           case "${{ matrix.task }}" in
-            pareto|route-profile|ansatz|vector-route|precision-ansatz|synthesis-sdk) script=experiments/four_fronts_bottlenecks.py ;;
+            pareto|route-profile|ansatz|vector-route|precision-ansatz|synthesis-sdk|unseen-ansatz) script=experiments/four_fronts_bottlenecks.py ;;
             *) script=experiments/four_fronts_science.py ;;
           esac
           taskset -c "$cpu" env/bin/python -I "$script" "${{ matrix.task }}" results.json
