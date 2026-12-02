@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from .models import ProgramIR
 from .contracts import ContractIR,Claim
 from .domains import NamedDomain,Equivalent
-from .wide_clifford import image
+from .wide_clifford import _image_admitted
 from .compact_evidence import produce_compact,check_compact
 from .structured_t import structured_transition,replay_structured
 from .residual_equivalence import residual_equivalence,replay_residual
@@ -63,12 +63,14 @@ class SDKSession:
             if checked.status not in ("valid","partial"):raise RuntimeError("specialized replay mismatch")
             rows=tuple(SDKRow(c.name,route,v,q,w) for c,route,v,w in zip(plan.claims,checked.routes,checked.verdicts,checked.work,strict=True))
             return SDKReport(program.digest,plan.digest,rows,raw,checked.status)
+        # Immutable program already structurally admitted and classified once.
+        digest=program.digest
         for c in plan.claims:
             if q==0:rows.append(SDKRow(c.name,"blocked","INCONCLUSIVE",q,0));continue
             if type(c) is Claim and clifford:
                 if max(1,len(program.operations))>q:
                     rows.append(SDKRow(c.name,"wide-clifford","INCONCLUSIVE",q,0));continue
-                r=image(program,c.after,max_work=q)
+                r=_image_admitted(program,c.after,q,False,digest)
                 v="PASS" if (r.image==c.before if c.domain=="transition" else not r.image.x and not r.image.sign) else "FAIL"
                 rows.append(SDKRow(c.name,"wide-clifford",v,q,max(1,r.work)))
             elif type(c) is Claim and c.domain=="transition":
@@ -85,7 +87,7 @@ class SDKSession:
                 if r!=checked:raise RuntimeError("residual replay mismatch")
                 rows.append(SDKRow(c.name,"residual-"+r.route,r.status,q,r.work))
             else:rows.append(SDKRow(c.name,"unsupported","UNSUPPORTED",q,0))
-        return SDKReport(program.digest,plan.digest,tuple(rows),raw,status)
+        return SDKReport(digest,plan.digest,tuple(rows),raw,status)
     def execute_verified(self,program,plan,*,execution_policy,portable=True,max_work=2_000_000,references=None,interval=0):
         if type(execution_policy) is not ExecutionPolicy:raise TypeError("execution policy")
         report=self.verify(program,plan,portable=portable,max_work=max_work,references=references,interval=interval).require(portable=portable)
