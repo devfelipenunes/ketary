@@ -267,6 +267,9 @@ def portfolio_refined():
         for g,m in itertools.product(range(4),range(4)):
             c=Circuit(n)
             for i in selected:c.x(i)
+            # Prepare a feasible superposition before cost phase; otherwise
+            # the diagonal layer acts on a basis state as a global phase.
+            for i in range(n-1):exchange(c,i,i+1,1)
             # Same integer objective as A07, without penalty because mixer
             # preserves the feasible subspace; finite phase still aliases.
             for i in range(n):phase(c,i,-2*g*int(risk*cov[i,i]-mu[i]))
@@ -278,7 +281,11 @@ def portfolio_refined():
             a,err=checked_state(c.snapshot());p=abs(a)**2
             assert float(p[~feasible].sum())<1e-9
             # Independent vector model, exact phase and exchange on each pair.
-            v=np.zeros(1<<n,complex);v[init]=np.exp(-.5j*np.pi*g*cost[init])
+            v=np.zeros(1<<n,complex);v[init]=1
+            for i in range(n-1):
+                odd=((ix>>i)^(ix>>(i+1)))&1!=0
+                v[odd]=np.cos(np.pi/4)*v[odd]-1j*np.sin(np.pi/4)*v[ix[odd]^(3<<i)]
+            v*=np.exp(-.5j*np.pi*g*cost)
             for i in range(n-1):
                 odd=((ix>>i)^(ix>>(i+1)))&1!=0
                 v[odd]=np.cos(m*np.pi/4)*v[odd]-1j*np.sin(m*np.pi/4)*v[ix[odd]^(3<<i)]
@@ -287,7 +294,7 @@ def portfolio_refined():
             candidates.append(dict(g=g,m=m,expected=float(p@cost),feasible_probability=float(p[feasible].sum()),optimal_probability=float(p[feasible&(cost==opt)].sum()),most_likely_gap=int(cost[best_index]-opt),max_error=err))
         best=min(candidates,key=lambda r:r["expected"])
         rows.append(dict(n=n,seed=seed,risk=risk,optimum=opt,uniform_feasible=uniform,greedy=greedy,local_search=int(cost[current]),local_search_steps=steps,cases=len(candidates),best=best,candidates=candidates))
-    return dict(scope="same 12 synthetic A07 portfolios, one finite-angle layer, feasible initial greedy basis state, excitation-preserving exchange mixer; exact optimum and classical swap descent; no quantum advantage, no global proof",rows=rows)
+    return dict(scope="same 12 synthetic A07 portfolios, one finite-angle layer, greedy basis followed by feasible superposition preparation, excitation-preserving exchange mixer; exact optimum and classical swap descent; no quantum advantage, no global proof",rows=rows)
 
 TASKS={"A07B":portfolio_refined,"A03":molecular,"A04":arithmetic,"A05":ml,"A06":optimization,"A08":risk,"A09":derivatives}
 if __name__=="__main__":
