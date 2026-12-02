@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'experiments/stronger_model_dx.py'
+      - 'experiments/model_amplitude_feedback.py'
       - '.github/workflows/qcontract-stronger-model-dx.yml'
       - 'docs/qcontract/developer-pilot-v1.md'
   workflow_dispatch:
@@ -15,7 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [qwen15, qwen]
+        model: [qwen15]
+        feedback: [scalar, amplitude]
     env:
       OPENBLAS_NUM_THREADS: '2'
       OMP_NUM_THREADS: '2'
@@ -41,11 +43,13 @@ jobs:
           env/bin/python -m pip freeze > environment.txt
           git rev-parse HEAD > commit.txt
       - name: Run actual pinned model with same prompt and dtype across SDK arms
-        run: env/bin/python -I experiments/stronger_model_dx.py "${{ matrix.model }}" model-results.json
+        run: |
+          if [ "${{ matrix.feedback }}" = "amplitude" ]; then script=experiments/model_amplitude_feedback.py; else script=experiments/stronger_model_dx.py; fi
+          env/bin/python -I "$script" "${{ matrix.model }}" model-results.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: qcontract-stronger-model-${{ matrix.model }}
+          name: qcontract-feedback-${{ matrix.feedback }}-${{ matrix.model }}
           path: |
             model-results.json
             environment.txt
