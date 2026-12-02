@@ -12,6 +12,7 @@ from .sdk_session import SDKSession,SDKReport
 from .compact_evidence import SCHEMA as COMPACT_SCHEMA,check_compact,MAX_BYTES
 from .specialized_evidence import SCHEMA as SPECIALIZED_SCHEMA,check_specialized
 from .execution_policy import ExecutionPolicy
+from .portable_report import inputs
 
 @dataclass(frozen=True,slots=True)
 class SDKPolicy:
@@ -34,9 +35,10 @@ class PortableReplay:
 def replay_evidence(program,plan,raw,*,references=None,max_work=2_000_000):
     """Dispatch by a bounded canonical schema, never by a caller verdict."""
     if type(max_work) is not int or not 1<=max_work<=2_000_000:raise ValueError("verification budget")
-    refs=dict(admit_references(program,plan,references).references)
+    inputs(program,plan,max_work)
     invalid=PortableReplay("invalid")
     if type(raw) is not bytes or len(raw)>MAX_BYTES:return invalid
+    refs=dict(admit_references(program,plan,references).references)
     try:
         payload=json.loads(raw,object_pairs_hook=unique_object)
         if type(payload) is not dict or canonical(payload)!=raw:return invalid
