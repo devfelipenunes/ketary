@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [A03, A04, A05, A06, A08, A09]
+        task: [A03, A04, A05, A06, A07B, A08, A09]
     env:
       OMP_NUM_THREADS: '1'
       OPENBLAS_NUM_THREADS: '1'
