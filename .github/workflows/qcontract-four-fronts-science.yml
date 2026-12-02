@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'experiments/four_fronts_science.py'
+      - 'experiments/four_fronts_bottlenecks.py'
       - '.github/workflows/qcontract-four-fronts-science.yml'
   workflow_dispatch:
 permissions:
@@ -14,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [precision, qaoa, chemistry]
+        task: [precision, qaoa, chemistry, pareto, route-profile, ansatz]
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
@@ -40,7 +41,11 @@ jobs:
       - name: Execute scientific pilot
         run: |
           cpu=$(env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
-          taskset -c "$cpu" env/bin/python -I experiments/four_fronts_science.py "${{ matrix.task }}" results.json
+          case "${{ matrix.task }}" in
+            pareto|route-profile|ansatz) script=experiments/four_fronts_bottlenecks.py ;;
+            *) script=experiments/four_fronts_science.py ;;
+          esac
+          taskset -c "$cpu" env/bin/python -I "$script" "${{ matrix.task }}" results.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
