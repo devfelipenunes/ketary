@@ -7,6 +7,7 @@ from qcontract.models import canonical,ProgramIR,Operation
 from qcontract.domains import NamedDomain,Equivalent,Reference
 from qcontract.sdk_workflow import bind,SDKPolicy
 from qcontract.specialized_evidence import check_specialized
+from qcontract.sparse_backend import ResourceLimit
 
 def example(mode):
     if mode=="compact":
@@ -55,7 +56,7 @@ def test_no_execution_on_failed_policy(kind):
         # Verification succeeds but the separate dense cap rejects.
         p=ProgramIR(13);w=bind(ContractIR.states(13,z="Z"+"I"*12))
         assert w.verify(p).accepted
-        with pytest.raises(ValueError):w.run(p,execution_policy=policy)
+        with pytest.raises(ResourceLimit,match="dense width cap"):w.run(p,execution_policy=policy)
         return
     with patch("qcontract.sdk_session.execute",side_effect=AssertionError("must never execute")):
         with pytest.raises(ValueError):w.run(p,execution_policy=policy)
