@@ -1,0 +1,180 @@
+"""Post-Alpha stress qualification. Numerical comparisons are not proofs.
+Keep actual failures and resource boundaries; independent Stim/Qiskit oracles.
+"""
+import json, math, random, statistics, sys, time, traceback, importlib.metadata as md
+from pathlib import Path
+import numpy as np
+import stim
+from qiskit.quantum_info import Statevector, Operator
+from qiskit.circuit.library import RXGate, RYGate, RZGate
+from qcontract import ContractIR, Observable, transition
+from qcontract.models import Operation, ProgramIR, canonical
+from qcontract.next_session import VerificationSession
+from qcontract.portable_report import check_report
+from qcontract.execution_policy import execute, ExecutionPolicy
+from qcontract.sparse_backend import ResourceLimit
+from qcontract.qiskit_adapter import to_qiskit
+from qcontract.variational import RotationLibrary, minimize_grid
+NAMES={"h":"H","s":"S","sdg":"S_DAG","x":"X","z":"Z","cx":"CX"}
+def need(ok,msg):
+    if not ok:raise AssertionError(msg)
+def timed(fn):
+    t=time.perf_counter_ns();v=fn();return v,(time.perf_counter_ns()-t)/1e6
+def random_program(n,k,seed,clifford=False):
+    rng=random.Random(seed);gates=tuple(NAMES) if clifford else (*NAMES,"t","tdg")
+    return ProgramIR(n,tuple(Operation(g,tuple(rng.sample(range(n),2 if g=="cx" else 1))) for g in (rng.choice(gates) for _ in range(k))))
+def tableau(p):
+    c=stim.Circuit();c.append("I",[p.width-1])
+    for o in p.operations:c.append(NAMES[o.gate],list(o.wires))
+    return stim.Tableau.from_circuit(c)
+def pauli(o):
+    return stim.PauliString(("-" if o.sign else "+")+"".join("IXZY"[((o.x>>i)&1)+2*((o.z>>i)&1)] for i in range(o.width)))
+def obs(p,n):
+    x=z=0
+    for i in range(n):
+        a=p[i]
+        if a in (1,2):x|=1<<i
+        if a in (2,3):z|=1<<i
+    need(p.sign in (1,-1),"Hermitian oracle")
+    return Observable(n,x,z,int(p.sign==-1))
+def rejects(fn,exc=ResourceLimit):
+    try:fn()
+    except exc:return
+    raise AssertionError("expected resource/admission rejection")
+def wide():
+    for n,k,count in ((32,1024,64),(128,4096,64),(512,8192,32),(1024,16384,8),(1024,100000,1)):
+        for seed in (17,31):
+            p=random_program(n,k,seed,True);rng=random.Random(seed+n)
+            tab,t=timed(lambda:tableau(p).inverse());claims=[]
+            for i in range(count):
+                after=Observable(n,rng.getrandbits(n),rng.getrandbits(n),i%2)
+                before=obs(tab(pauli(after)),n)
+                if i%4==3:before=Observable(n,before.x,before.z,1-before.sign)
+                claims.append(transition(str(i),before=before,after=after))
+            plan=ContractIR(n,tuple(claims));sess=VerificationSession()
+            r,ms=timed(lambda:sess.evaluate(p,plan,engine="wide-clifford",evidence=True))
+            expected=["FAIL" if i%4==3 else "PASS" for i in range(count)]
+            need([x.verdict for x in r.rows]==expected,"independent Stim verdict parity")
+            replay=check_report(p,plan,r.wide_evidence)
+            need(replay.status in ("valid","partial"),"portable report replay")
+            need(all(x.status!="valid" or x.verdict==e for x,e in zip(replay.rows,expected)),"replay parity")
+            need(r.portable_evidence_complete==(replay.status=="valid"),"evidence admission mismatch")
+            low=sess.evaluate(p,plan,engine="wide-clifford",max_work=1,evidence=False)
+            need(not low.accepted and all(x.verdict=="INCONCLUSIVE" for x in low.rows),"warm cache quota bypass")
+            altered=json.loads(r.wide_evidence);altered["program"]="0"*64
+            need(check_report(p,plan,canonical(altered)).status=="invalid","tampered identity")
+            yield dict(width=n,gates=k,claims=count,seed=seed,stim_ms=t,verification_ms=ms,evidence=replay.status,valid_rows=sum(x.status=="valid" for x in replay.rows),report_bytes=len(r.wide_evidence))
+def dense():
+    for n,k in ((6,1000),(8,4000),(10,3000),(12,976)):
+        for seed in (17,31,79):
+            p=random_program(n,k,seed);q=to_qiskit(p);ref,qt=timed(lambda:Statevector.from_instruction(q).data)
+            pol=lambda arm:ExecutionPolicy(backend=arm,max_support=1<<n,max_work=k*(1<<n))
+            result={}
+            for arm in ("dense","dense-vector"):
+                (v,u),ms=timed(lambda:execute(p,pol(arm)))
+                a=np.asarray(v.amplitudes);delta=float(np.max(abs(a-ref)))
+                need(delta<1e-9 and abs(float(np.vdot(a,a).real)-1)<1e-10,"state parity")
+                need(u.work==k*(1<<n) and v.program_digest==p.digest,"resource accounting")
+                need(sum(v.sample(1024,seed=seed).values())==1024,"sample count")
+                rejects(lambda:execute(p,ExecutionPolicy(backend=arm,max_work=k*(1<<n)-1,max_support=1<<n)))
+                result[arm]=dict(ms=ms,delta=delta)
+            yield dict(width=n,gates=k,seed=seed,qiskit_ms=qt,arms=result)
+def sparse():
+    for n in (64,256,512,1024):
+        for active in (1,8,12,16):
+            # GHZ over disjoint blocks, independent analytic amplitudes.
+            roots=tuple(range(active));ops=[Operation("h",(i,)) for i in roots]
+            for i in range(active,n):ops.append(Operation("cx",(i%active,i)))
+            # Phase on each root; amplitude is exp(i*pi*popcount/4)/sqrt(2^active).
+            ops.extend(Operation("t",(i,)) for i in roots)
+            p=ProgramIR(n,tuple(ops))
+            # Large support at high width must respect work cap: record boundary explicitly.
+            estimated=2*((1<<active)-1)+(n-active+active)*(1<<active)
+            policy=ExecutionPolicy(backend="sparse",max_support=1<<active)
+            if estimated>4_000_000:
+                rejects(lambda:execute(p,policy));yield dict(width=n,active=active,status="work-cap-rejected",estimated_work=estimated);continue
+            (v,u),ms=timed(lambda:execute(p,policy))
+            masks=[sum(1<<i for i in range(j,n,active)) for j in roots]
+            need(len(v.amplitudes)==1<<active and u.work==estimated,"support/work accounting")
+            expected={0:1+0j}
+            for mask in masks:
+                expected.update({i|mask:a*complex(math.sqrt(.5),math.sqrt(.5)) for i,a in list(expected.items())})
+            norm=math.sqrt(1<<active);delta=max(abs(a-expected[i]/norm) for i,a in v.amplitudes)
+            need(delta<1e-9,"analytic phase parity")
+            rejects(lambda:execute(p,ExecutionPolicy(backend="sparse",max_support=(1<<active)-1)))
+            yield dict(width=n,active=active,support=len(v.amplitudes),work=u.work,ms=ms,delta=delta,status="evaluated")
+def composition():
+    for n,segments,k in ((16,32,128),(64,128,32),(128,256,16)):
+        rng=random.Random(n);before=Observable(n,rng.getrandbits(n),rng.getrandbits(n))
+        session=VerificationSession();leaves=[];cur=before
+        for i in range(segments):
+            p=random_program(n,k,i+n,True);after=obs(tableau(p)(pauli(cur)),n)
+            leaves.append(session.certify_transition(p,transition(str(i),before=cur,after=after)));cur=after
+        leaves=tuple(leaves)
+        cold,ct=timed(lambda:session.compose(leaves))
+        warm,wt=timed(lambda:session.compose(leaves))
+        lin,lt=timed(lambda:session.compose(leaves,incremental=False))
+        need(cold.status==warm.status==lin.status=="valid","chain status")
+        need(cold.program==warm.program==lin.program and cold.claim==warm.claim==lin.claim,"composition parity")
+        need(warm.logical_steps==segments*k and lin.checked_steps==segments*k,"logical cache charge")
+        need(obs(tableau(lin.program)(pauli(before)),n)==cur,"independent composed image")
+        need(session.compose(leaves,max_work=segments*k-1).status=="exhausted","cached budget bypass")
+        p,c,raw=leaves[-1];bad=leaves[:-1]+((p,c,raw[:-1]+b"x"),)
+        need(session.compose(bad).status!="valid","tampered cached leaf")
+        yield dict(width=n,segments=segments,gates=segments*k,cold_ms=ct,warm_ms=wt,linear_ms=lt,warm_hits=warm.hits,replayed_steps=warm.replayed_steps)
+def qaoa():
+    # 12q p=3 on three independently seeded degree-varying graphs, exact optimum.
+    n=12
+    for seed in (17,31,79):
+        rng=random.Random(seed);edges=sorted({(i,i+1) for i in range(n-1)}|{tuple(sorted(rng.sample(range(n),2))) for _ in range(20)})
+        costs=np.array([sum(((i>>a)&1)!=((i>>b)&1) for a,b in edges) for i in range(1<<n)])
+        optimum=int(max(costs))
+        def program(params):
+            ops=[Operation("h",(i,)) for i in range(n)]
+            for gamma,beta in zip(params[::2],params[1::2]):
+                for a,b in edges:
+                    ops.append(Operation("cx",(a,b)))
+                    ops.extend(Operation("t",(b,)) for _ in range(gamma))
+                    ops.append(Operation("cx",(a,b)))
+                for w in range(n):
+                    ops.append(Operation("h",(w,)))
+                    ops.extend(Operation("t",(w,)) for _ in range(beta))
+                    ops.append(Operation("h",(w,)))
+            return ProgramIR(n,tuple(ops))
+        def score(params,arm):
+            p=program(params)
+            if arm=="qiskit":a=Statevector.from_instruction(to_qiskit(p)).data
+            else:a=np.asarray(execute(p,ExecutionPolicy(backend="dense-vector"))[0].amplitudes)
+            return -float(np.dot(abs(a)**2,costs))
+        a,at=timed(lambda:minimize_grid(lambda p:score(p,"qcontract"),6,levels=4,max_evaluations=128,seed=seed))
+        b,bt=timed(lambda:minimize_grid(lambda p:score(p,"qiskit"),6,levels=4,max_evaluations=128,seed=seed))
+        need([p for p,_ in a.trace]==[p for p,_ in b.trace],"candidate drift")
+        delta=max(abs(x-y) for (_,x),(_,y) in zip(a.trace,b.trace))
+        need(delta<1e-9 and -a.loss<=optimum+1e-9,"objective parity")
+        yield dict(width=n,p=3,seed=seed,edges=len(edges),evaluations=128,optimum=optimum,ratio=-a.loss/optimum,uniform=float(costs.mean())/optimum,qcontract_ms=at,qiskit_ms=bt,objective_delta=delta)
+def synthesis():
+    lib=RotationLibrary(max_depth=24,max_states=32768);rng=random.Random(9201)
+    for axis,gate in zip("xyz",(RXGate,RYGate,RZGate)):
+        for _ in range(24):
+            angle=rng.uniform(-math.pi,math.pi)
+            old=lib.synthesize(axis,angle,tolerance=.025)
+            r,ms=timed(lambda:lib.synthesize(axis,angle,tolerance=.025,strategy="bounded_shortest"))
+            a=Operator(gate(angle)).data;b=Operator(to_qiskit(r.program)).data
+            a=a/np.sqrt(np.linalg.det(a));b=b/np.sqrt(np.linalg.det(b))
+            delta=float(min(np.linalg.norm(a-b,2),np.linalg.norm(a+b,2)))
+            need(abs(delta-r.estimated_error)<1e-9,"independent rotation error")
+            need(r.within_tolerance==(r.estimated_error<=.025),"admission")
+            if old.within_tolerance:need(r.within_tolerance and len(r.program.operations)<=len(old.program.operations),"incumbent regression")
+            yield dict(axis=axis,angle=angle,admitted=r.within_tolerance,old_admitted=old.within_tolerance,error=delta,gates=len(r.program.operations),ms=ms)
+def main():
+    task,out=sys.argv[1:];rows=[];error=None
+    try:
+        for row in globals()[task]():
+            rows.append(row);print(json.dumps(dict(task=task,row=row)),flush=True)
+    except Exception:
+        error=traceback.format_exc()
+    result=dict(schema="qcontract.complexity-stress/v1",task=task,rows=rows,error=error,versions={p:md.version(p) for p in ("qcontract-p02-core-local","qiskit","numpy","stim")})
+    Path(out).write_text(json.dumps(result,indent=2)+"\n")
+    print(json.dumps(dict(task=task,count=len(rows),error=error)),flush=True)
+    if error:raise SystemExit(1)
+if __name__=="__main__":main()
