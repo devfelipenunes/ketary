@@ -17,3 +17,12 @@ Record anonymized participant ID, arm, task variant, installed wheel hash, time 
 ## Model pilot
 
 Use actual pinned Qwen2.5-Coder 1.5B and 0.5B models on the same public tasks, same prompts, bfloat16, 512 token generation cap, one repair attempt and the same bounded AST interpreter. Record actual completions and all failed attempts; never execute arbitrary generated Python. This is an exploratory size comparison, not the held-out 30-trial autonomous-agent study. Historical results used float32 and an older wheel, so compare the two new arms directly, not as an isolated causal comparison to history.
+
+
+## Installed developer smoke test (R06)
+
+The automated lifecycle control is not a substitute for a participant study. It starts from a fixed contract, binds a numerical variational template, selects the actual circuit, independently verifies the intent, compiles and runs it, and checks rejection of a mismatched circuit. Numerical search alone is not proof. The additional controls check explicit tolerance failure, budget rejection, incomplete search and optional vector execution.
+
+For numerical work, the existing default remains unchanged. Select `synthesis="bounded_shortest"` explicitly when a larger bounded search is desirable. The estimate is phase-insensitive and not an exact certificate; a miss does not prove impossibility. The separate `dense-vector` execution policy requires NumPy installed explicitly; use it only for supported dense workloads. The aggregate optimizer currently requires the original `dense` policy. Its budget counts logical amplitude visits, not time, memory, synthesis or scoring. Inspect `stop_reason` and `result.search.complete` before interpreting an incumbent as complete.
+
+Acceptance of this automated smoke test establishes reproducible behavior for these examples only. Human participant and held-out agent studies remain unperformed.
