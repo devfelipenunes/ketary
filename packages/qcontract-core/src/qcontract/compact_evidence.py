@@ -4,7 +4,7 @@ import json
 from .models import Observable,canonical,unique_object
 from .contracts import Claim
 from .portable_report import inputs
-from .wide_clifford import step
+from .wide_clifford import step,_batch_images_admitted,_prefer_batch
 from .portable_clifford import independent_step
 
 SCHEMA="qcontract.compact-clifford/v1"
@@ -37,6 +37,11 @@ def produce_compact(program,plan,*,max_work=2_000_000,interval=0):
     inputs(program,plan,max_work);_interval(interval)
     if not _admitted(program,plan) or _work(program,plan)>max_work:return None
     rows=[]
+    if interval==0 and _prefer_batch(program,len(plan.claims)):
+        images=_batch_images_admitted(program,tuple(c.after for c in plan.claims))
+        rows=[{"name":c.name,"verdict":_verdict(c,o),"points":[]} for c,o in zip(plan.claims,images,strict=True)]
+        raw=canonical({**_identity(program,plan),"interval":interval,"rows":rows})
+        return raw if len(raw)<=MAX_BYTES else None
     for claim in plan.claims:
         current=claim.after.mask_for(program.width);points=[]
         for j,op in enumerate(reversed(program.operations),1):
