@@ -153,3 +153,49 @@ def _replay_canonical_report_child(program,claim,obj,digest,*,max_work):
         return _check_object(program,claim,obj,digest,max_work=max_work)
     except (ValueError,TypeError,RecursionError,UnicodeError,OverflowError):
         return Replay("invalid")
+
+
+def _local_table(g):
+    n=2 if g=="cx" else 1;op=Operation(g,tuple(range(n)));rows=[]
+    for i in range(1<<(2*n)):
+        x=i&((1<<n)-1);z=i>>n
+        out=independent_step(Observable(n,x,z),op)
+        rows.append((out.x|(out.z<<n),out.sign))
+    return tuple(rows)
+
+def _table_replay_admitted(program,afters,interval=0,*,checkpoint=None):
+    """Full independent gate traversal; not succinct. All columns bounded."""
+    tables={g:_local_table(g) for g in ("h","s","sdg","x","z","cx")};n=program.width;m=len(afters)
+    if not 1<=m<=64:raise ValueError('bounded replay batch')
+    allbits=(1<<m)-1
+    xs=[0]*n;zs=[0]*n;signs=0
+    for i,o in enumerate(afters):
+        x,z,s=o.mask_for(n);bit=1<<i;signs|=s*bit
+        for j in range(n):
+            if x>>j&1:xs[j]|=bit
+            if z>>j&1:zs[j]|=bit
+    def unpack():
+        x=[0]*m;z=[0]*m
+        for j in range(n):
+            for column,out in ((xs[j],x),(zs[j],z)):
+                while column:
+                    low=column&-column;out[low.bit_length()-1]|=1<<j;column^=low
+        return tuple(Observable(n,a,b,signs>>i&1) for i,(a,b) in enumerate(zip(x,z,strict=True)))
+    for j,op in enumerate(reversed(program.operations),1):
+        wires=op.wires;k=len(wires)
+        columns=tuple(xs[i] for i in wires)+tuple(zs[i] for i in wires)
+        outputs=[0]*(2*k)
+        # Partition claim bits by the *input* local truth table, then gather
+        # generator-derived output bits. No producer equation or producer call.
+        for pattern,(new,flip) in enumerate(tables[op.gate]):
+            mask=allbits
+            for b,column in enumerate(columns):mask &= column if pattern>>b&1 else ~column
+            if not mask:continue
+            if flip:signs^=mask
+            for b in range(2*k):
+                if new>>b&1:outputs[b]|=mask
+        for b,i in enumerate(wires):xs[i]=outputs[b];zs[i]=outputs[b+k]
+        if interval and (j%interval==0 or j==len(program.operations)):
+            if checkpoint is None or not checkpoint(j,unpack()):return None
+    return unpack()
+
