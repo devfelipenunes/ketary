@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [wide, dense, sparse, composition, qaoa, synthesis]
+        task: [wide, dense, sparse, composition, qaoa, synthesis, certificate_boundary, sparse_boundary]
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
