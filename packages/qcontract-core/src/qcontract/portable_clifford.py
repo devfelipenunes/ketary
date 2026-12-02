@@ -6,7 +6,7 @@ it is not an authenticity mechanism. This is not Lean-certified.
 """
 from dataclasses import dataclass
 import json
-from .models import ProgramIR, Observable, canonical, unique_object
+from .models import ProgramIR, Observable, Operation, canonical, unique_object
 from .contracts import Claim
 from .wide_clifford import transition,admit,_image_admitted
 
