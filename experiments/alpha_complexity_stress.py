@@ -1047,6 +1047,65 @@ def installed_compact():
         need(replay_all(p,plan,canonical(bad),cap)==("invalid",[]),"missing claim")
         reordered=ContractIR(n,tuple(reversed(plan.claims)))
         need(replay_all(p,reordered,raw,cap)==("invalid",[]),"claim ordering")
+def installed_specialized():
+    # End-to-end portable evidence on independent Clifford blocks with
+    # mixed exact T/S representations and explicit false obligations.
+    from qcontract.sdk_session import SDKSession
+    from qcontract.specialized_evidence import check_specialized
+    from qcontract.domains import NamedDomain,Equivalent,Reference
+    from qiskit.quantum_info import Pauli
+    for n in (4,8,64,1024):
+        for seed in (101,307,911):
+            for odd in (False,True):
+                c1=random_program(n,3*n,seed+19,True)
+                c2=random_program(n,5*n,seed+83,True)
+                seq=[];reduced=[]
+                for i in range(n):
+                    if odd and i%2==0:
+                        seq.append(Operation("t",(i,)));reduced.append(Operation("t",(i,)))
+                    else:
+                        seq.extend((Operation("t",(i,)),Operation("t",(i,))))
+                        reduced.append(Operation("s",(i,)))
+                p=c1.then(ProgramIR(n,tuple(seq))).then(c2)
+                ref=c1.then(ProgramIR(n,tuple(reduced))).then(c2)
+                mutant=p.then(ProgramIR(n,(Operation("x",(0,)),)))
+                # A diagonal block preserves Z-type middle observables;
+                # derive independently through the two unrelated Clifford blocks.
+                middle=Observable(n,0,(1<<n)-1,seed%2)
+                before=obs(tableau(c1).inverse()(pauli(middle)),n)
+                after=obs(tableau(c2)(pauli(middle)),n)
+                bad=Observable(n,before.x,before.z,1-before.sign)
+                plan=ContractIR(n,(transition("commute",before=before,after=after),
+                    transition("wrong-sign",before=bad,after=after),
+                    NamedDomain("equivalent",Equivalent(Reference(n,ref.digest))),
+                    NamedDomain("wrong-reference",Equivalent(Reference(n,mutant.digest)))))
+                refs={ref.digest:ref,mutant.digest:mutant}
+                expected=("PASS","FAIL","PASS","FAIL")
+                if n<=8:
+                    u=Operator(to_qiskit(p)).data
+                    def matrix(o):
+                        label=("-" if o.sign else "+")+"".join("IXZY"[((o.x>>j)&1)+2*((o.z>>j)&1)] for j in reversed(range(n)))
+                        return Pauli(label).to_matrix()
+                    for c,want in zip(plan.claims[:2],expected[:2]):
+                        delta=np.max(abs(u.conj().T@matrix(c.after)@u-matrix(c.before)))
+                        need(("PASS" if delta<1e-9 else "FAIL")==want,"matrix transition")
+                    for r,want in zip((ref,mutant),expected[2:]):
+                        v=Operator(to_qiskit(r)).data
+                        need(("PASS" if abs(abs(np.trace(u.conj().T@v))/(1<<n)-1)<1e-9 else "FAIL")==want,"matrix equivalent")
+                report,ms=timed(lambda:SDKSession().verify(p,plan,portable=True,references=refs))
+                need(report.portable_complete and not report.accepted and tuple(r.verdict for r in report.rows)==expected,"session mixed replay")
+                replay=check_specialized(p,plan,report.evidence,references=refs)
+                need(replay.status=="valid" and replay.verdicts==expected,"independent envelope")
+                need(sum(replay.work)<=2_000_000,"global quota")
+                for key,value in (("verdict","PASS"),("work",True),("route","wrong")):
+                    obj=json.loads(report.evidence);obj["rows"][1][key]=value
+                    need(check_specialized(p,plan,canonical(obj),references=refs).status=="invalid","tamper")
+                partial=SDKSession().verify(p,plan,portable=True,references=refs,max_work=1)
+                need(not partial.portable_complete and not partial.accepted,"budget block")
+                strict=ContractIR(n,(NamedDomain("strict",Equivalent(Reference(n,ref.digest),strict=True)),))
+                sr=SDKSession().verify(p,strict,portable=True,references={ref.digest:ref})
+                need(sr.rows[0].verdict=="UNSUPPORTED" and not sr.portable_complete,"strict phase admission")
+                yield dict(width=n,seed=seed,odd=odd,gates=len(p.operations),checks=4,work=sum(replay.work),bytes=len(report.evidence),session_ms=ms,verdicts=list(replay.verdicts))
 def main():
     task,out=sys.argv[1:];rows=[];error=None
     try:
