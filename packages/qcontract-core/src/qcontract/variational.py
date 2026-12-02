@@ -361,3 +361,63 @@ def optimize_variational(template:ParameterizedCircuit,library:RotationLibrary,a
     best=tuple(values[i] for i in grid.parameters)
     bound=template.bind(best,library,tolerance=tolerance,strategy=synthesis)
     return VariationalResult(grid,best,bound)
+
+
+@dataclass(frozen=True,slots=True)
+class BudgetedVariationalResult:
+    result: VariationalResult
+    work: int
+    max_total_work: int
+    stop_reason: str
+
+def optimize_variational_budgeted(template:ParameterizedCircuit,library:RotationLibrary,angles,score:Callable,*,policy:ExecutionPolicy,max_total_work:int,tolerance:float=.05,synthesis:str="nearest",search:str="uniform",max_evaluations:int=4096,seed:int=42)->BudgetedVariationalResult:
+    """Experimental dense-only aggregate logical execution budget.
+
+    Count reserved amplitude visits exactly before each numerical execution.
+    Stop at the first candidate that would exceed the total; preserve only
+    evaluated candidates, never mark an incomplete grid complete. Sparse
+    policies are explicitly unsupported here because their logical work is
+    state-dependent. Per-evaluation errors, tolerance misses and score
+    exceptions propagate. The budget excludes synthesis and classical scoring.
+    """
+    from .sparse_backend import ResourceLimit
+    from .reference_backend import MAX_WIDTH
+    if type(template) is not ParameterizedCircuit or type(library) is not RotationLibrary or type(policy) is not ExecutionPolicy:
+        raise TypeError("typed template, library and execution policy required")
+    if policy.backend!="dense":raise ValueError("aggregate budget requires explicit dense execution policy")
+    if template.width>MAX_WIDTH or 1<<template.width>policy.max_support:raise ResourceLimit("dense execution support")
+    _bound(max_total_work,1,400_000_000_000)
+    if type(search) is not str or search not in ("uniform","adaptive"):raise ValueError("search strategy")
+    if type(synthesis) is not str or synthesis not in ("nearest","shortest"):raise ValueError("rotation strategy")
+    values=tuple(_number(x) for x in itertools.islice(iter(angles),65))
+    _bound(len(values),2,64)
+    if len(set(values))!=len(values):raise ValueError("duplicate angles")
+    run=minimize_grid if search=="uniform" else minimize_adaptive_grid
+    work=0;trace=[];incumbent=None;best_bound=None
+    class _AggregateStop(Exception):pass
+    def objective(p):
+        nonlocal work,incumbent,best_bound
+        bound=template.bind(tuple(values[i] for i in p),library,tolerance=tolerance,strategy=synthesis)
+        cost=len(bound.program.operations)*(1<<bound.program.width)
+        if cost>policy.max_work:raise ResourceLimit("dense per-evaluation work budget")
+        if cost>max_total_work-work:raise _AggregateStop()
+        state,usage=execute(bound.program,policy)
+        if usage.work!=cost or usage.work_unit!="reserved-amplitude-visits":raise RuntimeError("dense usage identity mismatch")
+        work+=usage.work
+        loss=_number(float(score(state)))
+        trace.append((p,loss))
+        key=(loss,p)
+        if incumbent is None or key<incumbent:incumbent=key;best_bound=bound
+        return loss
+    try:
+        grid=run(objective,template.parameters,levels=len(values),max_evaluations=max_evaluations,seed=seed)
+    except _AggregateStop:
+        if incumbent is None:raise ResourceLimit("aggregate work budget admits no candidate") from None
+        loss,p=incumbent
+        grid=GridResult(p,loss,len(trace),False,tuple(trace))
+        stop="aggregate_work"
+    else:
+        stop="complete_grid" if grid.complete else "evaluation_limit"
+    if incumbent!=(grid.loss,grid.parameters) or best_bound is None:raise RuntimeError("incumbent identity mismatch")
+    result=VariationalResult(grid,tuple(values[i] for i in grid.parameters),best_bound)
+    return BudgetedVariationalResult(result,work,max_total_work,stop)
