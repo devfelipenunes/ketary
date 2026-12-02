@@ -1478,6 +1478,7 @@
     ".github/workflows/qcontract-competitive-baseline.yml",
     ".github/workflows/qcontract-dx-calibration.yml",
     ".github/workflows/qcontract-external-corpus.yml",
+    ".github/workflows/qcontract-four-fronts-science.yml",
     ".github/workflows/qcontract-integrated-evidence.yml",
     ".github/workflows/qcontract-lean-pilot.yml",
     ".github/workflows/qcontract-local-identity.yml",
