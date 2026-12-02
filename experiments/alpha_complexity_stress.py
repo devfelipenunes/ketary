@@ -385,6 +385,127 @@ def aer_comparison():
                     need(delta<1e-9,"Aer/QContract parity")
                     times[a].append(ms);deltas[a]=max(deltas[a],delta)
             yield dict(width=n,gates=k,seed=seed,median_ms={a:statistics.median(t) for a,t in times.items()},samples_ms=times,max_delta=deltas,aer_version=md.version("qiskit-aer"))
+def clifford_t_factorization():
+    # Exact diagnostic on C1 D C2, D a contiguous product of single-wire T/TDG.
+    # Odd phase on a transverse Pauli gives >=2 DISTINCT Pauli terms;
+    # Clifford conjugation is bijective on signed Paulis, so no cancellation.
+    from qcontract.portable_clifford import independent_step
+    from qcontract import verify
+    from qiskit.quantum_info import Pauli
+    def decide(p,claim,budget):
+        if len(p.operations)>budget:return "INCONCLUSIVE"
+        indices=[i for i,o in enumerate(p.operations) if o.gate in ("t","tdg")]
+        if not indices:return "UNSUPPORTED"
+        a,b=indices[0],indices[-1]+1
+        if b-a!=len(indices):return "UNSUPPORTED"
+        cur=claim.after
+        for o in reversed(p.operations[b:]):cur=independent_step(cur,o)
+        residues={}
+        for o in p.operations[a:b]:
+            wire=o.wires[0];residues[wire]=(residues.get(wire,0)+(1 if o.gate=="t" else -1))%8
+        for wire,k in residues.items():
+            if cur.x&(1<<wire) and k%2:return "FAIL"
+            # Z/I commute; even residue is an exact Clifford phase.
+            for _ in range(k//2):cur=independent_step(cur,Operation("s",(wire,)))
+        for o in reversed(p.operations[:a]):cur=independent_step(cur,o)
+        return "PASS" if cur==claim.before else "FAIL"
+    def mat(o):
+        return Pauli(("-" if o.sign else "+")+"".join("IXZY"[((o.x>>i)&1)+2*((o.z>>i)&1)] for i in reversed(range(o.width)))).to_matrix()
+    for n in (4,8,16,32,64):
+        for sites in (1,4,12,32):
+            if sites>n:continue
+            for mode in ("odd","even","cancelled"):
+                c=random_program(n,4*n,771+n+sites,True);tab=tableau(c)
+                seq=tuple(Operation("t",(i,)) for i in range(sites))
+                if mode=="even":seq+=seq
+                elif mode=="cancelled":seq+=tuple(Operation("tdg",(i,)) for i in reversed(range(sites)))
+                p=c.adjoint().then(ProgramIR(n,seq)).then(c)
+                mask=(1<<sites)-1
+                z=obs(tab(pauli(Observable(n,0,mask))),n)
+                x=obs(tab(pauli(Observable(n,mask,0))),n)
+                # Independent expected result: D† X D changes X for any nonzero residue.
+                plan=ContractIR(n,(transition("commuting",before=z,after=z),transition("phase",before=x,after=x),transition("wrong-sign",before=Observable(n,z.x,z.z,1-z.sign),after=z)))
+                expected=["PASS","PASS" if mode=="cancelled" else "FAIL","FAIL"]
+                if n<=8:
+                    u=Operator(to_qiskit(p)).data
+                    for claim,want in zip(plan.claims,expected):
+                        need(("PASS" if np.max(abs(u.conj().T@mat(claim.after)@u-mat(claim.before)))<1e-9 else "FAIL")==want,"matrix oracle")
+                native,nt=timed(lambda:verify(p,plan,engine="native",max_work=2_000_000))
+                new,ms=timed(lambda:[decide(p,c,len(p.operations)) for c in plan.claims])
+                need(new==expected,"factorization exact parity")
+                need(all(v.status in (e,"INCONCLUSIVE","UNSUPPORTED") for v,e in zip(native,expected)),"native incorrect decision")
+                need(all(decide(p,c,len(p.operations)-1)=="INCONCLUSIVE" for c in plan.claims),"budget rejection")
+                interleaved=ProgramIR(n,(Operation("t",(0,)),Operation("h",(0,)),Operation("t",(0,))))
+                need(decide(interleaved,plan.claims[0],100)=="UNSUPPORTED","out-of-scope admission")
+                yield dict(width=n,sites=sites,mode=mode,t_count=len(seq),gates=len(p.operations),expected=expected,native=[v.status for v in native],factorized=new,native_ms=nt,factorized_ms=ms)
+def qec_codes():
+    from qcontract import verify
+    from qcontract.domains import NamedDomain,Correctable
+    from qiskit.quantum_info import Pauli
+    def single(n,axes):
+        return ["I"*n]+["I"*i+a+"I"*(n-i-1) for i in range(n) for a in axes]
+    for n,stabs,logical,models in (
+        (5,("XZZXI","IXZZX","XIXZZ","ZXIXZ"),"XXXXX",("X","Z","XYZ")),
+        (7,tuple("".join(a if b=="1" else "I" for b in row) for a in "XZ" for row in ("1111000","1100110","1010101")),"XXXXXXX",("X","Z","XYZ")),
+        (9,tuple("I"*i+"ZZ"+"I"*(8-i-1) for i in range(8)),"X"*9,("X","Z","XYZ")),
+        (15,tuple("I"*i+"ZZ"+"I"*(14-i-1) for i in range(14)),"X"*15,("X","Z","XYZ")),
+        (31,tuple("I"*i+"ZZ"+"I"*(30-i-1) for i in range(30)),"X"*31,("X","Z","XYZ"))):
+        stabilizers=tuple(map(Observable.from_label,stabs));p=ProgramIR(n)
+        # Small independent code-space projector; larger repetition code
+        # oracle follows known classical bit-flip distance / phase ambiguity.
+        basis=None
+        if n<=7:
+            proj=np.eye(1<<n,dtype=complex)
+            for st in stabs:proj=(proj+Pauli(st).to_matrix()@proj)/2
+            values,vectors=np.linalg.eigh(proj);basis=vectors[:,values>.5]
+            need(basis.shape==(1<<n,2),"code space dimension")
+        for axes in models:
+            for mutant in (False,True):
+                labels=single(n,axes)
+                if mutant:labels.append(logical)
+                want="PASS" if (n<=7 or axes=="X") and not mutant else "FAIL"
+                if basis is not None:
+                    states=[Pauli(e).to_matrix()@basis for e in labels]
+                    oracle="PASS"
+                    for a in states:
+                        for b in states:
+                            m=a.conj().T@b
+                            if not np.allclose(m,np.eye(2)*np.trace(m)/2,rtol=0,atol=1e-9):oracle="FAIL"
+                    need(oracle==want,"matrix KL oracle")
+                plan=ContractIR(n,(NamedDomain("finite-errors",Correctable(stabilizers,tuple(map(Observable.from_label,labels)))),))
+                r,ms=timed(lambda:verify(p,plan,engine="native",max_work=2_000_000))
+                got=r[0].status
+                need(got in (want,"INCONCLUSIVE","UNSUPPORTED"),"incorrect QEC decision")
+                if n<=7:need(got==want,"small code decision missing")
+                yield dict(width=n,stabilizers=len(stabs),errors=len(labels),model=axes,logical_mutation=mutant,expected=want,observed=got,ms=ms,oracle="matrix-KL" if basis is not None else "analytic repetition")
+def qcec_stress():
+    from qcontract import verify
+    from qcontract.domains import NamedDomain,Equivalent,Reference
+    from mqt import qcec
+    for n in (4,8,16,32):
+        for seed in (17,31):
+            a=random_program(n,8*n,seed)
+            # T cancellation; commuting T's on distinct wires; a nontrivial X mutant.
+            tails=(( "cancelled",ProgramIR(n,(Operation("t",(0,)),Operation("tdg",(0,)))),"PASS"),
+                   ("global-phase",ProgramIR(n,tuple(Operation(g,(0,)) for g in ("x","z","x","z"))),"PASS"),
+                   ("mutant",ProgramIR(n,(Operation("x",(0,)),)),"FAIL"))
+            for case,tail,want in tails:
+                b=a.then(tail)
+                plan=ContractIR(n,(NamedDomain("equivalent",Equivalent(Reference(n,b.digest),strict=False)),))
+                if n<=8:
+                    u=Operator(to_qiskit(a)).data;v=Operator(to_qiskit(b)).data
+                    overlap=abs(np.trace(u.conj().T@v))/(1<<n)
+                    need(("PASS" if abs(overlap-1)<1e-9 else "FAIL")==want,"matrix equivalence")
+                x,y=to_qiskit(a),to_qiskit(b)
+                def native():
+                    return verify(a,plan,engine="native",references={b.digest:b},max_work=2_000_000)[0].status
+                def external():
+                    raw=qcec.verify(x,y,method="alternating",timeout=5).equivalence
+                    v=str(raw).split(".")[-1].lower()
+                    return "PASS" if v in ("equivalent","equivalent_up_to_global_phase") else "FAIL" if v=="not_equivalent" else "INCONCLUSIVE"
+                q,qt=timed(native);m,mt=timed(external)
+                need(q in (want,"INCONCLUSIVE","UNSUPPORTED") and m in (want,"INCONCLUSIVE"),"incorrect equivalence")
+                yield dict(width=n,seed=seed,gates=len(a.operations),case=case,expected=want,qcontract=q,qcec=m,qcontract_ms=qt,qcec_ms=mt)
 def main():
     task,out=sys.argv[1:];rows=[];error=None
     try:
