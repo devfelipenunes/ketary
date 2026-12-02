@@ -65,9 +65,10 @@ def produce_specialized(program,plan,*,references=None,max_work=2_000_000):
     return raw if len(raw)<=MAX_BYTES else None
 
 def check_specialized(program,plan,raw,*,references=None,max_work=2_000_000):
-    inputs(program,plan,max_work);refs=_refs(program,plan,references)
+    inputs(program,plan,max_work)
     invalid=SpecializedCheck("invalid")
     if type(raw) is not bytes or len(raw)>MAX_BYTES:return invalid
+    refs=_refs(program,plan,references)
     try:
         obj=json.loads(raw,object_pairs_hook=unique_object);ident=_identity(program,plan,refs)
         if type(obj) is not dict or set(obj)!=set(ident)|{"max_work","rows"} or canonical(obj)!=raw:return invalid
