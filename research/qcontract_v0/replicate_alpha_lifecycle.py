@@ -29,13 +29,19 @@ def child(n,d,count):
     samples=[]
     for _ in range(3):
         t=time.perf_counter_ns();got=lifecycle();samples.append(time.perf_counter_ns()-t);assert got==identity
-    print(json.dumps({"identity":identity,"samples_ns":samples,"python":sys.version,"platform":platform.platform()}))
+    assert sys.prefix != sys.base_prefix, "isolated virtual environment required"
+    from qcontract import portable_clifford, sdk_workflow, compact_evidence
+    module_hashes={m.__name__:hashlib.sha256(pathlib.Path(m.__file__).read_bytes()).hexdigest() for m in (portable_clifford,sdk_workflow,compact_evidence)}
+    print(json.dumps({"identity":identity,"samples_ns":samples,"python":sys.version,"platform":platform.platform(),"prefix":sys.prefix,"module_hashes":module_hashes}))
 
 def main():
     if len(sys.argv)>1 and sys.argv[1]=="--child":
         child(*map(int,sys.argv[2:]));return
     ref,candidate,out=sys.argv[1:]
-    interpreters={"reference":str(pathlib.Path(ref).resolve(strict=True)),"candidate":str(pathlib.Path(candidate).resolve(strict=True))}
+    # Preserve venv symlink paths; resolving the executable itself can bypass the venv.
+    interpreters={"reference":os.path.abspath(ref),"candidate":os.path.abspath(candidate)}
+    assert all(pathlib.Path(p).is_file() for p in interpreters.values()) and interpreters["reference"]!=interpreters["candidate"]
+    prefixes={}
     rows=[];rng=random.Random(818071)
     for n,d,m in CASES:
         samples={k:[] for k in interpreters};identity=None
@@ -46,7 +52,9 @@ def main():
                 result=json.loads(raw)
                 if identity is None:identity=result["identity"]
                 assert result["identity"]==identity and result["python"].startswith("3.12"),result
-                samples[k].append({"order":order,"rep":rep,"ns":result["samples_ns"],"python":result["python"],"platform":result["platform"]})
+                prefixes.setdefault(k,result["prefix"]);assert prefixes[k]==result["prefix"]
+                if len(prefixes)==2:assert prefixes["reference"]!=prefixes["candidate"],"same environment"
+                samples[k].append({"order":order,"rep":rep,"ns":result["samples_ns"],"python":result["python"],"platform":result["platform"],"prefix":result["prefix"],"module_hashes":result["module_hashes"]})
         med={k:statistics.median([statistics.median(r["ns"]) for r in v]) for k,v in samples.items()}
         rows.append({"width":n,"gates":d,"claims":m,"identity":identity,"raw":samples,"median_of_pair_blocks_ns":med})
     pathlib.Path(out).write_text(json.dumps({"scope":"interleaved isolated interpreter blocks, same evidence identity, 7 rounds of 3 timings; no automatic dedicated-host claim","host":{"platform":platform.platform(),"cpu_count":os.cpu_count(),"affinity":sorted(os.sched_getaffinity(0)) if hasattr(os,"sched_getaffinity") else None},"rows":rows},indent=2)+"\n",encoding="utf-8")
