@@ -7,13 +7,13 @@ def decodeRows (n : Nat) : List RawMask → Option (List (WidePauli n))
   | [] => some []
   | r :: rs => do
     let a ← decodeRaw n r
-    let as ← decodeRows n rs
-    pure (a :: as)
+    let decoded ← decodeRows n rs
+    pure (a :: decoded)
 
-theorem decodeRows_length (n : Nat) (rs : List RawMask) (as : List (WidePauli n))
-    (h : decodeRows n rs = some as) : rs.length = as.length := by
-  induction rs generalizing as with
-  | nil => simp [decodeRows] at h; subst as; rfl
+theorem decodeRows_length (n : Nat) (rs : List RawMask) (decoded : List (WidePauli n))
+    (h : decodeRows n rs = some decoded) : rs.length = decoded.length := by
+  induction rs generalizing decoded with
+  | nil => simp [decodeRows] at h; subst decoded; rfl
   | cons r rs ih =>
     cases hd : decodeRaw n r with
     | none => simp [decodeRows,hd] at h
@@ -22,7 +22,7 @@ theorem decodeRows_length (n : Nat) (rs : List RawMask) (as : List (WidePauli n)
       | none => simp [decodeRows,hd,ht] at h
       | some bs =>
         simp [decodeRows,hd,ht] at h
-        subst as
+        subst decoded
         simp [ih bs ht]
 
 def checkRawTrace {n : Nat} (steps : List (WideOp n)) (a goal : WidePauli n)
