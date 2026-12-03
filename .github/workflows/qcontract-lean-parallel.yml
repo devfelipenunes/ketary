@@ -69,6 +69,11 @@ jobs:
             dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate
             names: ''
             diagnostic: none
+          - front: F12-F13-packed-certificate
+            module: PackedCertificate
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary PackedRefinement
+            names: packedEq_sound packedEq_refl checkPackedTrace_sound checkPackedTrace_complete packedCertificate_refines packedCertificate_complete
+            diagnostic: none
     name: ${{ matrix.front }}
     runs-on: ubuntu-22.04
     timeout-minutes: 25
