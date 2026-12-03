@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'experiments/frq_runtime_audit.py'
+      - 'experiments/frq_mutation_audit.py'
       - '.github/workflows/qcontract-frq-audit.yml'
       - 'packages/qcontract-core/**'
   workflow_dispatch:
@@ -37,11 +38,14 @@ jobs:
         run: python -c "import glob,hashlib,pathlib; p=pathlib.Path(glob.glob('frq-wheel/*.whl')[0]); pathlib.Path('frq-wheel.sha256').write_text(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name)"
       - name: Independent numerical oracle and fail-closed checks
         run: python experiments/frq_runtime_audit.py
+      - name: Critical source mutation probes on temporary copies
+        run: python experiments/frq_mutation_audit.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: frq-runtime-${{ matrix.os }}
           path: |
             frq-runtime-results.json
+            frq-mutation-results.json
             frq-wheel.sha256
             frq-wheel/*.whl
