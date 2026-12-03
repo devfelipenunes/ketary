@@ -8,12 +8,12 @@ def benchWidth (n : Nat) (h : 0 < n) : IO Unit := do
   let a := decodeMasks n (2^(n-1)) (2^(n-1)) true
   let goal := wideWalk gs a
   let trace := wideTrace gs a
-  for repeat in List.range 3 do
+  for iteration in List.range 3 do
     let start ← IO.monoNanosNow
     let ok := checkWideCertificate gs a goal trace gs.length
     if !ok then throw (IO.userError "certificate failed")
     let elapsed := (← IO.monoNanosNow) - start
-    IO.println s!"LEAN_CHECK_NS,{n},{gs.length},{repeat},{elapsed}"
+    IO.println s!"LEAN_CHECK_NS,{n},{gs.length},{iteration},{elapsed}"
 
 #eval benchWidth 8 (by decide)
 #eval benchWidth 64 (by decide)
