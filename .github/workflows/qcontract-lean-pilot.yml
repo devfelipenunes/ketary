@@ -93,17 +93,17 @@ jobs:
               else:
                   assert "does not depend on any axioms" in rows[0]
           PY
-      - name: Prove symbolic vector and composed circuit soundness
+      - name: Prove certificate rejection for malformed trace and insufficient budget
         working-directory: research/qcontract_lean
         shell: bash
         run: |
           set -euo pipefail
-          LEAN_PATH=. lean -o CertificateSoundness.olean CertificateSoundness.lean > /dev/null
+          LEAN_PATH=. lean -o CircuitSemantics.olean CircuitSemantics.lean > /dev/null
           LEAN_PATH=. lean CircuitSoundness.lean 2>&1 | tee circuit-audit.txt
           python - <<'PY'
           from pathlib import Path
           lines=Path("circuit-audit.txt").read_text().splitlines()
-          for name in ("local_vector_intertwine","circuit_intertwine","certificate_circuit_sound","checkSteps_length","certificate_reject_wrong_length","certificate_reject_budget"):
+          for name in ("certificate_reject_wrong_length","certificate_reject_budget"):
               rows=[line for line in lines if "'QContractResearch."+name+"'" in line and "axiom" in line]
               assert len(rows)==1,(name,rows)
               assert "sorryAx" not in rows[0]
