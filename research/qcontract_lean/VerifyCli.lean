@@ -173,7 +173,8 @@ def profileOne (program claimRaw raw digest : String) (budget : Nat) : IO Unit :
   let j ← profileLift (Json.parse raw)
   let parsed ← IO.monoNanosNow
   let v ← profileLift (fieldStr j "verdict")
-  let arr ← profileLift ((← j.getObjVal? "trace").getArr?)
+  let traceJson ← profileLift (j.getObjVal? "trace")
+  let arr ← profileLift traceJson.getArr?
   let rows ← profileLift (arr.toList.mapM readMaskJson)
   let extracted ← IO.monoNanosNow
   let expected := Json.mkObj [("schema",toJson "qcontract.clifford-transition-evidence/v1"),
