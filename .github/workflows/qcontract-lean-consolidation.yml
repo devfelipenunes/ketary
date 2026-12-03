@@ -77,6 +77,7 @@ jobs:
           python -m pip install --no-deps lean-wheel/*.whl
           python -m pip check
           python research/qcontract_lean/consolidation/qualify.py
+          python research/qcontract_lean/consolidation/qualify_session.py
       - name: Record source identity
         if: always()
         run: git rev-parse HEAD > lean-source-commit.txt
@@ -89,6 +90,7 @@ jobs:
             research/qcontract_lean/*-dependency.txt
             research/qcontract_lean/toolchain.txt
             consolidation-results.json
+            session-results.json
             lean-source-commit.txt
             lean-wheel.sha256
           if-no-files-found: error

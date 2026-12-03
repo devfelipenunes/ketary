@@ -5,6 +5,9 @@ import json
 import os
 import pathlib
 import subprocess
+import selectors
+import time
+import tempfile
 import sys
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
@@ -33,6 +36,60 @@ def run_requests(rows):
     results=[r for r in results if r in {"valid:PASS","valid:FAIL","invalid","exhausted"}]
     if len(results)!=len(rows):raise RuntimeError("protocol cardinality")
     return results
+
+class Session:
+    """Local persistent Lean subprocess. No untrusted raw protocol exposure."""
+    def __init__(self,timeout=30):
+        self.timeout=timeout
+        self.proc=None
+        self.stderr=None
+        self.buffer=bytearray()
+    def __enter__(self):
+        self.stderr=tempfile.TemporaryFile()
+        self.proc=subprocess.Popen(["lean","--run","VerifyCli.lean"],cwd=ROOT,
+            env={**os.environ,"LEAN_PATH":"."},stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+            stderr=self.stderr,bufsize=0)
+        return self
+    def query(self,row):
+        if self.proc is None or self.proc.poll() is not None:raise RuntimeError("session unavailable")
+        deadline=time.monotonic()+self.timeout
+        # Nonblocking pipe writes and reads, including large requests.
+        # A timeout poisons the session; never reuse after a partial response.
+        try:
+            with selectors.DefaultSelector() as sel:
+                fd=self.proc.stdin.fileno();os.set_blocking(fd,False)
+                sel.register(fd,selectors.EVENT_WRITE)
+                pending=memoryview(row)
+                while pending:
+                    if not sel.select(max(0,deadline-time.monotonic())):raise TimeoutError("write")
+                    try:n=os.write(fd,pending)
+                    except BlockingIOError:continue
+                    if not n:raise RuntimeError("closed pipe")
+                    pending=pending[n:]
+                sel.unregister(fd)
+                fd=self.proc.stdout.fileno();os.set_blocking(fd,False)
+                sel.register(fd,selectors.EVENT_READ)
+                while True:
+                    while b"\n" in self.buffer:
+                        i=self.buffer.index(10);line=bytes(self.buffer[:i]).decode("ascii")
+                        del self.buffer[:i+1]
+                        if line in {"valid:PASS","valid:FAIL","invalid","exhausted"}:return line
+                    if len(self.buffer)>65536:raise RuntimeError("protocol line cap")
+                    if not sel.select(max(0,deadline-time.monotonic())):raise TimeoutError("read")
+                    try:chunk=os.read(fd,65536)
+                    except BlockingIOError:continue
+                    if not chunk:raise RuntimeError("Lean exited")
+                    self.buffer.extend(chunk)
+        except BaseException:
+            self.proc.kill();self.proc.wait()
+            raise
+    def __exit__(self,*args):
+        if self.proc is not None:
+            if self.proc.stdin:self.proc.stdin.close()
+            try:self.proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:self.proc.kill();self.proc.wait()
+            if self.proc.stdout:self.proc.stdout.close()
+        if self.stderr:self.stderr.close()
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
