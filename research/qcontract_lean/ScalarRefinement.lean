@@ -38,6 +38,10 @@ theorem writeMask_flip (x i : Nat) (b : Bool) :
 theorem writeMask_swap (x z i : Nat) :
     writeMask x i (z.testBit i) = flipMask x i (Bool.xor (x.testBit i) (z.testBit i)) := rfl
 
+theorem writeMask_other (x i j : Nat) (b : Bool) (h : i ≠ j) :
+    (writeMask x i b).testBit j = x.testBit j := by
+  exact toggleMask_other x i j _ h
+
 theorem scalarStep_eq {n : Nat} (op : WideOp n) (a : Packed) :
     scalarStep op a = packedStep op a := by
   cases op with
@@ -48,10 +52,13 @@ theorem scalarStep_eq {n : Nat} (op : WideOp n) (a : Packed) :
   | cx p =>
     have hne : p.c.val ≠ p.t.val := fun h => p.distinct (Fin.ext h)
     have hne' : p.t.val ≠ p.c.val := Ne.symm hne
-    have hs : (flipMask a.z p.c.val (a.z.testBit p.t.val)).testBit p.t.val = a.z.testBit p.t.val := by
-      exact toggleMask_other _ _ _ _ hne
-    simp [scalarStep,packedStep,propagate,writePairMask,writeMask_keep,writeMask_flip,Bool.xor_comm,
-      writeMask,flipMask,toggleMask_other _ _ _ _ hne,hs]
+    have hz : writeMask (writeMask a.z p.c.val (Bool.xor (a.z.testBit p.c.val) (a.z.testBit p.t.val)))
+        p.t.val (a.z.testBit p.t.val) =
+        writeMask a.z p.c.val (Bool.xor (a.z.testBit p.c.val) (a.z.testBit p.t.val)) := by
+      conv => lhs; arg 3; rw [← writeMask_other a.z p.c.val p.t.val
+        (Bool.xor (a.z.testBit p.c.val) (a.z.testBit p.t.val)) hne]
+      exact writeMask_keep _ _
+    simp [scalarStep,packedStep,propagate,writePairMask,writeMask_keep,hz,writeMask_flip]
 
 theorem scalarStep_refines {n : Nat} (op : WideOp n) (a : Packed) :
     unpack (scalarStep op a) = wideStep op (unpack a) := by
@@ -61,6 +68,7 @@ theorem scalarStep_refines {n : Nat} (op : WideOp n) (a : Packed) :
 #print axioms writeMask_keep
 #print axioms writeMask_flip
 #print axioms writeMask_swap
+#print axioms writeMask_other
 #print axioms scalarStep_eq
 #print axioms scalarStep_refines
 end QContractResearch
