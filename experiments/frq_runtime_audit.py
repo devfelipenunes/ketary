@@ -83,7 +83,62 @@ def main():
         try:
             if w.replay(p,bytes(b)).established: errors.append(['fuzz accepted',i])
         except Exception as e: errors.append(['fuzz exception',i,type(e).__name__])
-    result={'seed':20261203,'python':sys.version,'numpy':np.__version__,'counts':dict(counts),'max_amplitude_error':max_error,'errors':errors,'rows':raw_rows}
+    # Systematic malformed/identity/budget controls on compact, checkpointed,
+    # and specialized evidence; original reports must remain established.
+    from qcontract.domains import NamedDomain, Equivalent, Reference
+    from unittest.mock import patch
+    base=Circuit(2).h(0).cx(0,1).snapshot()
+    long=ProgramIR(2,tuple(Operation('h',(0,)) for _ in range(256)))
+    ref=Circuit(2).s(0).snapshot()
+    special=Circuit(2).t(0).t(0).snapshot()
+    cases=[
+        ('compact',base,bind(ContractIR.states(2,xx='XX',zz='ZZ'))),
+        ('checkpoint',long,bind(ContractIR.states(2,z='IZ'),policy=SDKPolicy(interval=256))),
+        ('specialized',special,bind(ContractIR(2,(transition('z',before='IZ',after='IZ'),NamedDomain('eq',Equivalent(Reference(2,ref.digest))))),references={ref.digest:ref})),
+    ]
+    security_rows=[]
+    for mode,program,workflow in cases:
+        report=workflow.verify(program).require(portable=True)
+        original=report.evidence
+        assert workflow.replay(program,original).established
+        obj=json.loads(original)
+        variants=[('empty',b''),('invalid UTF8',b'\\xff'),('trailing byte',original+b' '),
+                  ('duplicate key',b'{"schema":1,"schema":2}'),('array',b'[]'),
+                  ('deep nesting',b'['*1100+b'0'+b']'*1100),
+                  ('oversize',b'x'*8000001)]
+        for key in obj:
+            for value in (None,True,[],{},-1,'unknown'):
+                m=dict(obj);m[key]=value
+                data=canonical(m)
+                if data!=original:variants.append(('top:'+key,data))
+        for idx,row in enumerate(obj['rows']):
+            for key in row:
+                for value in (None,True,[],{},-1,'unknown'):
+                    m=json.loads(original);m['rows'][idx][key]=value
+                    data=canonical(m)
+                    if data!=original:variants.append(('row:'+key,data))
+        m=json.loads(original);m['rows'].pop();variants.append(('missing row',canonical(m)))
+        for name,data in variants:
+            actual=workflow.replay(program,data)
+            counts['structured_security_controls']+=1
+            security_rows.append({'mode':mode,'case':name,'status':actual.status,'established':actual.established})
+            if actual.established:errors.append(['security',mode,name])
+        changed=program.then(Circuit(2).z(0).snapshot())
+        assert not workflow.replay(changed,original).established
+        other=bind(ContractIR.states(2,other='II'))
+        assert not other.replay(program,original).established
+        low=bind(workflow.intent,policy=SDKPolicy(max_work=1),references=dict(workflow.references))
+        assert not low.replay(program,original).established
+        with patch('qcontract.sdk_session.execute',side_effect=AssertionError('execution must remain blocked')):
+            try:
+                low.run(program,execution_policy=ExecutionPolicy())
+            except ValueError:
+                pass
+            else:
+                errors.append(['low budget gate',mode])
+        counts['identity_budget_controls']+=4
+        assert workflow.replay(program,original).established
+    result={'seed':20261203,'python':sys.version,'numpy':np.__version__,'counts':dict(counts),'max_amplitude_error':max_error,'errors':errors,'rows':raw_rows,'security_rows':security_rows}
     Path('frq-runtime-results.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:v for k,v in result.items() if k!='rows'},indent=2))
     assert not errors, errors[:10]
