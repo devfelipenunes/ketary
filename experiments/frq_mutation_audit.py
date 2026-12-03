@@ -11,6 +11,16 @@ MUTANTS=[
  ('pauli-sign','wide_clifford.py','s^=int(xa)','s^=0'),
  ('strict-phase','residual_equivalence.py','if strict:return ResidualDecision("UNSUPPORTED","strict-phase",scan)','if False:return ResidualDecision("UNSUPPORTED","strict-phase",scan)'),
  ('structured-nonpauli','structured_t.py','if current[0]&(1<<w) and k%2:return StructuredDecision("FAIL",required,"non-Pauli image")','if False:return StructuredDecision("FAIL",required,"non-Pauli image")'),
+ ("duplicate-json","models.py","if key in out:","if False:"),
+ ("aliased-wires","models.py","if len(set(self.wires)) != len(self.wires):","if False:"),
+ ("wire-width","models.py","if type(wire) is not int or not 0 <= wire < width:","if False:"),
+ ("dense-budget","execution_policy.py","if size>policy.max_support or cost>policy.max_work:","if False:"),
+ ("sparse-work","sparse_backend.py","if cost>max_work-work:","if False:"),
+ ("sparse-support","sparse_backend.py","if 2*len(pairs)>max_support:","if False:"),
+ ("checkpoint-content","compact_evidence.py","if canonical(row[\"points\"][index])!=canonical([j,current.x,current.z,current.sign]):return invalid","if False:return invalid"),
+ ("specialized-recompute","specialized_evidence.py","or (route,v,work)!=(row[\"route\"],row[\"verdict\"],row[\"work\"])",""),
+ ("specialized-budget","specialized_evidence.py","if declared>max_work:return SpecializedCheck(\"exhausted\")","if False:return SpecializedCheck(\"exhausted\")"),
+ ("worker-identity","isolated_verify.py","or any(obj.get(k)!=v for k,v in identity.items())",""),
 ]
 def probe(name):
  from qcontract import Circuit, ContractIR, ExecutionPolicy, transition
@@ -43,6 +53,50 @@ def probe(name):
  elif name=='strict-phase': assert residual_equivalence(p,p,strict=True).status=='UNSUPPORTED'
  elif name=='structured-nonpauli':
   q=Circuit(1).t(0).snapshot(); assert structured_transition(q,transition('x',before='X',after='X')).status=='FAIL'
+ elif name=='duplicate-json':
+  from qcontract.models import unique_object
+  try: json.loads('{"a":1,"a":2}',object_pairs_hook=unique_object)
+  except ValueError: return
+  assert False,'duplicate key accepted'
+ elif name=='aliased-wires':
+  try: Operation('cx',(0,0))
+  except ValueError: return
+  assert False,'aliased wires accepted'
+ elif name=='wire-width':
+  from qcontract.models import ProgramIR
+  try: ProgramIR(1,(Operation('x',(1,)),))
+  except ValueError: return
+  assert False,'out-of-width wire accepted'
+ elif name in ('dense-budget','sparse-work','sparse-support'):
+  from qcontract.execution_policy import execute
+  from qcontract.sparse_backend import ResourceLimit
+  pol={'dense-budget':ExecutionPolicy(backend='dense',max_support=1),'sparse-work':ExecutionPolicy(backend='sparse',max_work=1),'sparse-support':ExecutionPolicy(backend='sparse',max_support=1)}[name]
+  try: execute(p,pol)
+  except ResourceLimit: return
+  assert False,'resource limit bypassed'
+ elif name=='checkpoint-content':
+  from qcontract.models import ProgramIR
+  q=ProgramIR(2,(Operation('h',(0,)),)*256)
+  b=bind(ContractIR.states(2,z='IZ'),policy=SDKPolicy(interval=256))
+  obj=json.loads(b.verify(q).evidence);obj['rows'][0]['points'][0][-1]^=1
+  assert b.replay(q,canonical(obj)).status=='invalid'
+ elif name in ('specialized-recompute','specialized-budget'):
+  q=Circuit(1).t(0).t(0).snapshot()
+  b=bind(ContractIR.transitions(1,z=('Z','Z')))
+  proof=b.verify(q).evidence
+  assert b.replay(q,proof).established
+  if name=='specialized-recompute':
+   obj=json.loads(proof);obj['rows'][0]['verdict']='FAIL'
+   assert b.replay(q,canonical(obj)).status=='invalid'
+  else:
+   assert bind(b.intent,policy=SDKPolicy(max_work=1)).replay(q,proof).status=='exhausted'
+ elif name=='worker-identity':
+  from qcontract.isolated_verify import verify_isolated
+  from unittest.mock import patch
+  from subprocess import CompletedProcess
+  obj={'status':'completed','program':'0'*64,'contract':w.intent.digest,'rows':[{'name':c.name,'status':'PASS','route':'wide-clifford','work':2} for c in w.intent.claims]}
+  with patch('qcontract.isolated_verify.subprocess.run',return_value=CompletedProcess([],0,canonical(obj),b'')):
+   assert verify_isolated(p,w.intent)['status']=='worker-error'
  else: raise RuntimeError(name)
 def main():
  import qcontract
@@ -54,7 +108,7 @@ def main():
   def run(name): return subprocess.run([sys.executable,str(pathlib.Path(__file__).resolve()),'--probe',name],env=env,capture_output=True,text=True,timeout=30)
   for name,file,old,new in MUTANTS:
    result=run(name);assert result.returncode==0,(name,'baseline failed',result.stderr)
-   path=dest/file; original=path.read_text(encoding='utf-8'); assert old in original,(name,'mutation location missing')
+   path=dest/file; original=path.read_text(encoding='utf-8'); assert original.count(old)==1 or name=='strict-phase' or name=='program-identity',(name,'mutation location missing or ambiguous')
    path.write_text(original.replace(old,new,1),encoding='utf-8')
    try: result=run(name)
    finally: path.write_text(original,encoding='utf-8')
