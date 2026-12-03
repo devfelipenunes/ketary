@@ -112,6 +112,90 @@ def verifyBytes (program claimRaw raw digest : String) (budget : Nat) : Except S
   else if checkBoundedReplay ops a b states budget (v == "PASS") then pure ("valid:" ++ v)
   else throw "trace or verdict"
 
+-- E02 candidate: strict canonical decimal grammar over ASCII trace bytes.
+-- The reference parser remains available and is the default. This parser
+-- is empirically compared, not yet a proved concrete codec refinement.
+def traceDigit (c : UInt8) : Bool := c >= 48 && c <= 57
+
+def traceChar (bytes : ByteArray) (pos stop : Nat) (c : UInt8) : Except String Nat := do
+  need (pos < stop && bytes[pos]! == c) "trace delimiter"
+  pure (pos+1)
+
+def traceNat (bytes : ByteArray) (start stop : Nat) : Except String (Nat × Nat) := do
+  need (start < stop && traceDigit bytes[start]!) "trace digit"
+  if bytes[start]! == 48 then
+    need (start+1 >= stop || !traceDigit bytes[start+1]!) "leading zero"
+    return (0,start+1)
+  let mut pos := start
+  let mut acc : Nat := 0
+  let mut chunk : Nat := 0
+  let mut count : Nat := 0
+  -- 309 decimal digits suffice for any admitted 1024-bit mask.
+  for _ in List.range 309 do
+    if pos >= stop || !traceDigit bytes[pos]! then break
+    chunk := chunk*10 + (bytes[pos]!.toNat-48)
+    count := count+1
+    pos := pos+1
+    if count == 9 then
+      acc := acc*1000000000+chunk
+      chunk := 0
+      count := 0
+  need (pos >= stop || !traceDigit bytes[pos]!) "trace integer cap"
+  pure (acc*10^count+chunk,pos)
+
+def traceRowsFast (n : Nat) (bytes : ByteArray) (start stop count : Nat) :
+    Except String (List Packed) := do
+  let mut pos := start
+  let mut rows : List Packed := []
+  for k in List.range count do
+    if k != 0 then pos ← traceChar bytes pos stop 44
+    pos ← traceChar bytes pos stop 91
+    let (x,p) ← traceNat bytes pos stop
+    pos ← traceChar bytes p stop 44
+    let (z,p) ← traceNat bytes pos stop
+    pos ← traceChar bytes p stop 44
+    let (s,p) ← traceNat bytes pos stop
+    pos ← traceChar bytes p stop 93
+    let state ← packedOfRaw n ⟨x,z,s⟩
+    rows := state :: rows
+  need (pos == stop) "trace length or trailing bytes"
+  pure rows.reverse
+
+def fastCertificatePrefix (digest : String) (claim : Json) : String :=
+  ((Json.mkObj [("schema",toJson "qcontract.clifford-transition-evidence/v1"),
+    ("program_digest",toJson digest),("claim",claim)]).compress.dropEnd 1).copy ++ ",\"trace\":["
+
+def fastCertificateSuffix (n : Nat) (verdict : String) : String :=
+  "]," ++ ((Json.mkObj [("verdict",toJson verdict),("width",toJson n)]).compress.drop 1).copy
+
+def verifyBytesFast (program claimRaw raw digest : String) (budget : Nat) : Except String String := do
+  need (decide (program.utf8ByteSize ≤ 8000000 ∧ claimRaw.utf8ByteSize ≤ 8000000 ∧
+    raw.utf8ByteSize ≤ 8000000 ∧ 1 ≤ budget ∧ budget ≤ 2000000)) "input cap"
+  let ⟨n,ops⟩ ← readProgram program
+  let claim ← Json.parse claimRaw
+  let name ← fieldStr claim "name"
+  need (decide (0 < name.length ∧ name.length ≤ 96) &&
+    name.toList.all (fun c => decide (32 ≤ c.toNat ∧ c.toNat ≤ 126)) &&
+    !name.startsWith " " && !name.endsWith " ") "claim name"
+  let a ← readObservable n (← claim.getObjVal? "after")
+  let b ← readObservable n (← claim.getObjVal? "before")
+  let expectedClaim := Json.mkObj [("name",toJson name),("domain",toJson "transition"),
+    ("after",← claim.getObjVal? "after"),("before",← claim.getObjVal? "before")]
+  need (claimRaw == expectedClaim.compress) "claim encoding"
+  let head := fastCertificatePrefix digest expectedClaim
+  let passTail := fastCertificateSuffix n "PASS"
+  let failTail := fastCertificateSuffix n "FAIL"
+  let (v,tail) ← if raw.endsWith passTail then pure ("PASS",passTail)
+    else if raw.endsWith failTail then pure ("FAIL",failTail)
+    else throw "certificate verdict or suffix"
+  need (raw.startsWith head && head.utf8ByteSize+tail.utf8ByteSize <= raw.utf8ByteSize)
+    "certificate identity or encoding"
+  let states ← traceRowsFast n raw.toUTF8 head.utf8ByteSize
+    (raw.utf8ByteSize-tail.utf8ByteSize) ops.length
+  if ops.length > budget then pure "exhausted"
+  else if checkBoundedReplay ops a b states budget (v == "PASS") then pure ("valid:" ++ v)
+  else throw "trace or verdict"
+
 def verifyRequest (line : String) : Except String String := do
   let j ← Json.parse line
   verifyBytes (← fieldStr j "program") (← fieldStr j "claim")
@@ -139,7 +223,7 @@ def frameField (input : IO.FS.Stream) : IO (Option String) := do
   if line.isEmpty || !line.endsWith "\n" then return none
   return some (line.dropEnd 1).copy
 
-def cliFramed : IO Unit := do
+def cliFramed (fast : Bool := false) : IO Unit := do
   let input ← IO.getStdin
   let output ← IO.getStdout
   repeat
@@ -151,7 +235,7 @@ def cliFramed : IO Unit := do
     let result := match budgetText.toSlice.toNat? with
       | none => "invalid"
       | some budget =>
-        match verifyBytes program claim raw digest budget with
+        match (if fast then verifyBytesFast program claim raw digest budget else verifyBytes program claim raw digest budget) with
         | .ok v => v
         | .error _ => "invalid"
     output.putStrLn result
@@ -209,5 +293,6 @@ end QContractResearch
 
 def main (args : List String) : IO Unit :=
   if args == ["--framed"] then QContractResearch.cliFramed
+  else if args == ["--framed-fast"] then QContractResearch.cliFramed true
   else if args == ["--profile"] then QContractResearch.cliProfile
   else QContractResearch.cli

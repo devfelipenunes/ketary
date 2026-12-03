@@ -112,6 +112,7 @@ jobs:
           set -euo pipefail
           python research/qcontract_lean/consolidation/qualify_transport.py
           python research/qcontract_lean/consolidation/qualify_profile.py
+          python research/qcontract_lean/consolidation/qualify_fast_trace.py
           original="$QCONTRACT_LEAN_BINARY"
           stripped="$original-stripped"
           cp "$original" "$stripped"
@@ -124,6 +125,13 @@ jobs:
           mv boundary-results.json boundary-reference.json
           export QCONTRACT_LEAN_BINARY="$stripped"
           export QCONTRACT_LEAN_FRAMED=1
+          python research/qcontract_lean/consolidation/qualify.py
+          python research/qcontract_lean/consolidation/qualify_session.py
+          python research/qcontract_lean/consolidation/qualify_boundary.py
+          mv consolidation-results.json consolidation-stripped-framed.json
+          mv session-results.json session-stripped-framed.json
+          mv boundary-results.json boundary-stripped-framed.json
+          export QCONTRACT_LEAN_FAST=1
           python research/qcontract_lean/consolidation/qualify.py
           python research/qcontract_lean/consolidation/qualify_session.py
           python research/qcontract_lean/consolidation/qualify_boundary.py
@@ -146,6 +154,10 @@ jobs:
             boundary-reference.json
             transport-results.json
             parser-profile-results.json
+            fast-trace-results.json
+            consolidation-stripped-framed.json
+            session-stripped-framed.json
+            boundary-stripped-framed.json
             installation-results.json
             research/qcontract_lean/native-build/stripped.sha256
             research/qcontract_lean/native-build/binary-sizes.txt
