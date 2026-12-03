@@ -173,7 +173,8 @@ def exportCertificateFixtures : IO Unit := do
               let a : Signed := ⟨xc,xt,zc,zt,neg⟩
               let cert := makeCertificate gs a
               let names := String.intercalate ":" (gs.map gateName)
-              IO.println s!"CERT_ROW,{names},{bits a},{bits cert.goal},{checkCertificate gs a cert.goal gs.length cert}"
+              let states := String.intercalate ";" (cert.states.map bits)
+              IO.println s!"CERT_ROW,{names},{bits a},{bits cert.goal},{checkCertificate gs a cert.goal gs.length cert},{states}"
 
 #eval exportCertificateFixtures
 #print axioms local_basis_intertwine
