@@ -26,8 +26,8 @@ theorem oneAction_pair {n : Nat} (g : SingleGate) (p : WirePair n) (v : WideVec 
   have h0 := setPair_sameTarget p b false
   have h1 := setPair_sameTarget p b true
   cases ht : b p.t <;> cases hc : b p.c <;> cases g <;>
-    simp [liftPair, slice, pick, oneAction, SingleGate.localGate, applyGate, ht, hc,
-      ← ht] at h0 h1 ⊢ <;> rw [h0,h1] <;> rfl
+    simp only [ht] at h0 h1 <;>
+    simp [liftPair, slice, pick, oneAction, SingleGate.localGate, applyGate, ht, hc,h0,h1]
 
 theorem oneAction_partner_independent {n : Nat} (g : SingleGate)
     (p q : WirePair n) (h : p.c = q.c) (v : WideVec n) :
