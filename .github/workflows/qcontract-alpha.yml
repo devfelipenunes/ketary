@@ -231,7 +231,7 @@ jobs:
           python scripts/release/audit_alpha_matrix.py --commit "$(git rev-parse HEAD)" --archive-kind repacked-directory matrix-evidence/*.zip > alpha-matrix-evidence.json
       - name: Rehearse metadata from these exact integrated wheels
         run: |
-          python scripts/release/rehearse_release_metadata.py --commit "$(git rev-parse HEAD)" matrix-evidence/*.zip > release-rehearsal.json
+          python scripts/release/rehearse_release_metadata.py --commit "$(git rev-parse HEAD)" --archive-kind repacked-directory matrix-evidence/*.zip > release-rehearsal.json
       - name: Audit exact tested P02 candidate bundle and pure wheel identity
         run: python scripts/release/audit_p02_candidate_matrix.py --commit "$(git rev-parse HEAD)" p02-matrix > p02-matrix-evidence.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
