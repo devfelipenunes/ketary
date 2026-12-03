@@ -57,21 +57,27 @@ def jsonFixture : IO Unit := do
   let ops : List (WideOp n) := [.one .h ⟨0,by decide⟩]
   let a := decodeMasks n 1 0 false
   let goal := wideWalk ops a
-  let claim := Json.mkObj [("name",toJson "fixture")]
+  let digest := "d9d8588c31619033238a1c363aad7977ade0976ac8bb99804ec0efa6997d166b"
+  let claimText := "{\"after\":{\"sign\":0,\"width\":2,\"x\":1,\"z\":0},\"before\":{\"sign\":0,\"width\":2,\"x\":0,\"z\":1},\"domain\":\"transition\",\"name\":\"fixture\"}"
+  let claim ← match Json.parse claimText with
+    | .ok c => pure c
+    | .error e => throw (IO.userError e)
   let rows : List RawMask := [⟨0,1,0⟩]
-  let raw := (payloadJson "fixture-digest" claim n rows).compress
-  let ok := checkJsonTrace raw "fixture-digest" claim ops a goal 1
-  let cases := [raw++" ",(payloadJson "wrong" claim n rows).compress,
-    (payloadJson "fixture-digest" claim n [⟨0,1,1⟩]).compress,
-    (payloadJson "fixture-digest" claim n []).compress,
-    (payloadJson "fixture-digest" claim n [⟨4,1,0⟩]).compress]
+  -- Actual bytes from frozen Python wheel portable_clifford.produce.
+  let raw := "{\"claim\":{\"after\":{\"sign\":0,\"width\":2,\"x\":1,\"z\":0},\"before\":{\"sign\":0,\"width\":2,\"x\":0,\"z\":1},\"domain\":\"transition\",\"name\":\"fixture\"},\"program_digest\":\"d9d8588c31619033238a1c363aad7977ade0976ac8bb99804ec0efa6997d166b\",\"schema\":\"qcontract.clifford-transition-evidence/v1\",\"trace\":[[0,1,0]],\"verdict\":\"PASS\",\"width\":2}"
+  let ok := checkJsonTrace raw digest claim ops a goal 1
+  let cases := [raw++" ",raw.replace "\"width\":2}" "\"width\":2,\"width\":2}",(payloadJson "wrong" claim n rows).compress,
+    (payloadJson digest claim n [⟨0,1,1⟩]).compress,
+    (payloadJson digest claim n []).compress,
+    (payloadJson digest claim n [⟨4,1,0⟩]).compress]
   if !ok then throw (IO.userError "JSON valid fixture rejected")
   for bad in cases do
-    if checkJsonTrace bad "fixture-digest" claim ops a goal 1 then
+    if checkJsonTrace bad digest claim ops a goal 1 then
       throw (IO.userError "JSON invalid fixture accepted")
-  if checkJsonTrace raw "fixture-digest" claim ops a goal 0 then
+  if checkJsonTrace raw digest claim ops a goal 0 then
     throw (IO.userError "budget")
   IO.println s!"JSON_TRACE_FIXTURE,1,{cases.length+1}"
+  IO.println s!"JSON_TRACE_RAW,{raw}"
 
 #eval jsonFixture
 #print axioms jsonTrace_sound

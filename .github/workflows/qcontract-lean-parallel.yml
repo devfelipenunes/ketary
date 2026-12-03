@@ -73,7 +73,22 @@ jobs:
             module: PackedCertificate
             dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary PackedRefinement
             names: packedEq_sound packedEq_refl checkPackedTrace_sound checkPackedTrace_complete packedCertificate_refines packedCertificate_complete
+            diagnostic: packed
+          - front: F09-norm-conservation
+            module: NormConservation
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics Normalization NormalizedAlgebra
+            names: normGI_neg normGI_i normGI_add_sub normGate_nonH normGate_H normCircuit_scaled
             diagnostic: none
+          - front: F11-json-parser
+            module: JsonTrace
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary TraceBoundary
+            names: jsonTrace_sound
+            diagnostic: none
+          - front: F10-multiwire-oracle
+            module: StructuredPhase
+            dependencies: ''
+            names: diagonal_no_flip tDelta_residue tDelta_parity odd_flip_nonPauli even_T_reduces_S
+            diagnostic: multiwire
     name: ${{ matrix.front }}
     runs-on: ubuntu-22.04
     timeout-minutes: 25
@@ -137,7 +152,11 @@ jobs:
           python -m pip check
           input=research/qcontract_lean/target-audit.txt
           if [ "$DIAGNOSTIC" = json ]; then input=research/qcontract_lean/WideCertificate-dependency.txt; fi
-          python -I research/qcontract_lean/qualify_parallel.py "$DIAGNOSTIC" "$input"
+          if [ "$DIAGNOSTIC" = multiwire ] || [ "$DIAGNOSTIC" = packed ]; then
+            python -I research/qcontract_lean/qualify_multiwire.py "$DIAGNOSTIC" "$input"
+          else
+            python -I research/qcontract_lean/qualify_parallel.py "$DIAGNOSTIC" "$input"
+          fi
       - name: Record source identity
         if: always()
         run: git rev-parse HEAD > lean-source-commit.txt

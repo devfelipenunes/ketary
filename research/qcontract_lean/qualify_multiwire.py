@@ -85,7 +85,8 @@ def packed_cases(log):
         assert r.status=="PASS" and r.image.mask_for(n)==goal
         assert [a.mask_for(n) for a in r.trace]==expected
         seen.append((n,start));ncases+=1;nstates+=len(expected)
-    assert len(seen)==48 and len(set(seen))==48 and nstates==320
+    expected=[(n,((seed*17+2**(n-1))%(2**n),(seed*23+2**(n-1))%(2**n),seed%2)) for n in (1,3,8,64,128,1024) for seed in (0,1,2,3,5,7,11,19)]
+    assert seen==expected and nstates==320
     return {"cases":ncases,"trace_states":nstates}
 if __name__=="__main__":
     task=sys.argv[1]
