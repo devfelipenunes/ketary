@@ -1,0 +1,150 @@
+name: QContract parallel performance research
+on:
+  pull_request:
+    paths:
+      - 'research/qcontract_v0/performance_parallel/**'
+      - '.github/workflows/qcontract-performance-parallel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python-fronts:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {front: P03-P04, script: direct_binary, os: ubuntu-22.04}
+          - {front: P03-P04, script: direct_binary, os: windows-latest}
+          - {front: P03-P04, script: direct_binary, os: macos-15}
+          - {front: P06, script: workers, os: ubuntu-22.04}
+          - {front: P06, script: workers, os: windows-latest}
+          - {front: P06, script: workers, os: macos-15}
+          - {front: P09, script: competitors, os: ubuntu-22.04}
+          - {front: P10, script: lifecycle, os: ubuntu-22.04}
+          - {front: P10, script: lifecycle, os: windows-latest}
+          - {front: P10, script: lifecycle, os: macos-15}
+    name: ${{ matrix.front }}-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      MKL_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install setuptools==80.9.0 wheel==0.45.1
+      - run: python -m pip wheel --no-build-isolation --no-deps --wheel-dir perf-wheel ./packages/qcontract-core
+      - run: python -c "import glob,subprocess,sys; subprocess.run([sys.executable,'research/native_contract_engine/alpha/wheel_normalization.py',*glob.glob('perf-wheel/*.whl')],check=True)"
+      - run: python -c "import glob,hashlib,subprocess,sys; w=glob.glob('perf-wheel/*.whl')[0]; h=hashlib.sha256(open(w,'rb').read()).hexdigest(); print(h); assert h=='cbc8d37d5eb8feb53200d6d3ee8a4253c0830befd033c9ae03f966ccec83f667'; subprocess.run([sys.executable,'-m','pip','install','--no-deps',w],check=True)"
+      - if: matrix.front == 'P09'
+        run: python -m pip install stim==1.15.0 qiskit==2.6.2 mqt.qcec==3.12.0
+      - run: python -I research/qcontract_v0/performance_parallel/${{ matrix.script }}.py performance-result.json
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: matrix.front == 'P10'
+        with:
+          ref: 73b6d2f38a6e743619a7c79f41ef3c7d13b97988
+          path: _performance_frozen
+          persist-credentials: false
+      - if: matrix.front == 'P10'
+        run: python -m pip wheel --no-build-isolation --no-deps --wheel-dir frozen-wheel ./_performance_frozen/packages/qcontract-core
+      - if: matrix.front == 'P10'
+        run: python -c "import glob,subprocess,sys,hashlib; w=glob.glob('frozen-wheel/*.whl')[0]; subprocess.run([sys.executable,'research/native_contract_engine/alpha/wheel_normalization.py',w],check=True); assert hashlib.sha256(open(w,'rb').read()).hexdigest()=='d1a439909285da53cc5906c558e45f711847b1eff04eba5b0cd548f5ab33c1ab'; subprocess.run([sys.executable,'-m','pip','install','--force-reinstall','--no-deps',w],check=True)"
+      - if: matrix.front == 'P10'
+        run: python -I research/qcontract_v0/performance_parallel/lifecycle.py performance-reference.json
+      - if: matrix.front == 'P10'
+        run: python -c "import json; a=json.load(open('performance-result.json')); b=json.load(open('performance-reference.json')); keys=('program','contract','evidence_sha256','verdicts'); assert len(a['rows'])==len(b['rows']); assert all(all(x[k]==y[k] for k in keys) for x,y in zip(a['rows'],b['rows']))"
+      - run: git rev-parse HEAD
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: parallel-${{ matrix.front }}-${{ matrix.os }}
+          path: |
+            performance-result.json
+            performance-reference.json
+            perf-wheel/*.whl
+            frozen-wheel/*.whl
+  native-flags:
+    strategy:
+      fail-fast: false
+      matrix:
+        flag: [O3, Os]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 230b892b4ea757086b27a3769e4bcd1a39d1a466
+          path: _lean_frozen
+          persist-credentials: false
+      - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
+        with:
+          lake-package-directory: _lean_frozen/research/qcontract_lean
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: false
+          test: false
+          lint: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Generate identical C and compile O2 and candidate
+        working-directory: _lean_frozen/research/qcontract_lean
+        env:
+          FLAG: ${{ matrix.flag }}
+        run: |
+          set -euo pipefail
+          export LEAN_PATH=.
+          lean --version
+          mkdir -p native-build
+          for mod in LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary TraceBoundary JsonTrace PackedRefinement PackedCertificate VerdictBoundary VerifyCli; do
+            lean -o "$mod.olean" "$mod.lean" > "native-build/$mod.log" 2>&1
+            lean -c "native-build/$mod.c" "$mod.lean" >> "native-build/$mod.log" 2>&1
+          done
+          for flag in O2 "$FLAG"; do
+            mkdir -p "native-build/$flag"
+            for src in native-build/*.c; do
+              leanc "-$flag" -c "$src" -o "native-build/$flag/$(basename "$src" .c).o"
+            done
+            leanc "-$flag" -o "native-build/$flag/verify" native-build/"$flag"/*.o
+            sha256sum "native-build/$flag/verify"
+          done
+      - run: python -m pip wheel --no-deps --wheel-dir lean-wheel ./_lean_frozen/packages/qcontract-core
+      - run: |
+          python research/native_contract_engine/alpha/wheel_normalization.py lean-wheel/*.whl
+          sha256sum lean-wheel/*.whl | grep '^d1a439909285da53cc5906c558e45f711847b1eff04eba5b0cd548f5ab33c1ab '
+          python -m pip install --no-deps lean-wheel/*.whl
+      - name: Run full regression and compare flags on same host
+        env:
+          FLAG: ${{ matrix.flag }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd _lean_frozen
+          for flag in O2 "$FLAG"; do
+            export QCONTRACT_LEAN_BINARY="$PWD/research/qcontract_lean/native-build/$flag/verify"
+            export QCONTRACT_LEAN_FRAMED=1 QCONTRACT_LEAN_FAST=1
+            python research/qcontract_lean/consolidation/qualify.py
+            python research/qcontract_lean/consolidation/qualify_boundary.py
+            mv consolidation-results.json "$root/native-$flag-regression.json"
+            mv boundary-results.json "$root/native-$flag-boundary.json"
+          done
+          cd "$root"
+          python -I research/qcontract_v0/performance_parallel/native_flags.py _lean_frozen "_lean_frozen/research/qcontract_lean/native-build/O2/verify" "_lean_frozen/research/qcontract_lean/native-build/$FLAG/verify" native-flags.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-flags-${{ matrix.flag }}
+          path: |
+            native-*.json
+            _lean_frozen/research/qcontract_lean/native-build/*.log
