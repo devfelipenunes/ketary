@@ -1,0 +1,137 @@
+import JsonTrace
+import VerdictBoundary
+namespace QContractResearch
+open Lean
+
+-- Experimental independent consumer. The caller supplies the SHA256
+-- of the exact program bytes; the stdlib launcher binds those bytes.
+-- ASCII claim names only; no generic Unicode codec equivalence claim.
+def need (b : Bool) (msg : String) : Except String Unit :=
+  if b then .ok () else .error msg
+
+def fieldNat (j : Json) (k : String) : Except String Nat := do
+  (← j.getObjVal? k).getNat?
+
+def fieldStr (j : Json) (k : String) : Except String String := do
+  (← j.getObjVal? k).getStr?
+
+def packedOfRaw (n : Nat) (r : RawMask) : Except String Packed := do
+  need (admissibleMask n r) "mask"
+  pure ⟨r.x,r.z,r.sign == 1⟩
+
+def readObservable (n : Nat) (j : Json) : Except String Packed := do
+  let w ← fieldNat j "width"
+  need (w == n) "observable width"
+  let x ← fieldNat j "x"
+  let z ← fieldNat j "z"
+  let s ← fieldNat j "sign"
+  need (j.compress == (Json.mkObj [("width",toJson n),("x",toJson x),
+    ("z",toJson z),("sign",toJson s)]).compress) "observable fields"
+  packedOfRaw n ⟨x,z,s⟩
+
+def readWire (n : Nat) (j : Json) : Except String (Fin n) := do
+  let i ← j.getNat?
+  if h : i < n then pure ⟨i,h⟩ else throw "wire"
+
+def readOp (n : Nat) (j : Json) : Except String (WideOp n) := do
+  let g ← fieldStr j "gate"
+  let ws ← (← j.getObjVal? "wires").getArr?
+  need (j.compress == (Json.mkObj [("gate",toJson g),("wires",Json.arr ws)]).compress) "op fields"
+  if g == "cx" then
+    need (ws.size == 2) "cx arity"
+    let c ← readWire n ws[0]!
+    let t ← readWire n ws[1]!
+    if h : c ≠ t then pure (.cx ⟨c,t,h⟩) else throw "alias"
+  else
+    need (ws.size == 1) "single arity"
+    let i ← readWire n ws[0]!
+    let sg ← match g with
+      | "h" => pure SingleGate.h
+      | "s" => pure SingleGate.s
+      | "sdg" => pure SingleGate.sdg
+      | "x" => pure SingleGate.x
+      | "z" => pure SingleGate.z
+      | _ => throw "unsupported gate"
+    pure (.one sg i)
+
+def readProgram (raw : String) : Except String (Sigma fun n => List (WideOp n)) := do
+  let p ← Json.parse raw
+  let n ← fieldNat p "width"
+  need (decide (0 < n ∧ n ≤ 1024)) "width"
+  let ops ← (← p.getObjVal? "operations").getArr?
+  need (ops.size ≤ 4096) "gate cap"
+  let expected := Json.mkObj [("schema",toJson "qcontract.program/v1"),
+    ("width",toJson n),("wire_order",toJson "little-endian"),("operations",Json.arr ops)]
+  need (raw == expected.compress) "program encoding"
+  let steps ← ops.toList.mapM (readOp n)
+  pure ⟨n,steps.reverse⟩
+
+def checkBoundedReplay {n : Nat} (ops : List (WideOp n)) (a claimed : Packed)
+    (states : List Packed) (budget : Nat) (verdict : Bool) : Bool :=
+  let terminal := states.getLastD a
+  replayVerdict ops a claimed terminal states budget verdict
+
+theorem boundedReplay_pass {n : Nat} (ops : List (WideOp n)) (a claimed : Packed)
+    (states : List Packed) (budget : Nat)
+    (h : checkBoundedReplay ops a claimed states budget true = true) :
+    wideWalk ops (unpack a) = unpack claimed := by
+  exact replayPass_sound ops a claimed (states.getLastD a) states budget h
+
+theorem boundedReplay_fail {n : Nat} (ops : List (WideOp n)) (a claimed : Packed)
+    (states : List Packed) (budget : Nat)
+    (h : checkBoundedReplay ops a claimed states budget false = true) :
+    packedWalk ops a ≠ claimed := by
+  exact replayFail_packed_sound ops a claimed (states.getLastD a) states budget h
+
+def verifyBytes (program claimRaw raw digest : String) (budget : Nat) : Except String String := do
+  need (decide (program.utf8ByteSize ≤ 8000000 ∧ claimRaw.utf8ByteSize ≤ 8000000 ∧
+    raw.utf8ByteSize ≤ 8000000 ∧ 1 ≤ budget ∧ budget ≤ 2000000)) "input cap"
+  let ⟨n,ops⟩ ← readProgram program
+  let claim ← Json.parse claimRaw
+  let name ← fieldStr claim "name"
+  need (decide (0 < name.length ∧ name.length ≤ 96) &&
+    name.toList.all (fun c => decide (32 ≤ c.toNat ∧ c.toNat ≤ 126)) &&
+    !name.startsWith " " && !name.endsWith " ") "claim name"
+  let a ← readObservable n (← claim.getObjVal? "after")
+  let b ← readObservable n (← claim.getObjVal? "before")
+  let expectedClaim := Json.mkObj [("name",toJson name),("domain",toJson "transition"),
+    ("after",← claim.getObjVal? "after"),("before",← claim.getObjVal? "before")]
+  need (claimRaw == expectedClaim.compress) "claim encoding"
+  let j ← Json.parse raw
+  let v ← fieldStr j "verdict"
+  need (v == "PASS" || v == "FAIL") "verdict"
+  let arr ← (← j.getObjVal? "trace").getArr?
+  need (arr.size == ops.length) "trace length"
+  let rows ← arr.toList.mapM readMaskJson
+  let expected := Json.mkObj [("schema",toJson "qcontract.clifford-transition-evidence/v1"),
+    ("program_digest",toJson digest),("claim",expectedClaim),("width",toJson n),
+    ("verdict",toJson v),("trace",Json.arr (rows.map rawMaskJson).toArray)]
+  need (raw == expected.compress) "certificate identity or encoding"
+  let states ← rows.mapM (packedOfRaw n)
+  if ops.length > budget then pure "exhausted"
+  else if checkBoundedReplay ops a b states budget (v == "PASS") then pure ("valid:" ++ v)
+  else throw "trace or verdict"
+
+def verifyRequest (line : String) : Except String String := do
+  let j ← Json.parse line
+  verifyBytes (← fieldStr j "program") (← fieldStr j "claim")
+    (← fieldStr j "certificate") (← fieldStr j "digest") (← fieldNat j "budget")
+
+def cli : IO Unit := do
+  let input ← IO.getStdin
+  let output ← IO.getStdout
+  repeat
+    let line ← input.getLine
+    if line.isEmpty then break
+    let result := if line.utf8ByteSize > 50000000 then "invalid"
+      else match verifyRequest line with
+      | .ok v => v
+      | .error _ => "invalid"
+    output.putStrLn result
+    output.flush
+
+#print axioms boundedReplay_pass
+#print axioms boundedReplay_fail
+end QContractResearch
+
+def main : IO Unit := QContractResearch.cli
