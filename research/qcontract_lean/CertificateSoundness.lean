@@ -130,14 +130,18 @@ def checkCertificate (steps : List Gate) (start goal : Signed) (budget : Nat)
 theorem certificate_sound (steps : List Gate) (start goal : Signed) (budget : Nat)
     (cert : Certificate) (h : checkCertificate steps start goal budget cert = true) :
     walk steps start = goal := by
-  unfold checkCertificate at h
-  exact checkSteps_sound steps start cert.states goal (Bool.and_eq_true.mp h).2
+  have hh : (cert.steps = steps ∧ cert.start = start ∧ cert.goal = goal ∧ steps.length ≤ budget) ∧
+      checkSteps steps start cert.states goal = true := by
+    simpa [checkCertificate, Bool.and_eq_true] using h
+  exact checkSteps_sound steps start cert.states goal hh.2
 
 theorem certificate_binding (steps : List Gate) (start goal : Signed) (budget : Nat)
     (cert : Certificate) (h : checkCertificate steps start goal budget cert = true) :
     cert.steps = steps ∧ cert.start = start ∧ cert.goal = goal ∧ steps.length ≤ budget := by
-  unfold checkCertificate at h
-  exact of_decide_eq_true (Bool.and_eq_true.mp h).1
+  have hh : (cert.steps = steps ∧ cert.start = start ∧ cert.goal = goal ∧ steps.length ≤ budget) ∧
+      checkSteps steps start cert.states goal = true := by
+    simpa [checkCertificate, Bool.and_eq_true] using h
+  exact hh.1
 
 def makeCertificate (steps : List Gate) (s : Signed) : Certificate :=
   ⟨steps,s,walk steps s,trace steps s⟩
