@@ -176,4 +176,45 @@ theorem paired_circuit_intertwine {n : Nat} (steps : List (PairedOp n))
 #print axioms factorPauli_pair_independent
 #print axioms paired_circuit_intertwine
 
+-- Export the canonical action and all pair factorizations, on each basis
+-- coordinate. Separate mixed-pair circuit examples compare full actions.
+def exportGlobal (n : Nat) (h : 1 < n) : IO Unit := do
+  let first : Fin n := ⟨0,by omega⟩
+  let last : Fin n := ⟨n-1,by omega⟩
+  let mid : Fin n := ⟨n/2,by omega⟩
+  let hd : first ≠ last := by
+    intro e
+    have he := congrArg Fin.val e
+    dsimp [first,last] at he
+    omega
+  let p : WirePair n := ⟨first,last,hd⟩
+  let q : WirePair n := ⟨last,first,Ne.symm hd⟩
+  let gs : List (PairedOp n) :=
+    [(.h,p),(.cx,q),(.s,q),(.cx,p)] ++
+    (if hm : first ≠ mid then [(.cx,⟨first,mid,hm⟩)] else []) ++ [(.sdg,p),(.x,q),(.z,p)]
+  for seed in [0,1,7] do
+    let a := decodeMasks n ((seed*17+3)%(2^n)) ((seed*23+5)%(2^n)) (seed%2==1)
+    let v : WideVec n := fixtureVector seed
+    let goal := pairedWalk gs a
+    let lhs := pairedCircuit gs (globalPauli goal v)
+    let rhs := globalPauli a (pairedCircuit gs v)
+    for k in List.range (2^n) do
+      let b : Fin n → Bool := fun wire => k.testBit wire.val
+      let l := lhs b
+      let r := rhs b
+      IO.println s!"GLOBAL_CIRCUIT,{n},{seed},{k},{maskRow goal},{l.re},{l.im},{r.re},{r.im}"
+    for i in List.finRange n do
+      for j in List.finRange n do
+        if hij : i ≠ j then
+          let pair : WirePair n := ⟨i,j,hij⟩
+          for k in List.range (2^n) do
+            let b : Fin n → Bool := fun wire => k.testBit wire.val
+            let l := factorPauli pair a v b
+            let r := globalPauli a v b
+            IO.println s!"GLOBAL_FACTOR,{n},{i.val},{j.val},{seed},{k},{l.re},{l.im},{r.re},{r.im}"
+
+#eval exportGlobal 2 (by decide)
+#eval exportGlobal 3 (by decide)
+#eval exportGlobal 4 (by decide)
+
 end QContractResearch
