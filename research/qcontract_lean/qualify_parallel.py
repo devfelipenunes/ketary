@@ -106,6 +106,8 @@ def bench(log):
     return {"scope":"Shared runner diagnostic, Lean typed checker vs Python canonical byte replay, no speedup claim","lean_typed_check":lean,"python_json_replay":py}
 
 if __name__=="__main__":
-    out={"structured_t":check_t(sys.argv[1]),"portable_json":check_json(sys.argv[2]),"timing":bench(sys.argv[3])}
-    pathlib.Path("lean-parallel-differential.json").write_text(json.dumps(out,indent=2))
+    task=sys.argv[1]
+    checks={"phase":check_t,"json":check_json,"benchmark":bench}
+    out={task:checks[task](sys.argv[2])}
+    pathlib.Path(f"lean-{task}-diagnostic.json").write_text(json.dumps(out,indent=2))
     print({k:{kk:vv for kk,vv in v.items() if kk not in ("rows","lean_typed_check","python_json_replay")} for k,v in out.items()})
