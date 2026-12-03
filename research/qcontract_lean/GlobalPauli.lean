@@ -60,6 +60,23 @@ theorem exponentSum_terms {n : Nat} (x z b : Fin n → Bool) :
     omega
   rw [he, fold_exponents, Nat.zero_add]
 
+-- Lean 4.32.2 predates List.nodup_finRange in core.
+theorem finRange_noDuplicates (n : Nat) : (List.finRange n).Nodup := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.finRange_succ, List.nodup_cons]
+    constructor
+    · simp
+    · change ((List.finRange n).map Fin.succ).Pairwise (· ≠ ·)
+      apply List.Pairwise.map Fin.succ _ ih
+      intro a b hab he
+      apply hab
+      exact Fin.ext (by
+        have hv := congrArg Fin.val he
+        simp at hv
+        exact hv)
+
 theorem exponent_partition {n : Nat} (p : WirePair n) (a : WidePauli n)
     (b : Fin n → Bool) :
     exponentSum a.x a.z b =
@@ -83,7 +100,7 @@ theorem exponent_partition {n : Nat} (p : WirePair n) (a : WidePauli n)
   change sumTerms f (List.finRange n) + sumTerms c (List.finRange n) +
       sumTerms t (List.finRange n) = _
   unfold c t
-  rw [sumTerms_delta _ _ _ (by simp), sumTerms_delta _ _ _ (by simp)]
+  rw [sumTerms_delta _ _ _ (finRange_noDuplicates n), sumTerms_delta _ _ _ (finRange_noDuplicates n)]
   simp [f]
 
 theorem globalBasis_partition {n : Nat} (p : WirePair n) (a : WidePauli n)
@@ -120,10 +137,9 @@ theorem factorPauli_global {n : Nat} (p : WirePair n) (a : WidePauli n)
   rw [pick_word_action, pick_slice]
   unfold spectatorAction
   rw [spectatorPhase_setPair, spectatorBasis_setPair, phase_add]
-  rw [globalBasis_partition, exponent_partition]
-  unfold project
-  congr 1
-  omega
+  rw [globalBasis_partition p a b, exponent_partition p a b]
+  simp only [project]
+  congr 1 <;> omega
 
 theorem global_pair_intertwine {n : Nat} (p : WirePair n) (g : Gate)
     (a : WidePauli n) (v : WideVec n) :
@@ -167,6 +183,7 @@ theorem paired_circuit_intertwine {n : Nat} (steps : List (PairedOp n))
 #print axioms sumTerms_delta
 #print axioms fold_exponents
 #print axioms exponentSum_terms
+#print axioms finRange_noDuplicates
 #print axioms exponent_partition
 #print axioms globalBasis_partition
 #print axioms pick_slice
