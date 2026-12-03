@@ -25,9 +25,11 @@ def reqset(values):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--commit",required=True)
+    parser.add_argument("--archive-kind",choices=("provided-zip","repacked-directory"),default="provided-zip")
     parser.add_argument("artifacts",nargs=3,type=Path)
     args=parser.parse_args()
     matrix=AUDIT["audit"](args.artifacts,args.commit)
+    matrix["archive_digest_scope"]=args.archive_kind
     require(matrix["status"]=="passed","matrix gate")
     baseline=json.loads((ROOT/"docs/qcontract/v0-api-baseline.json").read_text(encoding="utf-8"))
     expected={baseline[k]["distribution"]:baseline[k]["version"] for k in ("core","native","native_extension")}
