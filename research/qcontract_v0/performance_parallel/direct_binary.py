@@ -14,7 +14,7 @@ def pack(program,claim,raw):
     if type(obj) is not dict or canonical(obj)!=raw:raise ValueError("canonical")
     trace=obj.pop("trace");meta=canonical(obj);size=(program.width+7)//8
     if type(trace) is not list or len(trace)!=len(program.operations) or len(trace)>MAX_TRACE:raise ValueError("trace length")
-    if obj!={**identity(program,claim),"verdict":obj.get("verdict")} or obj.get("verdict") not in ("PASS","FAIL"):raise ValueError("identity")
+    if obj.get("verdict") not in ("PASS","FAIL") or meta!=canonical({**identity(program,claim),"verdict":obj["verdict"]}):raise ValueError("identity")
     buf=bytearray(MAGIC+HEADER.pack(len(meta),len(trace))+meta)
     for row in trace:
         if type(row) is not list or len(row)!=3:raise ValueError("row")
@@ -43,7 +43,7 @@ def replay_direct(program,claim,blob,*,max_work=2_000_000):
         got=Observable(program.width,x,z,s)
         if independent_step(current,op)!=got:return Replay("invalid",checked_steps=checked)
         current=got;checked+=1
-    if ("PASS" if current==claim.before else "FAIL")!=verdict:return invalid
+    if ("PASS" if current==claim.before else "FAIL")!=verdict:return Replay("invalid",checked_steps=checked)
     return Replay("valid",verdict,checked)
 
 def case(n,d,seed,fail):

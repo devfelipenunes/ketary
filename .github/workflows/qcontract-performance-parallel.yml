@@ -22,6 +22,9 @@ jobs:
           - {front: P06, script: workers, os: ubuntu-22.04}
           - {front: P06, script: workers, os: windows-latest}
           - {front: P06, script: workers, os: macos-15}
+          - {front: P04-boundary, script: codec_boundary, os: ubuntu-22.04}
+          - {front: P04-boundary, script: codec_boundary, os: windows-latest}
+          - {front: P04-boundary, script: codec_boundary, os: macos-15}
           - {front: P06-bounded, script: bounded_workers, os: ubuntu-22.04}
           - {front: P06-bounded, script: bounded_workers, os: windows-latest}
           - {front: P06-bounded, script: bounded_workers, os: macos-15}
