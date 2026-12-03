@@ -33,7 +33,7 @@ theorem globalPauli_one_eval (x z s b : Bool) (v : WideVec 1) :
     globalPauli (singletonPauli x z s) v (fun _ => b) =
       gphase (2*bit s + wireExponent x z b) (v (fun _ => Bool.xor b x)) := by
   rw [globalPauli,exponentSum_terms]
-  simp [singletonPauli,globalBasis,List.finRange_succ,sumTerms]
+  simp [singletonPauli,List.finRange_succ,sumTerms] <;> rfl
 
 theorem stepSingle_one_eval (g : SingleGate) (i : Fin 1) (x z s : Bool) :
     stepSingle g i (singletonPauli x z s) =
