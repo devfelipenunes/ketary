@@ -1,5 +1,5 @@
 """Read-only release core inventory, integrity and metadata gate."""
-import argparse, ast, base64, csv, hashlib, io, json, pathlib, sys, zipfile
+import argparse, ast, base64, csv, hashlib, io, json, pathlib, subprocess, zipfile
 from email.parser import BytesParser
 from pathlib import PurePosixPath
 EXPECTED="qcontract-p02-core-local"
@@ -28,6 +28,15 @@ def audit(path):
   assert 'Tag: py3-none-any' in z.read(one('/WHEEL')).decode()
   assert 'qcontract = qcontract.preview_cli:main' in z.read(one('/entry_points.txt')).decode()
   license_bytes=z.read(one('/LICENSE'));assert b'Apache License' in license_bytes and b'Version 2.0' in license_bytes
+  # Compare the actual distributed bytes with immutable Git blobs, not
+  # platform-specific checkout line endings. No network or credential use.
+  prefix='packages/qcontract-core/src/'
+  source_paths=subprocess.check_output(['git','ls-tree','-r','--name-only','HEAD','--',prefix+'qcontract/']).decode().splitlines()
+  assert {n[len(prefix):] for n in source_paths}=={n for n in names if n.startswith('qcontract/')}
+  for n in source_paths:
+   assert z.read(n[len(prefix):])==subprocess.check_output(['git','show','HEAD:'+n]),n
+  assert license_bytes==subprocess.check_output(['git','show','HEAD:packages/qcontract-core/LICENSE'])==subprocess.check_output(['git','show','HEAD:LICENSE'])
+  source_commit=subprocess.check_output(['git','rev-parse','HEAD']).decode().strip()
   modules={n.split('/')[-1][:-3]:ast.parse(z.read(n)) for n in names if n.startswith('qcontract/') and n.endswith('.py')}
   edges=set();external={};sensitive=[];inventory=[]
   for name,t in modules.items():
@@ -45,7 +54,7 @@ def audit(path):
      if fn in ('eval','exec','compile','pickle.loads','subprocess.run','subprocess.Popen','os.system','__import__','ctypes.CDLL','importlib.import_module'):sensitive.append({'module':name,'line':node.lineno,'call':fn})
   for n in sorted(names):
    b=z.read(n);inventory.append({'path':n,'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)})
-  return {'schema':'qcontract.frq-core-distribution/v1','wheel':path.name,'sha256':hashlib.sha256(raw).hexdigest(),'files':len(names),'record_rows':len(rows),'modules':len(modules),'edges':sorted(edges),'imports':{k:sorted(v) for k,v in sorted(external.items())},'sensitive_calls':sensitive,'license_sha256':hashlib.sha256(license_bytes).hexdigest(),'mandatory_dependencies':[],'optional_dependencies':dependencies,'inventory':inventory,'scope':'Read-only exact wheel inventory and metadata; not a target-linked native SBOM, legal clearance or signed provenance.'}
+  return {'schema':'qcontract.frq-core-distribution/v1','wheel':path.name,'sha256':hashlib.sha256(raw).hexdigest(),'files':len(names),'source_commit':source_commit,'source_files_matched':len(source_paths),'license_matches_repository':True,'record_rows':len(rows),'modules':len(modules),'edges':sorted(edges),'imports':{k:sorted(v) for k,v in sorted(external.items())},'sensitive_calls':sensitive,'license_sha256':hashlib.sha256(license_bytes).hexdigest(),'mandatory_dependencies':[],'optional_dependencies':dependencies,'inventory':inventory,'scope':'Read-only exact wheel inventory and metadata; not a target-linked native SBOM, legal clearance or signed provenance.'}
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('wheel',type=pathlib.Path);a=p.parse_args()
  print(json.dumps(audit(a.wheel),indent=2))
