@@ -185,6 +185,7 @@ jobs:
           python -I research/qcontract_lean/qualify_certificates.py research/qcontract_lean/certificate-audit.txt
           python -I research/qcontract_lean/qualify_wide.py research/qcontract_lean/wide-pauli-audit.txt
           python -I research/qcontract_lean/qualify_wide_certificates.py research/qcontract_lean/wide-certificate-audit.txt
+          python -I research/qcontract_lean/qualify_spectator.py research/qcontract_lean/spectator-semantics-audit.txt
           git rev-parse HEAD > lean-source-commit.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -202,6 +203,7 @@ jobs:
             research/qcontract_lean/wide-certificate-audit.txt
             lean-wide-certificate-differential.json
             research/qcontract_lean/spectator-semantics-audit.txt
+            lean-spectator-differential.json
             lean-wheel.sha256
             lean-source-commit.txt
           if-no-files-found: error
