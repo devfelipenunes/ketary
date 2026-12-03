@@ -204,9 +204,11 @@ def audit(paths, commit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--archive-kind", choices=("provided-zip", "repacked-directory"), default="provided-zip")
     parser.add_argument("artifacts", nargs=3)
     args = parser.parse_args()
     result = audit(args.artifacts, args.commit)
+    result["archive_digest_scope"] = args.archive_kind
     print(json.dumps(result, indent=2))
     if result["status"] != "passed":
         raise SystemExit(1)
