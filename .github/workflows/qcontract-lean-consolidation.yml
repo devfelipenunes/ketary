@@ -106,6 +106,26 @@ jobs:
           python research/qcontract_lean/consolidation/qualify.py
           python research/qcontract_lean/consolidation/qualify_session.py
           python research/qcontract_lean/consolidation/qualify_boundary.py
+      - name: E02 matched transport diagnostic and E03 stripped installation
+        if: matrix.exercise == 'compiled'
+        run: |
+          set -euo pipefail
+          python research/qcontract_lean/consolidation/qualify_transport.py
+          original="$QCONTRACT_LEAN_BINARY"
+          stripped="$original-stripped"
+          cp "$original" "$stripped"
+          strip --strip-all "$stripped"
+          sha256sum "$stripped" | tee research/qcontract_lean/native-build/stripped.sha256
+          stat -c '%s %n' "$original" "$stripped" | tee research/qcontract_lean/native-build/binary-sizes.txt
+          python research/qcontract_lean/consolidation/qualify_install.py "$stripped"
+          mv consolidation-results.json consolidation-reference.json
+          mv session-results.json session-reference.json
+          mv boundary-results.json boundary-reference.json
+          export QCONTRACT_LEAN_BINARY="$stripped"
+          export QCONTRACT_LEAN_FRAMED=1
+          python research/qcontract_lean/consolidation/qualify.py
+          python research/qcontract_lean/consolidation/qualify_session.py
+          python research/qcontract_lean/consolidation/qualify_boundary.py
       - name: Record source identity
         if: always()
         run: git rev-parse HEAD > lean-source-commit.txt
@@ -120,6 +140,14 @@ jobs:
             consolidation-results.json
             session-results.json
             boundary-results.json
+            consolidation-reference.json
+            session-reference.json
+            boundary-reference.json
+            transport-results.json
+            installation-results.json
+            research/qcontract_lean/native-build/stripped.sha256
+            research/qcontract_lean/native-build/binary-sizes.txt
+            research/qcontract_lean/native-build/qcontract-verify-stripped
             research/qcontract_lean/native-build/binary.sha256
             research/qcontract_lean/native-build/linked-libraries.txt
             research/qcontract_lean/native-build/qcontract-verify

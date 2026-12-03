@@ -18,21 +18,29 @@ def read_bounded(path):
     if len(raw)>MAX_BYTES:raise ValueError("input cap")
     return raw
 
-def request(program,claim,certificate,budget=2_000_000):
+def request(program,claim,certificate,budget=2_000_000,*,framed=None):
     if type(budget) is not int or not 1<=budget<=2_000_000:
         raise ValueError("budget")
     if any(type(b) is not bytes or len(b)>MAX_BYTES for b in (program,claim,certificate)):
         raise ValueError("bounded bytes")
+    if framed is None:framed=os.environ.get("QCONTRACT_LEAN_FRAMED")=="1"
+    if framed:
+        fields=(str(budget).encode("ascii"),hashlib.sha256(program).hexdigest().encode("ascii"),program,claim,certificate)
+        if any(b"\n" in b or b"\r" in b for b in fields):raise ValueError("framed transport requires single-line ASCII fields")
+        for b in fields:b.decode("ascii")
+        return b"\n".join(fields)+b"\n"
     return json.dumps({"program":program.decode("ascii"),"claim":claim.decode("ascii"),
         "certificate":certificate.decode("ascii"),"digest":hashlib.sha256(program).hexdigest(),
         "budget":budget},separators=(",",":"),ensure_ascii=True).encode("ascii")+b"\n"
 
-def command():
+def command(framed=None):
+    if framed is None:framed=os.environ.get("QCONTRACT_LEAN_FRAMED")=="1"
     binary=os.environ.get("QCONTRACT_LEAN_BINARY")
     if binary:
         path=pathlib.Path(binary).resolve(strict=True)
         if not path.is_file():raise ValueError("not an executable file")
-        return [str(path)]
+        return [str(path)]+(["--framed"] if framed else [])
+    if framed:raise ValueError("framed transport requires native binary")
     return ["lean","--run","VerifyCli.lean"]
 
 def run_requests(rows):
@@ -47,14 +55,15 @@ def run_requests(rows):
 
 class Session:
     """Local persistent Lean subprocess. No untrusted raw protocol exposure."""
-    def __init__(self,timeout=30):
+    def __init__(self,timeout=30,framed=None):
+        self.framed=framed
         self.timeout=timeout
         self.proc=None
         self.stderr=None
         self.buffer=bytearray()
     def __enter__(self):
         self.stderr=tempfile.TemporaryFile()
-        self.proc=subprocess.Popen(command(),cwd=ROOT,
+        self.proc=subprocess.Popen(command(self.framed),cwd=ROOT,
             env={**os.environ,"LEAN_PATH":"."},stdin=subprocess.PIPE,stdout=subprocess.PIPE,
             stderr=self.stderr,bufsize=0)
         return self

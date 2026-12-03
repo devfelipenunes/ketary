@@ -130,8 +130,36 @@ def cli : IO Unit := do
     output.putStrLn result
     output.flush
 
+-- E02: alternative INTERNAL transport, five LF-terminated ASCII fields.
+-- Caller still computes digest from exact program bytes. No parser or
+-- mathematical check in verifyBytes is changed. A partial frame closes
+-- the session; never resynchronize an untrusted partial message.
+def frameField (input : IO.FS.Stream) : IO (Option String) := do
+  let line ← input.getLine
+  if line.isEmpty || !line.endsWith "\n" then return none
+  return some (line.dropEnd 1).copy
+
+def cliFramed : IO Unit := do
+  let input ← IO.getStdin
+  let output ← IO.getStdout
+  repeat
+    let some budgetText ← frameField input | break
+    let some digest ← frameField input | break
+    let some program ← frameField input | break
+    let some claim ← frameField input | break
+    let some raw ← frameField input | break
+    let result := match budgetText.toSlice.toNat? with
+      | none => "invalid"
+      | some budget =>
+        match verifyBytes program claim raw digest budget with
+        | .ok v => v
+        | .error _ => "invalid"
+    output.putStrLn result
+    output.flush
+
 #print axioms boundedReplay_pass
 #print axioms boundedReplay_fail
 end QContractResearch
 
-def main : IO Unit := QContractResearch.cli
+def main (args : List String) : IO Unit :=
+  if args == ["--framed"] then QContractResearch.cliFramed else QContractResearch.cli
