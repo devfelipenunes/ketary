@@ -159,6 +159,13 @@ jobs:
           ref: 73b6d2f38a6e743619a7c79f41ef3c7d13b97988
           path: _performance_reference
           persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 143ade86840986e07cb7d9011b06e269136f4bd6
+          path: _batch_reference
+          persist-credentials: false
+      - name: Qualify independent ANF batch replay with checkpoint and held-out controls
+        run: python -c "import os,pathlib,subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_batch_anf.py','_batch_reference/packages/qcontract-core/src/qcontract/portable_clifford.py',str(root/'alpha-batch-anf.json')],check=True)"
       - name: Qualify Alpha replay parity and performance fronts
         run: python -c "import os,pathlib,subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_alpha_performance.py','_performance_reference/packages/qcontract-core/src/qcontract/portable_clifford.py',str(root/'alpha-performance.json')],check=True)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

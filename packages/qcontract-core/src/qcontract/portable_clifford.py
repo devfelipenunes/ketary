@@ -162,9 +162,22 @@ def _local_table(g):
         rows.append((out.x|(out.z<<n),out.sign))
     return tuple(rows)
 
+@lru_cache(maxsize=6)
+def _local_polynomials(g):
+    """Boolean ANF from independent generator truth tables (Möbius transform)."""
+    table=_local_table(g);k=4 if g=="cx" else 2
+    result=[]
+    for b in range(k+1):
+        vals=[(new>>b)&1 if b<k else flip for new,flip in table]
+        for j in range(k):
+            for m in range(1<<k):
+                if m&(1<<j):vals[m]^=vals[m^(1<<j)]
+        result.append(tuple(tuple(j for j in range(k) if m>>j&1) for m,v in enumerate(vals) if v))
+    return tuple(result)
+
 def _table_replay_admitted(program,afters,interval=0,*,checkpoint=None):
     """Full independent gate traversal; not succinct. All columns bounded."""
-    tables={g:_local_table(g) for g in ("h","s","sdg","x","z","cx")};n=program.width;m=len(afters)
+    n=program.width;m=len(afters)
     if not 1<=m<=64:raise ValueError('bounded replay batch')
     allbits=(1<<m)-1
     xs=[0]*n;zs=[0]*n;signs=0
@@ -183,16 +196,17 @@ def _table_replay_admitted(program,afters,interval=0,*,checkpoint=None):
     for j,op in enumerate(reversed(program.operations),1):
         wires=op.wires;k=len(wires)
         columns=tuple(xs[i] for i in wires)+tuple(zs[i] for i in wires)
-        outputs=[0]*(2*k)
-        # Partition claim bits by the *input* local truth table, then gather
-        # generator-derived output bits. No producer equation or producer call.
-        for pattern,(new,flip) in enumerate(tables[op.gate]):
-            mask=allbits
-            for b,column in enumerate(columns):mask &= column if pattern>>b&1 else ~column
-            if not mask:continue
-            if flip:signs^=mask
-            for b in range(2*k):
-                if new>>b&1:outputs[b]|=mask
+        outputs=[]
+        for terms in _local_polynomials(op.gate):
+            value=0
+            for term in terms:
+                if not term:product=allbits
+                else:
+                    product=columns[term[0]]
+                    for i in term[1:]:product &= columns[i]
+                value ^= product
+            outputs.append(value)
+        signs ^= outputs.pop()
         for b,i in enumerate(wires):xs[i]=outputs[b];zs[i]=outputs[b+k]
         if interval and (j%interval==0 or j==len(program.operations)):
             if checkpoint is None or not checkpoint(j,unpack()):return None
