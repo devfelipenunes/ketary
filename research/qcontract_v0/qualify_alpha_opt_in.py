@@ -62,7 +62,9 @@ def main():
     controls+=rejected(lambda:pool.verify_many(requests),RuntimeError)
     with pool:
         a=pool.verify_many(requests[:1]);assert a.route=="serial" and a.results==expected[:1] and a.peak_pending==0;controls+=1
-        a=pool.verify_many(requests);assert a.route=="process" and a.results==expected and 1<=a.peak_pending<=8;controls+=1
+        a=pool.verify_many(requests);assert a.route=="serial" and a.results==expected and pool._pool is None;controls+=1
+        observed=pool.prepare();assert 1<=observed<=4;controls+=1
+        a=pool.verify_many(requests);assert a.route==("process" if observed>=2 else "serial") and a.results==expected and a.peak_pending<=8;controls+=1
         event.set();controls+=rejected(lambda:pool.verify_many(requests,cancel=event),ReplayCancelled)
         event.clear();assert pool.verify_many(requests[:1]).results==expected[:1];controls+=1
         controls+=rejected(lambda:pool.verify_many(requests*32),ValueError)
@@ -73,6 +75,8 @@ def main():
             except RuntimeError:wrong_thread.append(True)
         th=threading.Thread(target=other_thread);th.start();th.join()
         assert wrong_thread==[True];controls+=1
+    with ReplayPool(mode="process",max_workers=4) as pool:
+        assert pool.verify_many(requests).results==expected;controls+=1
         # Simulate a broken process using only the private test-owned executor.
         import os
         from concurrent.futures.process import BrokenProcessPool
@@ -92,7 +96,7 @@ def main():
                 times[route].append(time.perf_counter_ns()-t)
     controls+=rejected(lambda:ReplayRequest(requests[0].program,requests[0].claim,b"x"*(MAX_BYTES+1)),ValueError)
     controls+=rejected(lambda:ReplayPool(max_workers=True),ValueError)
-    report={"scope":"opt-in installed Alpha candidate; same #815 binary bytes and legacy JSON outcomes, paired diagnostics; no active kill or public stable format","controls":controls,"binary_rows":rows,"pool_samples_ns":times,"auto_policy":"at least 32 requests and 32000 gate visits with >=2 workers; held-out tuning still pending"}
+    report={"scope":"opt-in installed Alpha candidate; same #815 binary bytes and legacy JSON outcomes, paired diagnostics; no active kill or public stable format","controls":controls,"binary_rows":rows,"pool_samples_ns":times,"auto_policy":"explicit prepare with >=2 observed workers; >=32 plausible requests and 32000 gate visits; heuristic not validation"}
     out.write_text(json.dumps(report,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     print({"controls":controls,"binary_rows":len(rows)})
 if __name__=="__main__":main()
