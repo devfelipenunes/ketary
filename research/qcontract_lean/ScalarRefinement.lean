@@ -48,7 +48,8 @@ theorem scalarStep_eq {n : Nat} (op : WideOp n) (a : Packed) :
   | one g i =>
     cases g <;>
       simp [scalarStep,packedStep,SingleGate.localGate,propagate,writeMask_keep,writeMask_flip,
-        writeMask_swap,Bool.xor_comm]
+        writeMask_swap,Bool.xor_comm] <;>
+      rw [Bool.xor_comm (a.x.testBit i.val) (a.z.testBit i.val),writeMask_flip]
   | cx p =>
     have hne : p.c.val ≠ p.t.val := fun h => p.distinct (Fin.ext h)
     have hne' : p.t.val ≠ p.c.val := Ne.symm hne
@@ -58,7 +59,11 @@ theorem scalarStep_eq {n : Nat} (op : WideOp n) (a : Packed) :
       conv => lhs; arg 3; rw [← writeMask_other a.z p.c.val p.t.val
         (Bool.xor (a.z.testBit p.c.val) (a.z.testBit p.t.val)) hne]
       exact writeMask_keep _ _
-    simp [scalarStep,packedStep,propagate,writePairMask,writeMask_keep,hz,writeMask_flip]
+    have hzFlip : writeMask (flipMask a.z p.c.val (a.z.testBit p.t.val))
+        p.t.val (a.z.testBit p.t.val) =
+        flipMask a.z p.c.val (a.z.testBit p.t.val) := by
+      simpa only [writeMask_flip] using hz
+    simp [scalarStep,packedStep,propagate,writePairMask,writeMask_keep,writeMask_flip,hzFlip]
 
 theorem scalarStep_refines {n : Nat} (op : WideOp n) (a : Packed) :
     unpack (scalarStep op a) = wideStep op (unpack a) := by
