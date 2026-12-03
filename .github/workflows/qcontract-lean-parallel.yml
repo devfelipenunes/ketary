@@ -89,6 +89,26 @@ jobs:
             dependencies: ''
             names: diagonal_no_flip tDelta_residue tDelta_parity odd_flip_nonPauli even_T_reduces_S
             diagnostic: multiwire
+          - front: F09-normalized-norm
+            module: NormalizedNorm
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics Normalization NormalizedAlgebra NormConservation
+            names: gate_add crossNorm_H crossNorm_nonH quadNorm_H quadNorm_nonH
+            diagnostic: none
+          - front: F10-residue-accumulation
+            module: ResidueAccumulation
+            dependencies: StructuredPhase DiagonalBlock
+            names: collectResidue_sound collectResidue_bound residue_phase_sound blockEntries_reducible
+            diagnostic: none
+          - front: F11-verdict-boundary
+            module: VerdictBoundary
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary PackedRefinement PackedCertificate
+            names: replayVerdict_sound replayPass_sound replayFail_packed_sound replayVerdict_complete
+            diagnostic: none
+          - front: F12-scalar-refinement
+            module: ScalarRefinement
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary PackedRefinement
+            names: xor_cancel_target writeMask_keep writeMask_flip writeMask_swap writeMask_other scalarStep_eq scalarStep_refines
+            diagnostic: none
     name: ${{ matrix.front }}
     runs-on: ubuntu-22.04
     timeout-minutes: 25
