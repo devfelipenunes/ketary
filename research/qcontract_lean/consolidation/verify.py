@@ -27,9 +27,17 @@ def request(program,claim,certificate,budget=2_000_000):
         "certificate":certificate.decode("ascii"),"digest":hashlib.sha256(program).hexdigest(),
         "budget":budget},separators=(",",":"),ensure_ascii=True).encode("ascii")+b"\n"
 
+def command():
+    binary=os.environ.get("QCONTRACT_LEAN_BINARY")
+    if binary:
+        path=pathlib.Path(binary).resolve(strict=True)
+        if not path.is_file():raise ValueError("not an executable file")
+        return [str(path)]
+    return ["lean","--run","VerifyCli.lean"]
+
 def run_requests(rows):
     env={**os.environ,"LEAN_PATH":"."}
-    p=subprocess.run(["lean","--run","VerifyCli.lean"],cwd=ROOT,env=env,input=b"".join(rows),
+    p=subprocess.run(command(),cwd=ROOT,env=env,input=b"".join(rows),
         capture_output=True,timeout=180,check=True)
     results=p.stdout.decode("ascii").splitlines()
     # lean --run prints #print axioms; only exact protocol records are results.
@@ -46,7 +54,7 @@ class Session:
         self.buffer=bytearray()
     def __enter__(self):
         self.stderr=tempfile.TemporaryFile()
-        self.proc=subprocess.Popen(["lean","--run","VerifyCli.lean"],cwd=ROOT,
+        self.proc=subprocess.Popen(command(),cwd=ROOT,
             env={**os.environ,"LEAN_PATH":"."},stdin=subprocess.PIPE,stdout=subprocess.PIPE,
             stderr=self.stderr,bufsize=0)
         return self
