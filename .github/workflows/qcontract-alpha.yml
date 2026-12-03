@@ -166,6 +166,13 @@ jobs:
           persist-credentials: false
       - name: Qualify independent ANF batch replay with checkpoint and held-out controls
         run: python -c "import os,pathlib,subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_batch_anf.py','_batch_reference/packages/qcontract-core/src/qcontract/portable_clifford.py',str(root/'alpha-batch-anf.json')],check=True)"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 91da0bb50333eaa9d1a696fa2e04fbcf153032c9
+          path: _compact_dispatch_reference
+          persist-credentials: false
+      - name: Qualify compact canonical dispatch parity
+        run: python -c "import os,pathlib,subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_compact_dispatch.py','_compact_dispatch_reference/packages/qcontract-core/src/qcontract',str(root/'alpha-compact-dispatch.json')],check=True)"
       - name: Qualify Alpha replay parity and performance fronts
         run: python -c "import os,pathlib,subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_alpha_performance.py','_performance_reference/packages/qcontract-core/src/qcontract/portable_clifford.py',str(root/'alpha-performance.json')],check=True)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

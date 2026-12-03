@@ -73,8 +73,21 @@ def check_compact(program,plan,raw,*,max_work=2_000_000):
     if not _admitted(program,plan):return CompactCheck("unavailable")
     try:
         obj=json.loads(raw,object_pairs_hook=unique_object)
+        if type(obj) is not dict or canonical(obj)!=raw:return invalid
+        return _check_canonical_compact(program,plan,obj,max_work=max_work)
+    except (ValueError,TypeError,UnicodeError,RecursionError,OverflowError):return invalid
+
+
+def _check_canonical_compact(program,plan,obj,*,max_work):
+    """Internal only: caller has checked typed inputs, raw byte cap and canonical bytes.
+
+    No object accepted directly from a public API; preserve admission ordering.
+    """
+    invalid=CompactCheck("invalid")
+    if not _admitted(program,plan):return CompactCheck("unavailable")
+    try:
         ident=_identity(program,plan)
-        if type(obj) is not dict or set(obj)!=set(ident)|{"interval","rows"} or canonical(obj)!=raw:return invalid
+        if type(obj) is not dict or set(obj)!=set(ident)|{"interval","rows"}:return invalid
         if canonical({k:obj[k] for k in ident})!=canonical(ident):return invalid
         interval=obj["interval"];_interval(interval);rows=obj["rows"]
         if type(rows) is not list or len(rows)!=len(plan.claims):return invalid
