@@ -181,7 +181,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           lines=Path("global-pauli-audit.txt").read_text().splitlines()
-          names=("phase_add","sumTerms_add","sumTerms_delta","fold_exponents","exponentSum_terms","exponent_partition","globalBasis_partition","pick_slice","pick_word_action","factorPauli_global","global_pair_intertwine","factorPauli_pair_independent","paired_circuit_intertwine")
+          names=("phase_add","sumTerms_add","sumTerms_delta","fold_exponents","exponentSum_terms","finRange_noDuplicates","exponent_partition","globalBasis_partition","pick_slice","pick_word_action","factorPauli_global","global_pair_intertwine","factorPauli_pair_independent","paired_circuit_intertwine")
           for name in names:
               rows=[line for line in lines if "'QContractResearch."+name+"'" in line and "axiom" in line]
               assert len(rows)==1,(name,rows)
