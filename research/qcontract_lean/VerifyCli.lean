@@ -157,9 +157,56 @@ def cliFramed : IO Unit := do
     output.putStrLn result
     output.flush
 
+-- E02 diagnostic only. Does not change verifyBytes or its admission rules.
+-- Use a separately prepared admitted request, and check reference agreement.
+def profileLift (r : Except String α) : IO α :=
+  match r with
+  | .ok a => pure a
+  | .error e => throw (IO.userError e)
+
+def profileOne (program claimRaw raw digest : String) (budget : Nat) : IO Unit := do
+  let ⟨n,ops⟩ ← profileLift (readProgram program)
+  let claim ← profileLift (Json.parse claimRaw)
+  let a ← profileLift (readObservable n (← profileLift (claim.getObjVal? "after")))
+  let b ← profileLift (readObservable n (← profileLift (claim.getObjVal? "before")))
+  let start ← IO.monoNanosNow
+  let j ← profileLift (Json.parse raw)
+  let parsed ← IO.monoNanosNow
+  let v ← profileLift (fieldStr j "verdict")
+  let arr ← profileLift ((← j.getObjVal? "trace").getArr?)
+  let rows ← profileLift (arr.toList.mapM readMaskJson)
+  let extracted ← IO.monoNanosNow
+  let expected := Json.mkObj [("schema",toJson "qcontract.clifford-transition-evidence/v1"),
+    ("program_digest",toJson digest),("claim",claim),("width",toJson n),
+    ("verdict",toJson v),("trace",Json.arr (rows.map rawMaskJson).toArray)]
+  if raw != expected.compress then throw (IO.userError "profile canonicality")
+  let canonical ← IO.monoNanosNow
+  let states ← profileLift (rows.mapM (packedOfRaw n))
+  let admitted ← IO.monoNanosNow
+  if !checkBoundedReplay ops a b states budget (v == "PASS") then
+    throw (IO.userError "profile replay")
+  let replayed ← IO.monoNanosNow
+  let result ← profileLift (verifyBytes program claimRaw raw digest budget)
+  if result != "valid:" ++ v then throw (IO.userError "profile reference mismatch")
+  let finished ← IO.monoNanosNow
+  IO.println s!"PROFILE_NS,{n},{ops.length},{raw.utf8ByteSize},{parsed-start},{extracted-parsed},{canonical-extracted},{admitted-canonical},{replayed-admitted},{finished-replayed}"
+
+def cliProfile : IO Unit := do
+  let input ← IO.getStdin
+  repeat
+    let some budgetText ← frameField input | break
+    let some digest ← frameField input | break
+    let some program ← frameField input | break
+    let some claim ← frameField input | break
+    let some raw ← frameField input | break
+    let some budget := budgetText.toSlice.toNat? | throw (IO.userError "budget")
+    profileOne program claim raw digest budget
+
 #print axioms boundedReplay_pass
 #print axioms boundedReplay_fail
 end QContractResearch
 
 def main (args : List String) : IO Unit :=
-  if args == ["--framed"] then QContractResearch.cliFramed else QContractResearch.cli
+  if args == ["--framed"] then QContractResearch.cliFramed
+  else if args == ["--profile"] then QContractResearch.cliProfile
+  else QContractResearch.cli

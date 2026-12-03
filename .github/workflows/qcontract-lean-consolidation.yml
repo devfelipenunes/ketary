@@ -111,6 +111,7 @@ jobs:
         run: |
           set -euo pipefail
           python research/qcontract_lean/consolidation/qualify_transport.py
+          python research/qcontract_lean/consolidation/qualify_profile.py
           original="$QCONTRACT_LEAN_BINARY"
           stripped="$original-stripped"
           cp "$original" "$stripped"
@@ -144,6 +145,7 @@ jobs:
             session-reference.json
             boundary-reference.json
             transport-results.json
+            parser-profile-results.json
             installation-results.json
             research/qcontract_lean/native-build/stripped.sha256
             research/qcontract_lean/native-build/binary-sizes.txt
