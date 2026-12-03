@@ -8,8 +8,8 @@ decision; those require owner approval and availability/license checks.
 
 | Profile | Local distribution | Version | Import |
 |---|---|---|---|
-| Independent Python core | qcontract-v0-preview-local | 0.1.0a0 | qcontract_v0_preview |
-| Optional native verifier | qcontract-alpha-local | 0.1.0a3 | qcontract |
+| Independent Python core | qcontract-p02-core-local | 0.1.0a0 | qcontract |
+| Optional native verifier | qcontract-p02-native-local | 0.1.0a3 | _qcontract_native_api |
 | Private extension | qcontract-native-alpha-local | 0.1.0 | qcontract_native_alpha |
 
 The repository root is not an installable distribution. The core has zero mandatory
@@ -17,7 +17,7 @@ dependencies, the native facade requires NumPy and the matching extension,
 and Qiskit remains optional for both QContract profiles. Supported Python
 range for these local builds is CPython 3.12 only. The wheel tags and
 exact platform matrix define the tested operating systems and ABI scope.
-The existing local CLI is qcontract-preview; no rename during freeze.
+The existing core CLI is `qcontract`; the optional native facade is a separate profile. The earlier preview/native distribution names and imports are historical, not installation instructions. For the proposed GitHub prerelease, prefer the reviewed independent core only; optional native distribution remains subject to its own clearance. No public registry name has been reserved.
 
 The installed compatibility baseline, source identity gate, three-platform
 matrix audit and rollback rehearsal must remain green. Do not conflate
