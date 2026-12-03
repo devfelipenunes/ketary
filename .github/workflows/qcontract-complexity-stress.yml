@@ -1,0 +1,106 @@
+name: QContract complexity stress
+on:
+  pull_request:
+    paths:
+      - 'experiments/alpha_complexity_stress.py'
+      - 'packages/qcontract-core/src/qcontract/specialized_evidence.py'
+      - 'packages/qcontract-core/src/qcontract/sdk_workflow.py'
+      - 'packages/qcontract-core/src/qcontract/compact_evidence.py'
+      - 'packages/qcontract-core/src/qcontract/wide_clifford.py'
+      - 'packages/qcontract-core/src/qcontract/portable_clifford.py'
+      - 'packages/qcontract-core/src/qcontract/sdk_session.py'
+      - 'docs/qcontract/preview_examples/test_sdk_algorithm_project.py'
+      - '.github/workflows/qcontract-complexity-stress.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stress:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [wide, dense, sparse, composition, qaoa, synthesis, certificate_boundary, sparse_boundary, scalable_evidence, multi_evidence, native_clifford_t, aer_comparison, clifford_t_factorization, qec_codes, qcec_stress, factorization_heldout, equivalence_reduction, external_corpus, residual_t_exact, corrected_adders, architecture_gate, installed_structured, installed_residual, installed_compact, installed_specialized]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: contains(fromJSON('["native_clifford_t","clifford_t_factorization","qec_codes","qcec_stress","equivalence_reduction"]'), matrix.task)
+        with:
+          name: qcontract-alpha-ubuntu-22.04
+          run-id: 46788130850
+          github-token: ${{ github.token }}
+          path: qualified
+      - name: Install frozen Alpha native bundle
+        if: contains(fromJSON('["native_clifford_t","clifford_t_factorization","qec_codes","qcec_stress","equivalence_reduction"]'), matrix.task)
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path('qualified/bundle');m=json.loads((p/'manifest.json').read_text())
+          assert m['commit']=='b3173ed460c483eaa74a04e1621ba07e62769e5d' and len(m['wheels'])==3
+          for r in m['wheels']:
+              assert pathlib.Path(r['file']).name==r['file']
+              assert hashlib.sha256((p/r['file']).read_bytes()).hexdigest()==r['sha256']
+          pathlib.Path('audit.json').write_text(json.dumps(m))
+          PY
+          sha256sum qualified/bundle/*.whl > wheel.sha256
+          python -m venv env
+          env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt qualified/bundle/*.whl qiskit==2.6.2 stim==1.15.0
+          env/bin/python -m pip check
+          env/bin/python -m pip freeze > environment.txt
+          git rev-parse HEAD > commit.txt
+      - name: Install exact core candidate
+        if: ${{ !contains(fromJSON('["native_clifford_t","clifford_t_factorization","qec_codes","qcec_stress","equivalence_reduction"]'), matrix.task) }}
+        run: |
+          python -m pip wheel --no-deps --wheel-dir wheel ./packages/qcontract-core
+          python research/native_contract_engine/wheel_audit10.py wheel > audit.json
+          sha256sum wheel/*.whl > wheel.sha256
+          python -m venv env
+          env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt wheel/*.whl qiskit==2.6.2 stim==1.15.0
+          env/bin/python -m pip check
+          env/bin/python -m pip freeze > environment.txt
+          git rev-parse HEAD > commit.txt
+      - name: Install pinned Aer comparison dependency
+        if: matrix.task == 'aer_comparison'
+        run: |
+          env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt qiskit-aer==0.18.4
+          env/bin/python -m pip check
+          env/bin/python -m pip freeze > environment.txt
+      - name: Install pinned QCEC comparison dependency
+        if: matrix.task == 'qcec_stress' || matrix.task == 'equivalence_reduction' || matrix.task == 'residual_t_exact'
+        run: |
+          env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt mqt.qcec==3.12.0
+          env/bin/python -m pip check
+          env/bin/python -m pip freeze > environment.txt
+      - name: Install pinned external benchmark corpus
+        if: matrix.task == 'external_corpus' || matrix.task == 'corrected_adders'
+        run: |
+          env/bin/python -m pip install --only-binary=:all: -c constraints/linux-py312.txt mqt.bench==2.4.0
+          env/bin/python -m pip check
+          env/bin/python -m pip freeze > environment.txt
+      - name: Execute stress suite
+        run: |
+          cpu=$(env/bin/python -c 'import os;print(min(os.sched_getaffinity(0)))')
+          taskset -c "$cpu" env/bin/python -I experiments/alpha_complexity_stress.py "${{ matrix.task }}" results.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qcontract-stress-${{ matrix.task }}
+          path: |
+            results.json
+            audit.json
+            wheel.sha256
+            environment.txt
+            commit.txt
+          if-no-files-found: error
