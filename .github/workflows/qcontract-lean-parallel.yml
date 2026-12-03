@@ -39,6 +39,36 @@ jobs:
             dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate
             names: ''
             diagnostic: benchmark
+          - front: F08-direct-gate
+            module: DirectGate
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate SpectatorSemantics GlobalPauli WideMatrixCertificate
+            names: setBit_same oneAction_pair oneAction_partner_independent directAction_eq directCircuit_eq directCertificate_sound
+            diagnostic: none
+          - front: F09-normalized-algebra
+            module: NormalizedAlgebra
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics Normalization
+            names: rootScale_square gate_double word_double root_gate_commutes root_pauli_commutes quad_intertwine normalized_intertwine normalized_circuit_intertwine normalized_certificate_sound
+            diagnostic: none
+          - front: F10-diagonal-block
+            module: DiagonalBlock
+            dependencies: StructuredPhase
+            names: reducible_wire_phase reducible_block_phase odd_residue_coordinate_witness pauli_relative_phase block_odd_wire_exclusion
+            diagnostic: none
+          - front: F11-trace-boundary
+            module: TraceBoundary
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary
+            names: decodeRows_length rawTrace_sound rawTrace_reject_bad_head
+            diagnostic: none
+          - front: F12-packed-refinement
+            module: PackedRefinement
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary
+            names: flipMask_decode writeMask_decode writePairMask_decode packedStep_refines packedWalk_refines
+            diagnostic: none
+          - front: F13-scaling
+            module: BenchmarkScaling
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate
+            names: ''
+            diagnostic: none
     name: ${{ matrix.front }}
     runs-on: ubuntu-22.04
     timeout-minutes: 25
