@@ -16,6 +16,9 @@ jobs:
           - {front: P03-P04, script: direct_binary, os: ubuntu-22.04}
           - {front: P03-P04, script: direct_binary, os: windows-latest}
           - {front: P03-P04, script: direct_binary, os: macos-15}
+          - {front: P03-P04-direct-producer, script: direct_producer, os: ubuntu-22.04}
+          - {front: P03-P04-direct-producer, script: direct_producer, os: windows-latest}
+          - {front: P03-P04-direct-producer, script: direct_producer, os: macos-15}
           - {front: P06, script: workers, os: ubuntu-22.04}
           - {front: P06, script: workers, os: windows-latest}
           - {front: P06, script: workers, os: macos-15}

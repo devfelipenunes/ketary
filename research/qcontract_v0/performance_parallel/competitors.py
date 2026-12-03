@@ -4,7 +4,7 @@ import random,statistics,time,json,pathlib,sys,importlib.metadata as md
 import stim
 from mqt import qcec
 from qiskit import QuantumCircuit
-from qiskit.quantum_info import Clifford,Pauli
+from qiskit.quantum_info import Clifford,Pauli,PauliList
 from qcontract.models import ProgramIR,Operation,Observable
 from qcontract.wide_clifford import image
 from qcontract.portable_clifford import _table_replay_admitted
@@ -54,10 +54,20 @@ def main():
             obs=tuple(Observable(n,rng.getrandbits(n),rng.getrandbits(n),rng.randrange(2)) for _ in range(count))
             qp=tuple(Pauli(qlabel(o)) for o in obs);sp=tuple(stim.PauliString(slabel(o)) for o in obs)
             def ours():return _table_replay_admitted(p,obs)
+            qpl=PauliList([qlabel(o) for o in obs])
             def qiskit():return tuple(Observable.from_label(o.evolve(cl,frame="h").to_label()) for o in qp)
+            def vectorized():
+                result=qpl.evolve(cl,frame="h")
+                return tuple(Observable.from_label(o.to_label()) for o in result)
+            def qiskit_e2e():
+                result=qpl.evolve(Clifford(q),frame="h")
+                return tuple(Observable.from_label(o.to_label()) for o in result)
+            def stim_e2e():
+                table=stim.Tableau.from_circuit(s).inverse()
+                return tuple(from_stim(table(o),n) for o in sp)
             def stim_query():return tuple(from_stim(tb(o),n) for o in sp)
-            assert ours()==qiskit()==stim_query()
-            rows.append({"width":n,"gates":d,"claims":count,"prepared_input_conversion_excluded":True,"setup":prep,"timing":timing({"qcontract":ours,"qiskit":qiskit,"stim":stim_query},rng)})
+            assert ours()==qiskit()==vectorized()==stim_query()==qiskit_e2e()==stim_e2e()
+            rows.append({"width":n,"gates":d,"claims":count,"prepared_input_conversion_excluded":True,"setup":prep,"timing":timing({"qcontract":ours,"qiskit_scalar":qiskit,"qiskit_vectorized":vectorized,"stim":stim_query,"qiskit_with_setup":qiskit_e2e,"stim_with_setup":stim_e2e},rng)})
     for n in (2,4,8,16):
         a=make(n,4*n,rng)
         for gates,want in ((("s","sdg"),"PASS"),(("x","z","x","z"),"PASS"),(("x",),"FAIL")):
