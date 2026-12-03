@@ -109,6 +109,11 @@ jobs:
             dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary PackedRefinement
             names: xor_cancel_target writeMask_keep writeMask_flip writeMask_swap writeMask_other scalarStep_eq scalarStep_refines
             diagnostic: none
+          - front: F13-long-packed
+            module: LongPackedBenchmark
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary PackedRefinement PackedCertificate
+            names: ''
+            diagnostic: none
     name: ${{ matrix.front }}
     runs-on: ubuntu-22.04
     timeout-minutes: 25
