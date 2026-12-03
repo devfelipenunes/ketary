@@ -39,7 +39,9 @@ not implied. #620 integrated the offline matrix auditor at
 unqualified. #616, #618 and #619 have integrated; historical #573, #566,
 #565, #501 were reconciled, #511 explicitly deferred. No public upload.
 
-## Distribution ownership and compatibility boundaries
+## Historical distribution ownership and compatibility boundaries
+
+The following identities describe the earlier closure baseline, not the current installable distributions. For the current metadata and CLI, use [local Alpha release identity](v0-local-release-identity.md).
 
 | Local distribution | Import | Source owner | Installation |
 |---|---|---|---|
