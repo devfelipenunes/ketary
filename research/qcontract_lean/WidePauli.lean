@@ -143,8 +143,9 @@ theorem lifted_local_intertwine {n : Nat} (p : WirePair n) (g : Gate)
     liftPair p (applyGate g) (liftPair p (applyWord (encode (propagate g a))) v) =
       liftPair p (applyWord (encode a)) (liftPair p (applyGate g) v) := by
   funext b
-  simp only [liftPair, slice_lift]
-  rw [local_vector_intertwine]
+  change pick (applyGate g (slice p (liftPair p (applyWord (encode (propagate g a))) v) b)) (b p.c) (b p.t) =
+    pick (applyWord (encode a) (slice p (liftPair p (applyGate g) v) b)) (b p.c) (b p.t)
+  rw [slice_lift, slice_lift, local_vector_intertwine]
 
 #print axioms setPair_control
 #print axioms setPair_target
