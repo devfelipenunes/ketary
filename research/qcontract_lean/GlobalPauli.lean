@@ -68,6 +68,10 @@ theorem finRange_noDuplicates (n : Nat) : (List.finRange n).Nodup := by
     rw [List.finRange_succ, List.nodup_cons]
     constructor
     · simp
+      intro x hx
+      have hv := congrArg Fin.val hx
+      change x.val + 1 = 0 at hv
+      omega
     · change ((List.finRange n).map Fin.succ).Pairwise (· ≠ ·)
       apply List.Pairwise.map Fin.succ _ ih
       intro a b hab he
