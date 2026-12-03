@@ -113,6 +113,7 @@ jobs:
           python research/qcontract_lean/consolidation/qualify_transport.py
           python research/qcontract_lean/consolidation/qualify_profile.py
           python research/qcontract_lean/consolidation/qualify_fast_trace.py
+          python research/qcontract_lean/consolidation/qualify_adaptive.py
           original="$QCONTRACT_LEAN_BINARY"
           stripped="$original-stripped"
           cp "$original" "$stripped"
@@ -155,6 +156,7 @@ jobs:
             transport-results.json
             parser-profile-results.json
             fast-trace-results.json
+            adaptive-results.json
             consolidation-stripped-framed.json
             session-stripped-framed.json
             boundary-stripped-framed.json

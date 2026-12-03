@@ -223,7 +223,12 @@ def frameField (input : IO.FS.Stream) : IO (Option String) := do
   if line.isEmpty || !line.endsWith "\n" then return none
   return some (line.dropEnd 1).copy
 
-def cliFramed (fast : Bool := false) : IO Unit := do
+-- E02 adaptive candidate: a size-only performance heuristic, never an
+-- admission decision. Freeze thresholds before held-out evaluation.
+def preferFastTrace (program raw : String) : Bool :=
+  decide (8192 ≤ raw.utf8ByteSize ∧ 3*program.utf8ByteSize ≤ raw.utf8ByteSize)
+
+def cliFramed (fast : Bool := false) (adaptive : Bool := false) : IO Unit := do
   let input ← IO.getStdin
   let output ← IO.getStdout
   repeat
@@ -235,7 +240,7 @@ def cliFramed (fast : Bool := false) : IO Unit := do
     let result := match budgetText.toSlice.toNat? with
       | none => "invalid"
       | some budget =>
-        match (if fast then verifyBytesFast program claim raw digest budget else verifyBytes program claim raw digest budget) with
+        match (if fast || (adaptive && preferFastTrace program raw) then verifyBytesFast program claim raw digest budget else verifyBytes program claim raw digest budget) with
         | .ok v => v
         | .error _ => "invalid"
     output.putStrLn result
@@ -294,5 +299,6 @@ end QContractResearch
 def main (args : List String) : IO Unit :=
   if args == ["--framed"] then QContractResearch.cliFramed
   else if args == ["--framed-fast"] then QContractResearch.cliFramed true
+  else if args == ["--framed-adaptive"] then QContractResearch.cliFramed false true
   else if args == ["--profile"] then QContractResearch.cliProfile
   else QContractResearch.cli

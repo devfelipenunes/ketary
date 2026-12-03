@@ -33,16 +33,18 @@ def request(program,claim,certificate,budget=2_000_000,*,framed=None):
         "certificate":certificate.decode("ascii"),"digest":hashlib.sha256(program).hexdigest(),
         "budget":budget},separators=(",",":"),ensure_ascii=True).encode("ascii")+b"\n"
 
-def command(framed=None,fast=None):
+def command(framed=None,fast=None,adaptive=None):
+    if adaptive is None:adaptive=os.environ.get("QCONTRACT_LEAN_ADAPTIVE")=="1"
     if fast is None:fast=os.environ.get("QCONTRACT_LEAN_FAST")=="1"
-    if fast and framed is False:raise ValueError("fast requires framed mode")
+    if fast and adaptive:raise ValueError("select one reader mode")
+    if (fast or adaptive) and framed is False:raise ValueError("fast requires framed mode")
     if framed is None:framed=os.environ.get("QCONTRACT_LEAN_FRAMED")=="1"
     binary=os.environ.get("QCONTRACT_LEAN_BINARY")
     if binary:
         path=pathlib.Path(binary).resolve(strict=True)
         if not path.is_file():raise ValueError("not an executable file")
-        if fast and not framed:raise ValueError("fast requires framed mode")
-        return [str(path)]+(["--framed-fast" if fast else "--framed"] if framed else [])
+        if (fast or adaptive) and not framed:raise ValueError("fast requires framed mode")
+        return [str(path)]+(["--framed-adaptive" if adaptive else "--framed-fast" if fast else "--framed"] if framed else [])
     if framed:raise ValueError("framed transport requires native binary")
     return ["lean","--run","VerifyCli.lean"]
 
@@ -58,7 +60,8 @@ def run_requests(rows):
 
 class Session:
     """Local persistent Lean subprocess. No untrusted raw protocol exposure."""
-    def __init__(self,timeout=30,framed=None,fast=None):
+    def __init__(self,timeout=30,framed=None,fast=None,adaptive=None):
+        self.adaptive=adaptive
         self.fast=fast
         self.framed=framed
         self.timeout=timeout
@@ -67,7 +70,7 @@ class Session:
         self.buffer=bytearray()
     def __enter__(self):
         self.stderr=tempfile.TemporaryFile()
-        self.proc=subprocess.Popen(command(self.framed,self.fast),cwd=ROOT,
+        self.proc=subprocess.Popen(command(self.framed,self.fast,self.adaptive),cwd=ROOT,
             env={**os.environ,"LEAN_PATH":"."},stdin=subprocess.PIPE,stdout=subprocess.PIPE,
             stderr=self.stderr,bufsize=0)
         return self
