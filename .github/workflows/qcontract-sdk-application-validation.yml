@@ -34,6 +34,7 @@ jobs:
       - name: Build and install actual candidate wheel
         run: |
           python -m pip wheel --no-deps --wheel-dir wheel ./packages/qcontract-core
+          python research/native_contract_engine/alpha/wheel_normalization.py wheel/*.whl
           python research/native_contract_engine/wheel_audit10.py wheel > audit.json
           sha256sum wheel/*.whl > wheel.sha256
           python -m venv env
@@ -54,4 +55,5 @@ jobs:
             commit.txt
             wheel.sha256
             audit.json
+            wheel/*.whl
           if-no-files-found: error

@@ -1,12 +1,12 @@
 # QContract — local Alpha developer guide
 
-**Status:** internally qualified Alpha, not public release. Target #798, commit `dc401dc0e299549eed6ed2b2e90075d4ab070cea`. The current qualified fallback is O07 (`70bfe868cef392368d5ab53a4beceaf5a2cad9a4`). Only use a candidate after verifying its exact identity. Internal qualification is complete: 16/16 workflows and 25/25 scientific jobs passed on the exact head, merged into sdk/definitive-integration at 0d36c8edc65ec03c25b756144f967ebc02442823. The matched public-parser benchmark passed. External review and publication remain separate.
+**Status:** internally qualified Alpha, not public release. Main baseline `9f932f7678768d45d1a8ac40be6679a869955395` (#805), 17/17 pre-merge workflows and 4/4 post-merge Alpha jobs. Only use an audited wheel with an exact commit and independently obtained hash. External review and publication remain separate; the FRQ report records outstanding gates. The #798 and O07 evidence below is historical.
 
 QContract is a Python Contract-First SDK for defining mathematical properties, implementing quantum circuits, verifying those properties, and executing only after required checks pass. Its exact verification is limited to admitted ideal mathematical profiles; it is not a general quantum algorithm proof system or hardware validation.
 
 ## 1. Install offline
 
-Python 3.12 (Linux, Windows, macOS). Obtain the core wheel from the reviewed [Alpha CI run](https://github.com/devfelipenunes/ketary/actions/runs/46925953131). Core-only distribution, no mandatory Qiskit, NumPy or native engine. Do not install a similarly named package from an index.
+Python 3.12 (Linux, Windows, macOS). Obtain the core wheel from the reviewed [Alpha CI run](https://github.com/devfelipenunes/ketary/actions/runs/47109709145). Core-only distribution, no mandatory Qiskit, NumPy or native engine. Do not install a similarly named package from an index.
 
 Filename: `qcontract_p02_core_local-0.1.0a0-py3-none-any.whl`
 
