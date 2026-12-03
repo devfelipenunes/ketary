@@ -140,4 +140,31 @@ theorem factorPauli_intertwine {n : Nat} (p : WirePair n) (g : Gate)
 #print axioms spectatorAction_step
 #print axioms factorPauli_intertwine
 
+-- Finite fixtures of the factorized action and its gate intertwining.
+-- The Python oracle uses a direct global matrix-vector formula, not slices.
+def fixtureVector {n : Nat} (seed : Nat) : WideVec n := fun b =>
+  let k := packBits b
+  ⟨Int.ofNat (k % 7) - 3, Int.ofNat ((k * 3 + seed) % 11) - 5⟩
+
+def exportSpectator (n : Nat) : IO Unit := do
+  for i in List.finRange n do
+    for j in List.finRange n do
+      if h : i ≠ j then
+        let p : WirePair n := ⟨i,j,h⟩
+        for seed in [0,1,7] do
+          let a := decodeMasks n ((seed*17+3)%(2^n)) ((seed*23+5)%(2^n)) (seed%2==1)
+          let v : WideVec n := fixtureVector seed
+          for g in [Gate.h,.s,.sdg,.x,.z,.cx] do
+            let lhs := liftPair p (applyGate g) (factorPauli p (stepPair g p a) v)
+            let rhs := factorPauli p a (liftPair p (applyGate g) v)
+            for k in List.range (2^n) do
+              let b : Fin n → Bool := fun wire => k.testBit wire.val
+              let l := lhs b
+              let r := rhs b
+              IO.println s!"SPECTATOR_ROW,{n},{i.val},{j.val},{seed},{gateName g},{k},{l.re},{l.im},{r.re},{r.im}"
+
+#eval exportSpectator 2
+#eval exportSpectator 3
+#eval exportSpectator 4
+
 end QContractResearch
