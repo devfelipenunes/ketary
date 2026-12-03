@@ -42,11 +42,21 @@ def rss_consumer(mode,folder):
     a=Observable(p.width,*data["after"]);b=Observable(p.width,*data["before"])
     c=Claim(data["name"],"transition",a,b)
     raw=(folder/("certificate.json" if mode=="json" else "certificate.bin")).read_bytes()
+    def proc_status():
+        if sys.platform!="linux":return None
+        return {k:int(v.split()[0]) for k,v in (s.split(":",1) for s in pathlib.Path("/proc/self/status").read_text().splitlines() if s.startswith(("VmRSS:","VmHWM:")))}
+    reset=False
+    if sys.platform=="linux":
+        try:
+            pathlib.Path("/proc/self/clear_refs").write_text("5\n")
+            reset=True
+        except OSError:pass
+    proc_before=proc_status()
     before=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     r=replay(p,c,raw) if mode=="json" else replay_direct(p,c,raw)
     assert r.status=="valid"
     after=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    print(json.dumps({"mode":mode,"before":before,"after":after,"unit":"bytes" if sys.platform=="darwin" else "KiB"}))
+    print(json.dumps({"mode":mode,"before":before,"after":after,"unit":"bytes" if sys.platform=="darwin" else "KiB","linux_reset_hwm":reset,"linux_before_kib":proc_before,"linux_after_kib":proc_status()}))
 
 def main():
     import tempfile,subprocess
