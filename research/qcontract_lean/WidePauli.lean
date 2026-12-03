@@ -161,4 +161,31 @@ theorem lifted_local_intertwine {n : Nat} (p : WirePair n) (g : Gate)
 #print axioms slice_lift
 #print axioms lifted_local_intertwine
 
+-- Export deterministic width/position fixtures for independent installed-wheel checks.
+def packBits {n : Nat} (f : Fin n → Bool) : Nat :=
+  (List.finRange n).foldl (fun acc i => acc + (if f i then 2^i.val else 0)) 0
+
+def maskRow {n : Nat} (p : WidePauli n) : String :=
+  s!"{packBits p.x},{packBits p.z},{bit p.negative}"
+
+def exportWide (n : Nat) : IO Unit := do
+  for i in List.finRange n do
+    for seed in [0,1,2,3,5,7,11,19] do
+      let m := 2^n
+      let x := (seed * 17 + 3) % m
+      let z := (seed * 23 + 5) % m
+      let neg := seed % 2 == 1
+      let a := decodeMasks n x z neg
+      for g in [SingleGate.h,.s,.sdg,.x,.z] do
+        IO.println s!"WIDE_ROW,{n},{gateName g.localGate},{i.val},-1,{maskRow a},{maskRow (stepSingle g i a)}"
+      for j in List.finRange n do
+        if h : i ≠ j then
+          IO.println s!"WIDE_ROW,{n},cx,{i.val},{j.val},{maskRow a},{maskRow (stepPair .cx ⟨i,j,h⟩ a)}"
+
+#eval exportWide 1
+#eval exportWide 2
+#eval exportWide 3
+#eval exportWide 5
+#eval exportWide 8
+
 end QContractResearch
