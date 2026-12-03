@@ -19,7 +19,9 @@ theorem reducible_wire_phase (w : PhaseWire) (h : reducible w) :
       tDelta (reduceWire w).1 (reduceWire w).2.1 (reduceWire w).2.2 := by
   rcases w with ⟨k,x,b⟩
   rcases h with hx | hk
-  · simp [hx,reduceWire,diagonal_no_flip]
+  · change x = false at hx
+    subst x
+    simp [reduceWire,diagonal_no_flip]
   · exact even_T_reduces_S k x b hk
 
 theorem reducible_block_phase (ws : List PhaseWire)
