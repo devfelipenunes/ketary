@@ -170,6 +170,27 @@ jobs:
               else:
                   assert "does not depend on any axioms" in rows[0]
           PY
+      - name: Check pair-independent global Pauli and mixed-position circuit semantics
+        working-directory: research/qcontract_lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          LEAN_PATH=. lean -o SpectatorSemantics.olean SpectatorSemantics.lean > /dev/null
+          LEAN_PATH=. lean -o WideCertificate.olean WideCertificate.lean > /dev/null
+          LEAN_PATH=. lean GlobalPauli.lean 2>&1 | tee global-pauli-audit.txt
+          python - <<'PY'
+          from pathlib import Path
+          lines=Path("global-pauli-audit.txt").read_text().splitlines()
+          names=("phase_add","sumTerms_add","sumTerms_delta","fold_exponents","exponentSum_terms","exponent_partition","globalBasis_partition","pick_slice","pick_word_action","factorPauli_global","global_pair_intertwine","factorPauli_pair_independent","paired_circuit_intertwine")
+          for name in names:
+              rows=[line for line in lines if "'QContractResearch."+name+"'" in line and "axiom" in line]
+              assert len(rows)==1,(name,rows)
+              assert "sorryAx" not in rows[0]
+              if "depends on axioms:" in rows[0]:
+                  assert all(a.strip() in {"propext","Classical.choice","Quot.sound"} for a in rows[0].split("depends on axioms:",1)[1].strip().strip("[]").split(","))
+              else:
+                  assert "does not depend on any axioms" in rows[0]
+          PY
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -204,6 +225,7 @@ jobs:
             lean-wide-certificate-differential.json
             research/qcontract_lean/spectator-semantics-audit.txt
             lean-spectator-differential.json
+            research/qcontract_lean/global-pauli-audit.txt
             lean-wheel.sha256
             lean-source-commit.txt
           if-no-files-found: error
