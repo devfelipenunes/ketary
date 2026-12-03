@@ -101,6 +101,28 @@ def benchPacked (n : Nat) (h : 0 < n) : IO Unit := do
 #eval benchPacked 64 (by decide)
 #eval benchPacked 1024 (by decide)
 
+-- Reuse the established mixed-wire fixture family and emit actual
+-- compact masks for comparison against the frozen scalar Python core.
+def packedMaskRow (a : Packed) : String := s!"{a.x},{a.z},{bit a.negative}"
+
+def exportPacked (n : Nat) (h : 0 < n) : IO Unit := do
+  let ops := wideFixtureOps n h
+  let names := String.intercalate ";" (ops.map wideOpName)
+  let high := 2^(n-1)
+  for seed in [0,1,2,3,5,7,11,19] do
+    let a : Packed := ⟨(seed*17+high)%(2^n),(seed*23+high)%(2^n),seed%2==1⟩
+    let goal := packedWalk ops a
+    let rows := packedTrace ops a
+    if !checkPackedCertificate ops a goal rows ops.length then throw (IO.userError "packed fixture")
+    IO.println s!"PACKED_ROW,{n},{names},{packedMaskRow a},{packedMaskRow goal},{String.intercalate ";" (rows.map packedMaskRow)}"
+
+#eval exportPacked 1 (by decide)
+#eval exportPacked 3 (by decide)
+#eval exportPacked 8 (by decide)
+#eval exportPacked 64 (by decide)
+#eval exportPacked 128 (by decide)
+#eval exportPacked 1024 (by decide)
+
 #print axioms packedEq_sound
 #print axioms packedEq_refl
 #print axioms checkPackedTrace_sound
