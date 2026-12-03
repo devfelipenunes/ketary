@@ -131,9 +131,8 @@ theorem slice_invariant {n : Nat} (p : WirePair n) (v : WideVec n)
 theorem slice_lift {n : Nat} (p : WirePair n) (op : Vec4 → Vec4)
     (v : WideVec n) (b : Fin n → Bool) :
     slice p (liftPair p op v) b = op (slice p v b) := by
-  simp [slice, liftPair, slice_invariant, setPair_control, setPair_target, pick]
-  cases op (slice p v b)
-  rfl
+  simp [slice, liftPair, slice_invariant, setPair_overwrite, setPair_control, setPair_target, pick] <;>
+    cases op (slice p v b) <;> rfl
 
 -- Actual matrix-action lifting theorem for any pair of distinct positions.
 -- Only the local Pauli factor is lifted here; spectator Pauli tensor factors,
