@@ -1482,6 +1482,8 @@
     ".github/workflows/qcontract-four-fronts-science.yml",
     ".github/workflows/qcontract-integrated-evidence.yml",
     ".github/workflows/qcontract-lean-pilot.yml",
+    ".github/workflows/qcontract-lean-parallel.yml",
+    ".github/workflows/qcontract-lean-consolidation.yml",
     ".github/workflows/qcontract-local-identity.yml",
     ".github/workflows/qcontract-local-release-rehearsal.yml",
     ".github/workflows/qcontract-local-rollback.yml",

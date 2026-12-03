@@ -1,0 +1,118 @@
+{
+  "schema": "qcontract.research-freeze/v1",
+  "head": "83d067385211e5cdb89f03ce1421a032e6908376",
+  "main": "73b6d2f38a6e743619a7c79f41ef3c7d13b97988",
+  "wheel_sha256": "d1a439909285da53cc5906c558e45f711847b1eff04eba5b0cd548f5ab33c1ab",
+  "runs": [
+    47170510053,
+    47170510087
+  ],
+  "artifacts": [
+    {
+      "id": 15759310156,
+      "name": "lean-parallel-F09-norm-conservation",
+      "sha256": "6bc764b57b40d6b95a9932a296c170be9897a42713d2c231b961885ea9f59b44"
+    },
+    {
+      "id": 15759285771,
+      "name": "lean-parallel-F10-diagonal-block",
+      "sha256": "288a12e1005f316e7ba14e2678943f0df6d95528e2ce5cb761a70ff96c4a703c"
+    },
+    {
+      "id": 15759265923,
+      "name": "lean-parallel-F13-scaling",
+      "sha256": "c7f3895d5cc4c815fef925592f33382e4b2a8893a00f73e0ddfdfd96a9dee8c3"
+    },
+    {
+      "id": 15759265876,
+      "name": "lean-parallel-F10-multiwire-oracle",
+      "sha256": "6dfac6c1881e9149a58bba9a0c69ec50f454e24cc2c3207a3409bc96debf6b3d"
+    },
+    {
+      "id": 15759230970,
+      "name": "lean-parallel-F11-trace-boundary",
+      "sha256": "f548b2d532d3f05d3f734c10c544ecd0aae7ad71a2305842a984f212ef3972e8"
+    },
+    {
+      "id": 15759136474,
+      "name": "lean-parallel-F12-scalar-refinement",
+      "sha256": "75e4fb2f17db63cf1d97e9d4d221c8ff85f00a62bd759bda088f515d1da28754"
+    },
+    {
+      "id": 15759030957,
+      "name": "lean-parallel-F09-normalization",
+      "sha256": "3a3bb494595ff24b5f6af89702e8afd7d0fd91bedace9ca2c33f7a9808c46c91"
+    },
+    {
+      "id": 15758886858,
+      "name": "lean-parallel-F12-F13-packed-certificate",
+      "sha256": "0781d5b8052246f8112544a5952bd18cde1de48b65c2632b3673ef0f2ed80e79"
+    },
+    {
+      "id": 15758851011,
+      "name": "lean-parallel-F13-long-packed",
+      "sha256": "a2a24b72b91296e4b44981ff5843a7203352f4ab1c4d6f381e66e3d419e6e316"
+    },
+    {
+      "id": 15758765982,
+      "name": "lean-parallel-F10-structured-phase",
+      "sha256": "b603b00f6fa29382d9014f324b47ba3b8a58d4121d015f6352eeea5402cc2642"
+    },
+    {
+      "id": 15758641927,
+      "name": "lean-parallel-F10-residue-accumulation",
+      "sha256": "a972d114b1c548db75dc0163d6772555e0147212d4cdc4aa13d14cde445dd69e"
+    },
+    {
+      "id": 15758546127,
+      "name": "lean-parallel-F13-benchmark",
+      "sha256": "6f50a50c575e4ed9853f40025c4a68ea9191a04e401cfbde6d61f9f74a3296d8"
+    },
+    {
+      "id": 15758486599,
+      "name": "lean-parallel-F08-wide-matrix-certificate",
+      "sha256": "be28b9cdf021157140bc8784941354e171cf06c74446b0f1b4baca78fc12a8d7"
+    },
+    {
+      "id": 15758336230,
+      "name": "lean-parallel-F11-json-parser",
+      "sha256": "41ba1be6ec6ad5a2479920fbbd7f44f8fd34e24e4fd3abc781b2d1db414a0423"
+    },
+    {
+      "id": 15758162204,
+      "name": "lean-parallel-F11-F12-mask-boundary",
+      "sha256": "e54caa85d4504a392eb302214161166517d4f01507ffcbde0cc7745f60090d9e"
+    },
+    {
+      "id": 15757931696,
+      "name": "lean-parallel-F11-verdict-boundary",
+      "sha256": "9c5249856d29ab3bee6142848649c600fbbf46ca83debddf5119f23331b0637a"
+    },
+    {
+      "id": 15757901675,
+      "name": "lean-parallel-F09-normalized-algebra",
+      "sha256": "6e106c1c27bb0f91af42ee77927625b7c6ef7cabcbdcb97b8b51b0bdc332d02f"
+    },
+    {
+      "id": 15757871706,
+      "name": "lean-parallel-F12-packed-refinement",
+      "sha256": "d9be636775918d412b133a4242c66840853b12966914750d8cbdb95058d2bb10"
+    },
+    {
+      "id": 15757607100,
+      "name": "lean-parallel-F09-normalized-norm",
+      "sha256": "852022a9139f193aa4d8ccaad106a15c925326aaf7b1d2c42893146246729959"
+    },
+    {
+      "id": 15756614433,
+      "name": "lean-parallel-F08-direct-gate",
+      "sha256": "1416040bec200ca5b3523284a14207d8f58ec28bf85d70bb4334619a2da7707a"
+    },
+    {
+      "id": 15759127299,
+      "name": "lean-certificate-evidence",
+      "sha256": "e4a007e5414fa04cd1708aead9bcf0a6f8f52964ba730e8f56c0b111f018bea5"
+    }
+  ],
+  "scope": "API-reported digests; downloaded bytes must be independently checked. 149 qualified named declarations; not a proof of the entire SDK."
+}

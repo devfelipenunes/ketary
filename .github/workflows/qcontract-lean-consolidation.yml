@@ -1,0 +1,173 @@
+name: QContract Lean consolidation
+on:
+  pull_request:
+    paths:
+      - 'research/qcontract_lean/**'
+      - '.github/workflows/qcontract-lean-consolidation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  consolidation:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - front: C02-C04-C05-executable-replay
+            modules: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary TraceBoundary JsonTrace PackedRefinement PackedCertificate VerdictBoundary
+            target: VerifyCli
+            exercise: 'yes'
+          - front: C03-composed-soundness
+            modules: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary TraceBoundary JsonTrace PackedRefinement PackedCertificate VerdictBoundary VerifyCli SpectatorSemantics GlobalPauli WideMatrixCertificate DirectGate ScalarRefinement
+            target: EndToEnd
+            exercise: 'no'
+          - front: C03-bounded-masks
+            modules: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary TraceBoundary JsonTrace PackedRefinement PackedCertificate VerdictBoundary VerifyCli SpectatorSemantics GlobalPauli WideMatrixCertificate DirectGate ScalarRefinement EndToEnd
+            target: BoundedMasks
+            exercise: 'no'
+          - front: C03-single-wire
+            modules: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary TraceBoundary JsonTrace PackedRefinement PackedCertificate VerdictBoundary VerifyCli SpectatorSemantics GlobalPauli WideMatrixCertificate DirectGate ScalarRefinement EndToEnd
+            target: SingleWireSemantics
+            exercise: 'no'
+          - front: C05-native-executable
+            modules: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary TraceBoundary JsonTrace PackedRefinement PackedCertificate VerdictBoundary
+            target: VerifyCli
+            exercise: 'compiled'
+    name: ${{ matrix.front }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      MODULES: ${{ matrix.modules }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
+        with:
+          lake-package-directory: research/qcontract_lean
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: false
+          test: false
+          lint: false
+      - name: Build and audit exact source
+        working-directory: research/qcontract_lean
+        run: |
+          set -euo pipefail
+          export LEAN_PATH=.
+          lean --version | tee toolchain.txt
+          for mod in $MODULES; do
+            lean -o "$mod.olean" "$mod.lean" > "$mod-dependency.txt" 2>&1
+          done
+          lean -o "$TARGET.olean" "$TARGET.lean" 2>&1 | tee consolidation-audit.txt
+          python - <<'PY'
+          import os,re,pathlib
+          s=pathlib.Path("consolidation-audit.txt").read_text()
+          names={"VerifyCli":["boundedReplay_pass","boundedReplay_fail"],"EndToEnd":["admittedReplay_matrix","scalarWalk_eq","admittedReplay_scalar"],"BoundedMasks":["boundedNat_bits_injective","boundedUnpack_injective","boundedToggle","boundedWrite","boundedPair","boundedPackedStep","boundedPackedWalk","admittedReplay_fail_wide"],"SingleWireSemantics":["finOne_unique","finOne_function","finOne_setBit","singletonPauli_repr","globalPauli_one_eval","stepSingle_one_eval","singleWire_intertwine","directStep_one_intertwine","directCircuit_one_intertwine","admittedReplay_one_matrix"]}[os.environ["TARGET"]]
+          for name in names:
+              rows=[l for l in s.splitlines() if "'QContractResearch."+name+"'" in l and "axiom" in l]
+              assert len(rows)==1,(name,rows)
+              ax=re.search(r"depends on axioms: \[([^\]]*)\]",rows[0])
+              assert ("does not depend on any axioms" in rows[0] or
+                  ax and set(a.strip() for a in ax[1].split(",")) <= {"propext","Quot.sound","Classical.choice"}),rows
+          PY
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        if: matrix.exercise != 'no'
+        with:
+          python-version: '3.12'
+      - name: Compile native executable from audited Lean modules
+        if: matrix.exercise == 'compiled'
+        working-directory: research/qcontract_lean
+        run: |
+          set -euo pipefail
+          export LEAN_PATH=.
+          mkdir -p native-build
+          for mod in $MODULES $TARGET; do
+            lean -c "native-build/$mod.c" "$mod.lean" > "native-build/$mod.log" 2>&1
+            leanc -O2 -c "native-build/$mod.c" -o "native-build/$mod.o"
+          done
+          leanc -O2 -o native-build/qcontract-verify native-build/*.o
+          sha256sum native-build/qcontract-verify | tee native-build/binary.sha256
+          ldd native-build/qcontract-verify | tee native-build/linked-libraries.txt
+          echo "QCONTRACT_LEAN_BINARY=$PWD/native-build/qcontract-verify" >> "$GITHUB_ENV"
+      - name: Run real frozen-wheel application and matched byte diagnostics
+        if: matrix.exercise != 'no'
+        run: |
+          set -euo pipefail
+          python -m pip wheel --no-deps --wheel-dir lean-wheel ./packages/qcontract-core
+          python research/native_contract_engine/alpha/wheel_normalization.py lean-wheel/*.whl
+          sha256sum lean-wheel/*.whl | tee lean-wheel.sha256
+          grep -q '^d1a439909285da53cc5906c558e45f711847b1eff04eba5b0cd548f5ab33c1ab ' lean-wheel.sha256
+          python -m pip install --no-deps lean-wheel/*.whl
+          python -m pip check
+          python research/qcontract_lean/consolidation/qualify.py
+          python research/qcontract_lean/consolidation/qualify_session.py
+          python research/qcontract_lean/consolidation/qualify_boundary.py
+      - name: E02 matched transport diagnostic and E03 stripped installation
+        if: matrix.exercise == 'compiled'
+        run: |
+          set -euo pipefail
+          python research/qcontract_lean/consolidation/qualify_transport.py
+          python research/qcontract_lean/consolidation/qualify_profile.py
+          python research/qcontract_lean/consolidation/qualify_fast_trace.py
+          python research/qcontract_lean/consolidation/qualify_adaptive.py
+          original="$QCONTRACT_LEAN_BINARY"
+          stripped="$original-stripped"
+          cp "$original" "$stripped"
+          strip --strip-all "$stripped"
+          sha256sum "$stripped" | tee research/qcontract_lean/native-build/stripped.sha256
+          stat -c '%s %n' "$original" "$stripped" | tee research/qcontract_lean/native-build/binary-sizes.txt
+          python research/qcontract_lean/consolidation/qualify_install.py "$stripped"
+          mv consolidation-results.json consolidation-reference.json
+          mv session-results.json session-reference.json
+          mv boundary-results.json boundary-reference.json
+          export QCONTRACT_LEAN_BINARY="$stripped"
+          export QCONTRACT_LEAN_FRAMED=1
+          python research/qcontract_lean/consolidation/qualify.py
+          python research/qcontract_lean/consolidation/qualify_session.py
+          python research/qcontract_lean/consolidation/qualify_boundary.py
+          mv consolidation-results.json consolidation-stripped-framed.json
+          mv session-results.json session-stripped-framed.json
+          mv boundary-results.json boundary-stripped-framed.json
+          export QCONTRACT_LEAN_FAST=1
+          python research/qcontract_lean/consolidation/qualify.py
+          python research/qcontract_lean/consolidation/qualify_session.py
+          python research/qcontract_lean/consolidation/qualify_boundary.py
+      - name: Record source identity
+        if: always()
+        run: git rev-parse HEAD > lean-source-commit.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: consolidation-${{ matrix.front }}
+          path: |
+            research/qcontract_lean/consolidation-audit.txt
+            research/qcontract_lean/*-dependency.txt
+            research/qcontract_lean/toolchain.txt
+            consolidation-results.json
+            session-results.json
+            boundary-results.json
+            consolidation-reference.json
+            session-reference.json
+            boundary-reference.json
+            transport-results.json
+            parser-profile-results.json
+            fast-trace-results.json
+            adaptive-results.json
+            consolidation-stripped-framed.json
+            session-stripped-framed.json
+            boundary-stripped-framed.json
+            installation-results.json
+            research/qcontract_lean/native-build/stripped.sha256
+            research/qcontract_lean/native-build/binary-sizes.txt
+            research/qcontract_lean/native-build/qcontract-verify-stripped
+            research/qcontract_lean/native-build/binary.sha256
+            research/qcontract_lean/native-build/linked-libraries.txt
+            research/qcontract_lean/native-build/qcontract-verify
+            research/qcontract_lean/native-build/*.log
+            lean-source-commit.txt
+            lean-wheel.sha256
+          if-no-files-found: error

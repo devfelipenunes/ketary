@@ -1,0 +1,199 @@
+name: QContract Lean parallel research
+on:
+  pull_request:
+    paths:
+      - 'research/qcontract_lean/**'
+      - '.github/workflows/qcontract-lean-parallel.yml'
+      - 'docs/qcontract/lean-independent-review-plan.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - front: F08-wide-matrix-certificate
+            module: WideMatrixCertificate
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate SpectatorSemantics GlobalPauli
+            names: setPair_sameTarget stepSingle_pair wideAction_intertwine wideCircuit_intertwine wideCertificate_matrix_sound
+            diagnostic: none
+          - front: F09-normalization
+            module: Normalization
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics
+            names: hadamard_square nonH_inverse twiceGI_injective twiceVec_injective gate_injective
+            diagnostic: none
+          - front: F10-structured-phase
+            module: StructuredPhase
+            dependencies: ''
+            names: diagonal_no_flip tDelta_residue tDelta_parity odd_flip_nonPauli even_T_reduces_S
+            diagnostic: phase
+          - front: F11-F12-mask-boundary
+            module: MaskBoundary
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate
+            names: decodeRaw_sound decodeRaw_reject_outside toggleMask_at toggleMask_other packed_xor_pointwise packed_and_pointwise
+            diagnostic: json
+          - front: F13-benchmark
+            module: BenchmarkPilot
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate
+            names: ''
+            diagnostic: benchmark
+          - front: F08-direct-gate
+            module: DirectGate
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate SpectatorSemantics GlobalPauli WideMatrixCertificate
+            names: setBit_same oneAction_pair oneAction_partner_independent directAction_eq directCircuit_eq directCertificate_sound
+            diagnostic: none
+          - front: F09-normalized-algebra
+            module: NormalizedAlgebra
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics Normalization
+            names: rootScale_square gate_double word_double root_gate_commutes root_pauli_commutes quad_intertwine normalized_intertwine normalized_circuit_intertwine normalized_certificate_sound
+            diagnostic: none
+          - front: F10-diagonal-block
+            module: DiagonalBlock
+            dependencies: StructuredPhase
+            names: reducible_wire_phase reducible_block_phase odd_residue_coordinate_witness pauli_relative_phase block_odd_wire_exclusion
+            diagnostic: none
+          - front: F11-trace-boundary
+            module: TraceBoundary
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary
+            names: decodeRows_length rawTrace_sound rawTrace_reject_bad_head
+            diagnostic: none
+          - front: F12-packed-refinement
+            module: PackedRefinement
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary
+            names: flipMask_decode writeMask_decode writePairMask_decode packedStep_refines packedWalk_refines
+            diagnostic: none
+          - front: F13-scaling
+            module: BenchmarkScaling
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate
+            names: ''
+            diagnostic: none
+          - front: F12-F13-packed-certificate
+            module: PackedCertificate
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary PackedRefinement
+            names: packedEq_sound packedEq_refl checkPackedTrace_sound checkPackedTrace_complete packedCertificate_refines packedCertificate_complete
+            diagnostic: packed
+          - front: F09-norm-conservation
+            module: NormConservation
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics Normalization NormalizedAlgebra
+            names: normGI_neg normGI_i normGI_add_sub normGate_nonH normGate_H normCircuit_scaled
+            diagnostic: none
+          - front: F11-json-parser
+            module: JsonTrace
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary TraceBoundary
+            names: jsonTrace_sound
+            diagnostic: none
+          - front: F10-multiwire-oracle
+            module: StructuredPhase
+            dependencies: ''
+            names: diagonal_no_flip tDelta_residue tDelta_parity odd_flip_nonPauli even_T_reduces_S
+            diagnostic: multiwire
+          - front: F09-normalized-norm
+            module: NormalizedNorm
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics Normalization NormalizedAlgebra NormConservation
+            names: gate_add crossNorm_H crossNorm_nonH quadNorm_H quadNorm_nonH
+            diagnostic: none
+          - front: F10-residue-accumulation
+            module: ResidueAccumulation
+            dependencies: StructuredPhase DiagonalBlock
+            names: collectResidue_sound collectResidue_bound residue_phase_sound blockEntries_reducible
+            diagnostic: none
+          - front: F11-verdict-boundary
+            module: VerdictBoundary
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary PackedRefinement PackedCertificate
+            names: replayVerdict_sound replayPass_sound replayFail_packed_sound replayVerdict_complete
+            diagnostic: none
+          - front: F12-scalar-refinement
+            module: ScalarRefinement
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary PackedRefinement
+            names: xor_cancel_target writeMask_keep writeMask_flip writeMask_swap writeMask_other scalarStep_eq scalarStep_refines
+            diagnostic: none
+          - front: F13-long-packed
+            module: LongPackedBenchmark
+            dependencies: LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary PackedRefinement PackedCertificate
+            names: ''
+            diagnostic: none
+    name: ${{ matrix.front }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      MODULE: ${{ matrix.module }}
+      DEPENDENCIES: ${{ matrix.dependencies }}
+      THEOREMS: ${{ matrix.names }}
+      DIAGNOSTIC: ${{ matrix.diagnostic }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
+        with:
+          lake-package-directory: research/qcontract_lean
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: false
+          test: false
+          lint: false
+      - name: Check dependencies and named proofs
+        working-directory: research/qcontract_lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LEAN_PATH=.
+          lean --version | tee toolchain.txt
+          for mod in $DEPENDENCIES; do
+            lean -o "$mod.olean" "$mod.lean" > "$mod-dependency.txt" 2>&1
+          done
+          lean "$MODULE.lean" 2>&1 | tee target-audit.txt
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          lines=Path("target-audit.txt").read_text().splitlines()
+          for name in os.environ["THEOREMS"].split():
+              rows=[l for l in lines if "'QContractResearch."+name+"'" in l and "axiom" in l]
+              assert len(rows)==1,(name,rows)
+              assert "sorryAx" not in rows[0],rows
+              if "depends on axioms:" in rows[0]:
+                  assert all(a.strip() in {"propext","Classical.choice","Quot.sound"} for a in rows[0].split("depends on axioms:",1)[1].strip().strip("[]").split(","))
+              else:
+                  assert "does not depend on any axioms" in rows[0]
+          PY
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        if: matrix.diagnostic != 'none'
+        with:
+          python-version: '3.12'
+      - name: Run isolated installed-wheel diagnostic
+        if: matrix.diagnostic != 'none'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip wheel --no-deps --wheel-dir lean-wheel ./packages/qcontract-core
+          python research/native_contract_engine/alpha/wheel_normalization.py lean-wheel/*.whl
+          sha256sum lean-wheel/*.whl | tee lean-wheel.sha256
+          grep -q '^d1a439909285da53cc5906c558e45f711847b1eff04eba5b0cd548f5ab33c1ab ' lean-wheel.sha256
+          python -m pip install --no-deps lean-wheel/*.whl
+          python -m pip check
+          input=research/qcontract_lean/target-audit.txt
+          if [ "$DIAGNOSTIC" = json ]; then input=research/qcontract_lean/WideCertificate-dependency.txt; fi
+          if [ "$DIAGNOSTIC" = multiwire ] || [ "$DIAGNOSTIC" = packed ]; then
+            python -I research/qcontract_lean/qualify_multiwire.py "$DIAGNOSTIC" "$input"
+          else
+            python -I research/qcontract_lean/qualify_parallel.py "$DIAGNOSTIC" "$input"
+          fi
+      - name: Record source identity
+        if: always()
+        run: git rev-parse HEAD > lean-source-commit.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lean-parallel-${{ matrix.front }}
+          path: |
+            research/qcontract_lean/target-audit.txt
+            research/qcontract_lean/toolchain.txt
+            research/qcontract_lean/*-dependency.txt
+            lean-source-commit.txt
+            lean-wheel.sha256
+            lean-*-diagnostic.json
+          if-no-files-found: error
