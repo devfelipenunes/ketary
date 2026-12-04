@@ -11,6 +11,8 @@ remain useful research evidence, not the current core architecture.
 
 ## Start here
 
+For the frozen performance candidate, use [clean core first use](alpha-performance-first-use.md).
+
 1. [Local onboarding](v0-alpha-onboarding.md): install the reviewed core wheel, use the CLI and detect a phase defect.
 2. [Capability and installation guide](v0-preview.md) and [developer reference](v0-developer-reference.md): select a profile, learn the API and its limitations.
 3. [Method v1.0 candidate](method-v1.md): design the contract before the program.

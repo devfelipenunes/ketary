@@ -1,5 +1,7 @@
 # QContract Alpha 0.1.0a3 — local candidate guide
 
+> Historical optional native profile. For the current independent core performance candidate, use [clean core first use](qcontract/alpha-performance-first-use.md) instead.
+
 Provisional name and API. The local distribution is qcontract-p02-native-local;
 the private backend import is _qcontract_native_api (internal qualification only). Nothing is uploaded to a package registry.
 This candidate depends on the local `qcontract-native-alpha-local` native wheel and Qiskit, not on the

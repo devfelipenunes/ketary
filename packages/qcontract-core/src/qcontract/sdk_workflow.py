@@ -9,7 +9,7 @@ from .models import ProgramIR,canonical,unique_object
 from .contracts import ContractIR
 from .sdk_admission import admit_references
 from .sdk_session import SDKSession,SDKReport
-from .compact_evidence import SCHEMA as COMPACT_SCHEMA,check_compact,MAX_BYTES
+from .compact_evidence import SCHEMA as COMPACT_SCHEMA,check_compact,MAX_BYTES,_check_canonical_compact
 from .specialized_evidence import SCHEMA as SPECIALIZED_SCHEMA,check_specialized
 from .execution_policy import ExecutionPolicy
 from .portable_report import inputs
@@ -45,7 +45,7 @@ def replay_evidence(program,plan,raw,*,references=None,max_work=2_000_000):
         schema=payload.get("schema")
         if schema==COMPACT_SCHEMA:
             if refs:return invalid
-            c=check_compact(program,plan,raw,max_work=max_work)
+            c=_check_canonical_compact(program,plan,payload,max_work=max_work)
         elif schema==SPECIALIZED_SCHEMA:
             c=check_specialized(program,plan,raw,references=refs,max_work=max_work)
         else:return invalid

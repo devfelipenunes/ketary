@@ -5,6 +5,7 @@ No import of the producing step function. SHA-256 binds identities;
 it is not an authenticity mechanism. This is not Lean-certified.
 """
 from dataclasses import dataclass
+from functools import lru_cache
 import json
 from .models import ProgramIR, Observable, Operation, canonical, unique_object
 from .contracts import Claim
@@ -33,20 +34,17 @@ def independent_step(o,op):
     mask=a|b
     x,z=o.x&mask,o.z&mask
     out=(o.x&~mask,o.z&~mask,((o.x&o.z).bit_count()+2*o.sign)%4)
-    images={
-        "h":((0,a,0),(a,0,0)),
-        "s":((a,a,3),(0,a,0)),
-        "sdg":((a,a,1),(0,a,0)),
-        "x":((a,0,0),(0,a,2)),
-        "z":((a,0,2),(0,a,0)),
-    }
     if op.gate=="cx":
         gens=((a|b,0,0),(b,0,0),(0,a,0),(0,a|b,0))
         flags=(x&a,x&b,z&a,z&b)
-    elif op.gate in images:
-        gens=images[op.gate];flags=(x&a,z&a)
     else:
-        raise ValueError("non-Clifford")
+        flags=(x&a,z&a)
+        if op.gate=="h":gens=((0,a,0),(a,0,0))
+        elif op.gate=="s":gens=((a,a,3),(0,a,0))
+        elif op.gate=="sdg":gens=((a,a,1),(0,a,0))
+        elif op.gate=="x":gens=((a,0,0),(0,a,2))
+        elif op.gate=="z":gens=((a,0,2),(0,a,0))
+        else:raise ValueError("non-Clifford")
     for flag,g in zip(flags,gens):
         if flag:out=multiply(out,g)
     u,v,p=out
@@ -155,6 +153,7 @@ def _replay_canonical_report_child(program,claim,obj,digest,*,max_work):
         return Replay("invalid")
 
 
+@lru_cache(maxsize=6)
 def _local_table(g):
     n=2 if g=="cx" else 1;op=Operation(g,tuple(range(n)));rows=[]
     for i in range(1<<(2*n)):
@@ -163,9 +162,22 @@ def _local_table(g):
         rows.append((out.x|(out.z<<n),out.sign))
     return tuple(rows)
 
+@lru_cache(maxsize=6)
+def _local_polynomials(g):
+    """Boolean ANF from independent generator truth tables (Möbius transform)."""
+    table=_local_table(g);k=4 if g=="cx" else 2
+    result=[]
+    for b in range(k+1):
+        vals=[(new>>b)&1 if b<k else flip for new,flip in table]
+        for j in range(k):
+            for m in range(1<<k):
+                if m&(1<<j):vals[m]^=vals[m^(1<<j)]
+        result.append(tuple(tuple(j for j in range(k) if m>>j&1) for m,v in enumerate(vals) if v))
+    return tuple(result)
+
 def _table_replay_admitted(program,afters,interval=0,*,checkpoint=None):
     """Full independent gate traversal; not succinct. All columns bounded."""
-    tables={g:_local_table(g) for g in ("h","s","sdg","x","z","cx")};n=program.width;m=len(afters)
+    n=program.width;m=len(afters)
     if not 1<=m<=64:raise ValueError('bounded replay batch')
     allbits=(1<<m)-1
     xs=[0]*n;zs=[0]*n;signs=0
@@ -184,16 +196,17 @@ def _table_replay_admitted(program,afters,interval=0,*,checkpoint=None):
     for j,op in enumerate(reversed(program.operations),1):
         wires=op.wires;k=len(wires)
         columns=tuple(xs[i] for i in wires)+tuple(zs[i] for i in wires)
-        outputs=[0]*(2*k)
-        # Partition claim bits by the *input* local truth table, then gather
-        # generator-derived output bits. No producer equation or producer call.
-        for pattern,(new,flip) in enumerate(tables[op.gate]):
-            mask=allbits
-            for b,column in enumerate(columns):mask &= column if pattern>>b&1 else ~column
-            if not mask:continue
-            if flip:signs^=mask
-            for b in range(2*k):
-                if new>>b&1:outputs[b]|=mask
+        outputs=[]
+        for terms in _local_polynomials(op.gate):
+            value=0
+            for term in terms:
+                if not term:product=allbits
+                else:
+                    product=columns[term[0]]
+                    for i in term[1:]:product &= columns[i]
+                value ^= product
+            outputs.append(value)
+        signs ^= outputs.pop()
         for b,i in enumerate(wires):xs[i]=outputs[b];zs[i]=outputs[b+k]
         if interval and (j%interval==0 or j==len(program.operations)):
             if checkpoint is None or not checkpoint(j,unpack()):return None
