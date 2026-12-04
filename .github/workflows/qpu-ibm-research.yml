@@ -78,7 +78,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install ./packages/qcontract-core 'qiskit==2.6.2' 'qiskit-ibm-runtime==0.51.0'
-      - name: Submit one bounded Bell experiment
+      - name: Submit one matched Bell comparison
         run: python research/qpu_ibm/pilot.py --mode physical --backend "$QPU_BACKEND" --acknowledge-quota
         env:
           QPU_BACKEND: ${{ needs.offline.outputs.backend }}

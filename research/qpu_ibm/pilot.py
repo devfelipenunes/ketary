@@ -4,6 +4,8 @@ import hashlib
 import json
 import os
 import sys
+import math
+import time
 from pathlib import Path
 
 from qcontract import Circuit, ContractIR, transition
@@ -103,7 +105,7 @@ def offline():
     changed=qc.copy()
     changed.x(1)
     require(from_qiskit(changed)!=from_qiskit(qc),"Mutation undetected")
-    return {"mode":"offline","physical_jobs":0,"records":output}
+    return {"mode":"offline","physical_jobs":0,"records":output,"matched_bell":matched_offline()}
 
 def service():
     from qiskit_ibm_runtime import QiskitRuntimeService
@@ -119,32 +121,106 @@ def discover():
                          "operational":b.status().operational}
                         for b in svc.backends(simulator=False)]}
 
-def physical(backend_name, output):
-    # Exactly one job, two Bell measurement circuits, 256 shots each.
-    # No retry, no automatic selection, no sessions.
-    from qiskit_ibm_runtime import SamplerV2
+def matched_portfolio():
+    # Independently construct the baseline; the verified arm uses ProgramIR.
+    start=time.perf_counter_ns()
+    baseline=QuantumCircuit(2)
+    baseline.h(0)
+    baseline.cx(0,1)
+    baseline_ns=time.perf_counter_ns()-start
+    start=time.perf_counter_ns()
+    verified,digest=prepare(2)
+    verified_ns=time.perf_counter_ns()-start
+    records=[]
+    for basis,arms in (("Z",(("qiskit",baseline),("qcontract",verified))),
+                       ("X",(("qcontract",verified),("qiskit",baseline)))):
+        for arm,c in arms:
+            circuit,expected=measured(c,basis)
+            row={"arm":arm,"basis":basis,"width":2,"ideal_distribution":expected}
+            if arm=="qcontract":
+                row.update(ideal_contract="PASS",evidence_sha256=digest)
+            else:
+                row["ideal_contract"]="not_requested"
+            records.append((circuit,expected,row))
+    require(records[0][0]==records[1][0] and records[2][0]==records[3][0],
+            "Matched logical circuits differ")
+    # Illustrative single-call costs, not a comparative benchmark.
+    return records,{"qiskit_build_ns":baseline_ns,
+                    "qcontract_build_verify_replay_export_and_checks_ns":verified_ns}
+
+def matched_isa(records,backend):
     from qiskit.transpiler import generate_preset_pass_manager
+    pm=generate_preset_pass_manager(backend=backend,optimization_level=1,seed_transpiler=42)
+    isa=pm.run([r[0] for r in records])
+    require(isa[0]==isa[1] and isa[2]==isa[3], "Matched ISA circuits differ")
+    for i in (0,2):
+        require(str(isa[i].layout)==str(isa[i+1].layout),"Matched layouts differ")
+    for (_,_,row),c in zip(records,isa,strict=True):
+        row.update(isa_depth=c.depth(),isa_gates=dict(c.count_ops()),layout=str(c.layout))
+    return isa
+
+def wilson_parity(value,shots):
+    p=(value+1)/2
+    z=1.959963984540054
+    denom=1+z*z/shots
+    center=(p+z*z/(2*shots))/denom
+    radius=z*math.sqrt(p*(1-p)/shots+z*z/(4*shots*shots))/denom
+    return [max(-1,2*(center-radius)-1),min(1,2*(center+radius)-1)]
+
+def matched_results(records,result,shots):
+    rows=[]
+    for (_,expected,row),pub in zip(records,result,strict=True):
+        row.update(metrics(pub.data.meas.get_counts(),expected,2,row["basis"],shots))
+        row["stabilizer_95pct_wilson"]={k:wilson_parity(v,shots)
+                                        for k,v in row["stabilizers"].items()}
+        rows.append(row)
+    comparisons=[]
+    for basis in ("Z","X"):
+        a,b=(next(r for r in rows if r["basis"]==basis and r["arm"]==arm)
+             for arm in ("qiskit","qcontract"))
+        keys=a["counts"].keys()|b["counts"].keys()
+        comparisons.append({"basis":basis,"between_arm_tv":sum(
+            abs(a["counts"].get(k,0)-b["counts"].get(k,0)) for k in keys)/(2*shots),
+            "qiskit_tv_to_ideal":a["total_variation"],
+            "qcontract_tv_to_ideal":b["total_variation"],
+            "stabilizer_delta_qcontract_minus_qiskit":{
+                k:b["stabilizers"][k]-v for k,v in a["stabilizers"].items()}})
+    return rows,comparisons
+
+def matched_offline():
+    from qiskit.providers.fake_provider import GenericBackendV2
+    records,timing=matched_portfolio()
+    # Check matched transpilation on a synthetic topology, not a real device.
+    matched_isa(records,GenericBackendV2(num_qubits=5,seed=42))
+    result=StatevectorSampler(seed=42).run([r[0] for r in records],shots=128).result()
+    rows,comparison=matched_results(records,result,128)
+    require(all(all(abs(v-1)<1e-10 for v in r["stabilizers"].values()) for r in rows),
+            "Matched offline stabilizers failed")
+    require(all(r["total_variation"]<0.20 for r in rows),"Matched offline TV failed")
+    require(all(r["between_arm_tv"]<0.25 for r in comparison),"Matched offline arm TV failed")
+    return {"records":rows,"comparisons":comparison,"illustrative_classical_ns":timing,
+            "physical_jobs":0}
+
+def physical(backend_name, output):
+    # One job, four matched PUBs, 128 shots each (512 total).
+    from qiskit_ibm_runtime import SamplerV2
     svc=service()
     backend=svc.backend(backend_name)
     require(backend.status().operational and not backend.configuration().simulator,
             "Physical backend unavailable")
-    records=portfolio((2,))
-    pm=generate_preset_pass_manager(backend=backend,optimization_level=1,seed_transpiler=42)
-    isa=pm.run([r[0] for r in records])
-    shots=256
-    for (_,_,row),c in zip(records,isa,strict=True):
-        row.update({"isa_depth":c.depth(),"isa_gates":dict(c.count_ops()),
-                    "layout":str(c.layout)})
+    records,timing=matched_portfolio()
+    isa=matched_isa(records,backend)
+    shots=128
     job=SamplerV2(mode=backend).run(isa,shots=shots)
-    # Persist job ID before waiting; do not retry a failed result retrieval.
-    receipt={"mode":"physical_pending","job_id":job.job_id(),"backend":backend_name}
+    receipt={"mode":"physical_pending","job_id":job.job_id(),"backend":backend_name,
+             "total_requested_shots":512,"design":"matched Bell Qiskit vs QContract"}
     output.write_text(json.dumps(receipt,indent=2))
-    result=job.result()
-    rows=[]
-    for (_,expected,row),pub in zip(records,result,strict=True):
-        row.update(metrics(pub.data.meas.get_counts(),expected,2,row["basis"],shots))
-        rows.append(row)
-    return {**receipt,"mode":"physical","records":rows}
+    print("IBM job ID:",job.job_id(),flush=True)
+    result=job.result(timeout=900)
+    rows,comparison=matched_results(records,result,shots)
+    return {**receipt,"mode":"physical","records":rows,"comparisons":comparison,
+            "illustrative_classical_ns":timing,
+            "limitations":"One job; identical ISA does not establish hardware superiority. Wilson intervals assume independent shots."}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
