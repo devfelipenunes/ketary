@@ -4,10 +4,10 @@ Experimental research outside the Alpha package. No change to the verification e
 
 | Front | Pilot | Acceptance |
 |---|---|---|
-| QPU01 | Auth/discovery | Manual main-only GitHub workflow after review and key rotation; no submission |
+| QPU01 | Auth/discovery | Owner-only issue or manual main workflow after review and key rotation; no submission |
 | QPU02 | Adapter bridge | ProgramIR roundtrip, replay and ideal state equivalence |
 | QPU03 | Offline | Bell/GHZ widths 2,3,5 in X/Z bases; seeded 1024 shots each |
-| QPU04 | Physical | Explicit local opt-in; one Bell job, 2 circuits x 256 shots |
+| QPU04 | Physical | Explicit owner issue or local opt-in; one Bell job, 2 circuits x 256 shots |
 | QPU05 | Comparison | Same logical circuit and independent Qiskit baseline; TV distance and stabilizers |
 | QPU06 | Evidence | JSON counts, shots, evidence digest, job ID, compiled depth/gates/layout |
 
@@ -21,7 +21,11 @@ Python 3.12; from the repository root:
 
 Offline runs never load the IBM client or read credentials. After PR review and merge, manually dispatch QContract IBM QPU research on main, selecting discover. Rotate previously exposed keys and use repository secrets. No PR job receives secrets. The discovery job only lists hardware, and publishes only names, sizes and operational status. The external dependencies are version-pinned at top level, not fully locked; review supply chain before authenticated operation.
 
-Physical execution is not exposed in CI yet. After offline and discovery gates, check current plan quota and backend status manually, install qiskit-ibm-runtime==0.51.0 in the venv, set environment variables securely and explicitly invoke:
+## Controlled issue execution
+
+After the workflow is merged, an issue opened by the repository owner (numeric ID 81275678) with exact title \`[QPU] DISCOVER\` triggers authentication only. The event must originate on main from that owner; edits, reopenings, other authors, PRs and reruns cannot submit physical jobs. No issue body or arbitrary title is passed to the shell. The only physical commands are \`[QPU] BELL ibm_fez QUOTA-ACK\`, \`[QPU] BELL ibm_kingston QUOTA-ACK\`, and \`[QPU] BELL ibm_marrakesh QUOTA-ACK\`. Use only after discovery succeeds and the owner explicitly confirms quota and backend. One physical job per initial issue run; separate new issues can still request separate jobs, so do not duplicate an issue. Physical jobs share a concurrency group (one running and one pending; GitHub may replace a pending run). No automatic retries; a pending receipt and logged job ID aid recovery. This is not a strict account-level cost cap or exactly-once guarantee across duplicate requests. If a job ID is missing after submission failure, check IBM history before any new request.
+
+For local execution after offline and discovery gates, check current plan quota and backend status manually, install qiskit-ibm-runtime==0.51.0 in the venv, set environment variables securely and explicitly invoke:
 
     python research/qpu_ibm/pilot.py --mode physical --backend ibm_fez --acknowledge-quota
 
