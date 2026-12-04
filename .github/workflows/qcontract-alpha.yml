@@ -180,6 +180,8 @@ jobs:
           persist-credentials: false
       - name: Qualify opt-in binary and bounded replay pool
         run: python -c "import os,pathlib,subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_alpha_opt_in.py','_binary_research_reference/research/qcontract_v0/performance_parallel',str(root/'alpha-opt-in.json')],check=True)"
+      - name: Qualify final first use in clean offline core-only environment
+        run: python research/qcontract_v0/qualify_final_clean_install.py qcontract-qualification
       - name: Qualify prepared auto policy on held-out mixed and invalid workloads
         run: python -c "import os,pathlib,subprocess; root=pathlib.Path('qcontract-qualification'); exe=root/'venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python'); subprocess.run([str(exe),'-I','research/qcontract_v0/qualify_prepared_auto.py',str(root/'alpha-prepared-auto.json')],check=True)"
       - name: Interleaved isolated-wheel lifecycle replication (shared runner)
