@@ -1,0 +1,52 @@
+# Alpha closure handoff: engineering, product and distribution
+
+Evidence review: 2026-12-03 (America/Sao_Paulo). This document is a handoff, not an independent review, release approval or a runtime change. Parent PR #820, audited head `3f66a537d2df43324a2535afa8b27f98d696eb84`, frozen runtime `006e87629329bcc8b3608a7445e5ffb230ca1e9e`, main baseline `73b6d2f38a6e743619a7c79f41ef3c7d13b97988`.
+
+## Engineering decision record
+
+- All 18 reported pull-request workflows on audited head succeeded. Alpha run [47251500703](https://github.com/devfelipenunes/ketary/actions/runs/47251500703) has 4/4 successful jobs (Ubuntu 22.04, Windows latest, macOS 15 and matrix evidence). Each OS job completed the clean offline core-only first-use step on the supported matrix; the matrix job audited exact-commit archives, pure wheel identity, release metadata and P02 candidate bundle.
+- This resolves the 3.12 CI first-use reproduction gate; internal security controls are not an external security audit.
+- PR remains mergeable according to GitHub but has no submitted reviews. Branch protection read previously returned 403. Do not bypass any required checks, and do not merge overlapping predecessor PRs.
+- Integration: obtain required review and confirmation of applicable branch rules; verify unchanged audited head and main baseline; integrate #820 only with expected head SHA. Record resulting main SHA and trigger normal main CI. Require all expected workflows and installed matrix, wheel digest, scope, negative controls and replay parity. If any gate fails, hold distribution, diagnose on separate branch and use a reviewed revert if needed; do not force-push main.
+- Controlled performance #100: the previously authorized connected host is offline at this review. Do not substitute a shared runner. Run existing `research/qcontract_v0/replicate_alpha_lifecycle.py` on one authorized idle host, separate fresh installed frozen/candidate environments, identical Python and workload; archive hardware/OS/CPU affinity/load/power information, versions, raw interleaved timings, RSS, sample count and dispersion. Report cold preparation, verify, evidence production/replay, warm reuse and end-to-end separately. Match work, output and verdicts; report unfavorable cells, not just speedups. No QPU work (#821).
+
+## Product validation
+
+Reuse existing suites, not duplicate application counts. The prior integrated portfolio documents 25 distinct application intents, 157 primary scenarios, all ten admitted families in the relevant qualified profiles. The exact-head CI completed practical application portfolio, bounded algorithms, independent ProgramIR preparation and scaling/diagnostic steps. These are authored tests, not external user outcomes. Optional native capability is not a guarantee of the independent wheel.
+
+| Workload | Existing evidence / proposed next task | Scope and oracle |
+|---|---|---|
+| Option pricing | Proposed held-out bounded payoff/expectation task; no new implementation or result claimed | Synthetic prices, classical enumerated expectation; verify only admitted circuit subclaims; no general amplitude-estimation or pricing guarantee |
+| Portfolio optimization | Existing `experiments/sdk_financial_portfolio_application.py` research pilot; qualify as separate paired task before general claim | Synthetic mean-variance, enumerate feasible optimum, finite angle QAOA, compare Qiskit statevector; parity primitive exact, full algorithm not proved |
+| Molecular | Existing `docs/qcontract/h2-application-pilot.md` and H2 research | Small fixed Hamiltonian exact diagonalization and numerical Qiskit reference; arbitrary rotations/optimizer outside exact proof domain |
+| Quantum ML | Proposed held-out small synthetic classification/feature circuit | Fixed train/test split, matched circuits and classical baseline; check admitted feature/transition subclaims; no accuracy or quantum advantage claim |
+| Error correction | Existing `docs/qcontract/applications/finite_error_audit.py` and algorithm suite | Declared finite error set, independent code criterion; no physical fault-tolerant correction claim |
+
+Before collecting data, independent reviewer approves tasks, held-out variants, exact wheel identities, scoring and task digests (#462). For each matched workload use equal requirement, gate scope, tools and budget, independent oracle, correct/defective/allowed-rewrite variants, report correct acceptance/rejection, unresolved/unsupported, diagnostic usability, actual time and authored LOC by category (exclude imports/boilerplate consistently), and raw phase-separated classical timing. Separate Qiskit-only from contract-first; a numerical pass is not equivalent to exact replay. No causal productivity claim without real study. Five real external developers and 30 actual agent trials follow existing #165/#462 protocol. No participant outcomes yet.
+
+## Distribution decision
+
+Internal core distribution: `qcontract-p02-core-local` 0.1.0a0, import `qcontract`, CPython 3.12, zero mandatory dependencies. Do not rename or upload. Expected frozen wheel SHA-256 `1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb` per #820 and first-use guide. Exact new run archives are available:
+- Linux core candidate artifact 15802861046
+- Windows core candidate artifact 15802111454
+- macOS core candidate artifact 15802371909
+- Matrix evidence artifact 15802661474
+
+Use the [first-use guide](alpha-performance-first-use.md) and exact verified wheel only. CI matrix metadata rehearsal passed; no independent re-download or byte-level audit by this handoff author claimed. Before distribution: integrated main evidence; reviewed API/scope and 60-criterion ledger; license/NOTICE and component provenance; dependency/advisory scope and remaining findings; public name/version availability; checksums and provenance/signing decision; local install/rollback rehearsal, independent review, external and controlled-host gates or explicit documented permitted owner deferral. Keep native/Lean separate. No registry reservation, tag, release or public upload without separate explicit authorization (#35).
+
+## Remaining gates
+
+| Gate | Status |
+|---|---|
+| A01 exact-head CI evidence review | complete, internal |
+| A02 controlled integration | awaiting review/branch rule verification |
+| A03 main regression | not run; depends on A02 |
+| A04 controlled CPU | blocked: host offline |
+| A05 product application evidence | existing suites qualified; held-out applications and matched independent tests outstanding |
+| A06 security | internal checks passed; independent review outstanding |
+| A07 documentation | first-use guide exists, this candidate handoff prepared; independent editorial/public-scope review outstanding |
+| A08 distribution | internal artifacts and rehearsal passed; publication gates open |
+| A09 external developer/agent evaluation | protocol exists; approval, recruitment and actual trials outstanding |
+| A10 IBM QPU | deferred by owner; #821 separate |
+
+No additional engine feature, performance guarantee, external audit claim or public release.
