@@ -1498,7 +1498,8 @@
     ".github/workflows/qcontract-v0-preview.yml",
     ".github/workflows/qcontract-v0-qasm.yml",
     ".github/workflows/qcontract-variational-natural-flow.yml",
-    ".github/workflows/qcontract-frq-audit.yml"
+    ".github/workflows/qcontract-frq-audit.yml",
+    ".github/workflows/beta-r06-assurance.yml"
   ],
   "scope": "Candidate only; current QContract package sources unchanged. No namespace replacement, remote branch deletion, merge, release or history rewrite. Required-check configuration not readable."
 }
