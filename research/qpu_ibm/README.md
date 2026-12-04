@@ -7,7 +7,7 @@ Experimental research outside the Alpha package. No change to the verification e
 | QPU01 | Auth/discovery | Owner-only issue or manual main workflow after review and key rotation; no submission |
 | QPU02 | Adapter bridge | ProgramIR roundtrip, replay and ideal state equivalence |
 | QPU03 | Offline | Bell/GHZ widths 2,3,5 in X/Z bases; seeded 1024 shots each |
-| QPU04 | Physical | Explicit owner issue or local opt-in; one Bell job, 2 circuits x 256 shots |
+| QPU04 | Physical | Explicit owner issue or local opt-in; one matched Bell job, 4 circuits x 128 shots |
 | QPU05 | Comparison | Same logical circuit and independent Qiskit baseline; TV distance and stabilizers |
 | QPU06 | Evidence | JSON counts, shots, evidence digest, job ID, compiled depth/gates/layout |
 
@@ -29,4 +29,7 @@ For local execution after offline and discovery gates, check current plan quota 
 
     python research/qpu_ibm/pilot.py --mode physical --backend ibm_fez --acknowledge-quota
 
-No retries. Save the job ID if result retrieval fails; do not resubmit automatically. Shot count is not a guaranteed time or cost cap. Review the IBM quota first. The physical experiment is a proposed pilot, not qualified hardware evidence. The ideal contract proof does not certify transpilation, measurement or noisy hardware; additional calibration metadata, confidence intervals, independent review and multi-backend replication are required before strong experimental claims.
+No retries. Save the job ID if result retrieval fails; do not resubmit automatically. Shot count is not a guaranteed time or cost cap. Review the IBM quota first. The physical experiment is a proposed pilot, not qualified hardware evidence. The ideal contract proof does not certify transpilation, measurement or noisy hardware; additional calibration metadata, replication, independent review and multi-backend replication are required before strong experimental claims.
+
+## Matched Bell comparison
+Two independent construction routes: Qiskit-only and QContract verified ProgramIR exported to Qiskit. Same logical circuit and equal transpiled circuits/layout per basis required before submission; same backend, seed and optimization level; four PUBs in counterbalanced arm order (Z: baseline then verified; X: verified then baseline), 128 shots per PUB, 512 total. Compare raw counts, TV distance to the ideal distribution and between arms, parity stabilizers and individual 95% Wilson intervals. These intervals assume independent shots and are not a test of equivalence. The single-call classical timings cover different work and are not a speed benchmark. No claim that QContract improves QPU speed or fidelity; it adds mathematical checks before execution. Offline qualification includes a synthetic topology and matched sampling, not real-device validation. One physical job only after successful discovery and quota authorization.
