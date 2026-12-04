@@ -38,6 +38,24 @@ jobs:
           - lane: r06-assurance
             script: research/qcontract_v0/beta_r06_assurance.py
             interop: false
+          - lane: r07-mapped-modules
+            script: research/qcontract_v0/beta_r07_mapped_modules.py
+            interop: true
+          - lane: r08-family-evidence
+            script: research/qcontract_v0/beta_r08_family_evidence.py
+            interop: true
+          - lane: r09-diagonal-bounds
+            script: research/qcontract_v0/beta_r09_diagonal_bounds.py
+            interop: false
+          - lane: r10-checked-pipeline
+            script: research/qcontract_v0/beta_r10_checked_pipeline.py
+            interop: true
+          - lane: r11-library
+            script: research/qcontract_v0/beta_r11_library.py
+            interop: true
+          - lane: r12-trust
+            script: research/qcontract_v0/beta_r12_trust.py
+            interop: false
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
