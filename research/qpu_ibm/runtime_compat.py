@@ -9,7 +9,7 @@ def main():
     backend=FakeManilaV2()
     records,_=matched_portfolio()
     isa=matched_isa(records,backend)
-    result=Sampler(mode=backend).run(isa,shots=128).result()
+    result=Sampler(mode=backend,options={"simulator":{"seed_simulator":42}}).run(isa,shots=128).result()
     rows,comparisons=matched_results(records,result,128)
     # No noiseless accuracy assertion on a fake device; check result schema.
     require(len(rows)==4,"Unexpected PUB count")
