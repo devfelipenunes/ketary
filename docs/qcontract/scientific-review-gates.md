@@ -8,7 +8,7 @@ Owner/independent reviewer handoff for #846/#854. Manuscript is an internal draf
 | S02 | GHZ sufficiency argument and exact bounded-route scope | Draft complete; proof review pending |
 | S03 | Primary-source related-work positioning | Targeted review complete; comprehensive search pending |
 | S04 | Results with denominators, negative controls, limitations | Draft complete; independently reproduce |
-| S05 | Evidence index and reproduction commands | #857 candidate, check archive accessibility |
+| S05 | Evidence index and reproduction commands | #857 integrated; check archive accessibility |
 | S06 | Controlled dedicated-host results | Pending authorized host |
 | S07 | Physical job-level replication | Pending key rotation, budget, current quota and approval |
 | S08 | Held-out independent developer evaluation | Pending consent and participants |

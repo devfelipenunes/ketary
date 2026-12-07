@@ -80,7 +80,7 @@ For transparency use the initial recorded shared Linux CI head 002479e00a0ca24e2
 
 IBM Fez, job dc9k1ig6hquc73a66vk0, four 128-shot PUBs (512 shots). Z parity: baseline 113/128, verified arm 125/128; X parity: baseline 122/128, verified arm 125/128. TV to ideal: Z 0.1171875 vs 0.0234375; X 0.078125 vs 0.0234375. Identical ISA and layout within each basis mean that differences cannot be attributed to the SDK. Wilson intervals and exploratory Fisher tests in first-physical-evidence-audit.md assume independent shots and are not preregistered job-level inference. The single job consumed 2 seconds according to authenticated usage; the separate read-only instance query reported 598 seconds remaining at that observation. No additional physical job has been submitted.
 
-The offline replication preflight in #857 passed for three proposed Bell jobs, GHZ 3/5 and BV (six proposed jobs, 2,816 shots). This is not physical replication. A real calibration snapshot, fresh quota check, confirmed credential rotation and explicit job budget are required before submission.
+The integrated offline replication preflight in #857 passed for three proposed Bell jobs, GHZ 3/5 and BV (six proposed jobs, 2,816 shots). This is not physical replication. A real calibration snapshot, fresh quota check, confirmed credential rotation and explicit job budget are required before submission.
 
 ## 7. Threats to validity
 
@@ -88,7 +88,7 @@ Internal validity: authored mutations may favor the selected predicates; the num
 
 ## 8. Reproducibility and next gates
 
-Use the exact source and artifact manifest (review-evidence-index.md in #857), original scripts and pinned Python 3.12/Qiskit 2.6.2; benchmark smoke also uses Stim 1.15.0. Recompute the physical statistics from the retained evidence JSON without IBM credentials. Record expired artifacts rather than inventing replacement data. Original CI artifacts and source hashes are the primary evidence; archive availability is not guaranteed.
+Use the exact source and artifact manifest (review-evidence-index.md, integrated via #857), original scripts and pinned Python 3.12/Qiskit 2.6.2; benchmark smoke also uses Stim 1.15.0. Recompute the physical statistics from the retained evidence JSON without IBM credentials. Record expired artifacts rather than inventing replacement data. Original CI artifacts and source hashes are the primary evidence; archive availability is not guaranteed.
 
 Complete a controlled dedicated-host benchmark campaign, independently review mathematical semantics and evidence checking, conduct held-out developer evaluation, and run a separately approved physical replication campaign. Release identity and publication remain separate decisions.
 
@@ -100,11 +100,11 @@ The evidence supports a functioning bounded contract-first workflow and shows th
 
 1. M. Ying, Floyd--Hoare logic for quantum programs (2011). https://doi.org/10.1145/2049706.2049708
 2. C. Chareton et al., An Automated Deductive Verification Framework for Circuit-building Quantum Programs (2021); preprint https://arxiv.org/abs/2003.05841 and full article https://pmc.ncbi.nlm.nih.gov/articles/PMC7984546/
-3. R. Rand, Formally Verified Quantum Programming (2018). https://rand.cs.uchicago.edu/publication/rand-2018-formally/
+3. J. Paykin, R. Rand, S. Zdancewic, QWIRE: A Core Language for Quantum Circuits, POPL 2017. https://doi.org/10.1145/3009837.3009894
 4. K. Hietala et al., A Verified Optimizer for Quantum Circuits (2021). https://arxiv.org/abs/1912.02250
 5. L. Li et al., Qafny: A Quantum-Program Verifier (ECOOP 2024). https://doi.org/10.4230/LIPIcs.ECOOP.2024.24
 6. T. Peham, L. Burgholzer, R. Wille, Equivalence Checking of Quantum Circuits with the ZX-Calculus (2022). https://arxiv.org/abs/2208.12820
 7. T. Peham, L. Burgholzer, R. Wille, Equivalence Checking of Parameterized Quantum Circuits (2023). https://doi.org/10.1145/3566097.3567932
-8. AutoQ 2.0: From Verification of Quantum Circuits to Verification of Quantum Programs (2025). https://doi.org/10.1007/978-3-031-90660-2_5
+8. Y.-F. Chen, K.-M. Chung, M.-H. Hsieh, W.-J. Huang, O. Lengál, J.-A. Lin, W.-L. Tsai, AutoQ 2.0: From Verification of Quantum Circuits to Verification of Quantum Programs (2025). https://doi.org/10.1007/978-3-031-90660-2_5
 
 Bibliographic metadata and final author list must be checked before submission. No venue or publication claimed.

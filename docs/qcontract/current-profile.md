@@ -7,7 +7,7 @@ Status: internal qualification, no public release. The #820 runtime candidate (0
 | Alpha core | qcontract | static ideal Clifford signed Pauli properties; up to 1024 wires under quotas | internally qualified, local wheel |
 | Bound SDK | qcontract.sdk_workflow.bind | portable evidence; bounded structured-T transition and residual equivalence | explicit opt-in, see developer guide |
 | Native | qualified native bundle | ten typed families, domain-specific limits up to 64 wires | optional, separate local wheels |
-| Beta | #832 | experimental installed interfaces | separate draft PR; not Alpha |
+| Beta | #851 | experimental staged Beta.1/Beta.2 interfaces | internally qualified, separate local wheels; not Alpha or public release |
 | QPU | research/qpu_ibm | optional Qiskit/IBM research | first Bell physical pilot, not proof of hardware |
 
 Default verification is not a general non-Clifford verifier. Unsupported and inconclusive are never acceptance. Evidence integrity is not publisher authenticity. Numerical execution is not proof.
