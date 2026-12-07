@@ -1,0 +1,10 @@
+# Beta installed interface candidate — wave 3
+
+Research-to-SDK promotion experiment after #831. The source overlay is staged into a scratch copy of the existing core, with distinct local version `0.1.0a0+beta.1`. The Alpha package sources, frozen wheel identity, default API, existing checks and release metadata are untouched. The staged wheel is only for CI, not published. Import explicitly from `qcontract.experimental_beta`; not a stable API.
+
+Candidate interfaces: same-clean-subspace composition (trusted typed modules, replay both premises); finite Clifford phase family (even multiples of pi/4, enumerated exact evidence); diagonal rational norm certificate (not a general approximation certificate); strict phase disjoint commutation followed by inverse cancellation; bounded GHZ and fanout modules. Exact-head installed tests use Qiskit as numerical reference only. These are conditional scoped engineering claims, not mechanized soundness, independent security clearance or physical verification.
+
+The installed matrix qualifies three operating systems with Python 3.12; previous twelve research jobs remain. Before any runtime promotion: review API, data limits, identity and schema policy; review independent mathematical evidence; decide Beta packaging and release version explicitly; qualify migrated integrated runtime and all Alpha regression controls, preserve the frozen Alpha artifact. No tag/upload, no default API change, no arbitrary-angle, noise, dynamic or QPU claim.
+
+## Review closure candidate
+The baseline overlay is requalified on integrated main. An independent staged variant beta.2 removes the method-local contracts → authoring_pilot import edge by centralizing private claim construction, retaining public wrappers. Both candidates run the installed tests on Linux, Windows and macOS; compare signatures, public symbols, serialized contracts, verdicts, replay evidence and negative diagnostics across each platform. No changes to packages/qcontract-core in the repository; no Alpha promotion or publication.
