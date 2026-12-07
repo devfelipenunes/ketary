@@ -18,3 +18,12 @@ Physical run 47439751648 on ibm_fez, one job, 512 shots across four matched circ
 
 ## Reproducibility and threats
 Pin source, wheel, environment, seed and raw evidence. See #838 and #839; original artifact links are in their reports. The corpus is narrow and authored internally; exact ideal verification does not establish device behavior. Remaining work: literature review, proof audit, held-out applications, dedicated-host benchmarking, independent user studies and physical replication. Full manuscript and independent review are pending.
+
+## Literature positioning — expanded review
+Ying, *Floyd--Hoare logic for quantum programs*, ACM TOPLAS 33(6), 2011, https://doi.org/10.1145/2049706.2049708, provides partial and total correctness logic; QContract's typed static Pauli obligations are much narrower and do not replace that logic.
+Chareton et al., *An Automated Deductive Verification Framework for Circuit-building Quantum Programs*, ESOP 2021, https://doi.org/10.1007/978-3-030-72019-3_6, separates circuit-building code and specification using deductive methods and parametric specifications. Consequently separation of intent and code is not itself a novel claim.
+Peham, Burgholzer and Wille, *Equivalence Checking of Parameterized Quantum Circuits: Verifying the Compilation of Variational Quantum Algorithms*, https://arxiv.org/abs/2210.12166, and *Equivalence Checking of Quantum Circuits with the ZX-Calculus*, https://arxiv.org/abs/2208.12820, provide relevant comparison routes for equivalence checking. QContract's current exact residual checker is deliberately restricted; it cannot claim coverage superiority against these methods.
+The defensible research hypothesis is that typed, bounded property contracts plus replayable evidence offer an ergonomic engineering workflow, not that we invented quantum verification. A matched empirical study against suitable existing tools, an independent proof audit and held-out usability tasks remain necessary.
+
+## Additional internal evidence
+Run 47845019601: 864 signed structured-T property instances on widths 1–3 (72 PASS, 792 FAIL) agree with an independent dense numerical conjugation oracle; four boundary checks pass. This is not a general non-Clifford algorithm result. IBM usage read-only run 47844725118 reports 2.0 seconds for the first physical job; remaining account quota is not established. No new physical submission. The 12-intent application portfolio is a proposed additional offline experiment until its CI completes.
