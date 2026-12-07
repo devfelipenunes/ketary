@@ -1,6 +1,6 @@
 # Local Alpha onboarding (not public release)
 
-This guide is for the qualified experimental profiles. Python 3.12 only. Obtain a reviewed CI artifact for Linux, Windows or macOS and verify hashes against its trusted manifest. Do not install a similarly named public package.
+This guide is for the qualified experimental profiles. Python 3.12 only. Obtain the exact wheel and SHA-256 from the [canonical current profile](current-profile.md) for Linux, Windows or macOS; verify the hash independently of the downloaded archive. Do not install a similarly named public package.
 
 ## Install the core and verify the CLI
 

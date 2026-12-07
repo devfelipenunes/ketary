@@ -1,6 +1,6 @@
 # Start here — qualified local Alpha
 
-Status: internal qualification, no public release. The #820 runtime candidate (006e87629329bcc8b3608a7445e5ffb230ca1e9e) is the recommended frozen core. Download the audited wheel from [run 47209906746](https://github.com/devfelipenunes/ketary/actions/runs/47209906746); verify SHA-256 1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb against a trusted independent copy. See [installation](alpha-performance-first-use.md) for Windows/Linux/macOS commands. Python 3.12 only; no mandatory dependencies. Do not install a similarly named public package.
+Status: internal qualification, no public release. The #820 runtime candidate (006e87629329bcc8b3608a7445e5ffb230ca1e9e) is the recommended frozen core. Download the audited core wheel from [final main qualification 47889453616](https://github.com/devfelipenunes/ketary/actions/runs/47889453616), candidate bundle artifact 16091471603 (Linux), 16090957459 (Windows), or 16092211632 (macOS). The core bytes match historical run 47209906746; verify SHA-256 1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb against a trusted independent copy. See [installation](alpha-performance-first-use.md) for Windows/Linux/macOS commands. Python 3.12 only; no mandatory dependencies. Do not install a similarly named public package.
 
 | Profile | Entry | Scope | Status |
 |---|---|---|---|
@@ -12,4 +12,4 @@ Status: internal qualification, no public release. The #820 runtime candidate (0
 
 Default verification is not a general non-Clifford verifier. Unsupported and inconclusive are never acceptance. Evidence integrity is not publisher authenticity. Numerical execution is not proof.
 
-Historical guides are retained as evidence; installation identity is governed by this page and exact qualification artifacts. Public package identity and release still require approval. External first-use study remains open.
+For installation use only the `qcontract_p02_core_local-0.1.0a0-py3-none-any.whl` file inside the candidate bundle. Do not install the other two wheels for the independent core. Python 3.13 is rejected by package metadata; use Python 3.12. Historical guides are retained as evidence; installation identity is governed by this page and exact qualification artifacts. Public package identity and release still require approval. External first-use study remains open.

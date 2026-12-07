@@ -50,3 +50,16 @@ Use the [first-use guide](alpha-performance-first-use.md) and exact verified whe
 | A10 IBM QPU | deferred by owner; #821 separate |
 
 No additional engine feature, performance guarantee, external audit claim or public release.
+
+## Final main checkpoint — 2026-12-07
+
+This supersedes the pre-merge statuses above; the historical checkpoint is retained. No new functionality or release authorization.
+
+- Main `6b1974428dfe16a688cc5d56155944329754b298`: final Alpha workflow [47889453616](https://github.com/devfelipenunes/ketary/actions/runs/47889453616), 7/7 jobs passed, including three installed-wheel jobs, three local-profile recovery jobs and matrix evidence. Matrix artifact 16089989434 reports passed with no errors.
+- Independently fetched three P02 ZIPs (Linux 16091471603, Windows 16090957459, macOS 16092211632); archive SHA-256 matched GitHub metadata, ZIP CRC and all 285 RECORD rows across nine wheels passed. Every candidate manifest identifies the same main commit. Core SHA-256 is 1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb on all platforms, unchanged from the frozen #820 wheel. Python 3.13.5 actual offline pip dry-run rejected it as unsupported. Core METADATA declares Apache-2.0, includes LICENSE and has no mandatory dependencies; license rights and publisher approval remain separate.
+- OSV logs on the three installed-wheel jobs report no known advisories in the queried scope and zero unknown-not-queried components. This is not a security certification. Optional component notices and target-linked SBOM are not cleared for redistribution; keep optional native bundle separate.
+- #855 local distribution/first-use preparation and #787 provenance/replay policy closed on evidence. No independent participant outcomes or signed publisher identity are asserted.
+- #786: existing exact byte accounting, early checkpoint shape rejection, reference admission and fail-closed execution controls are in the canonical installed tests. The additional bounded Linux subprocess replay diagnostic in test_sdk_resource_preflight.py requires exact-head CI before final disposition. It does not turn in-process replay into a sandbox or promise hard RSS bounds.
+- #842: the current-profile page governs the recommended wheel and supported Python; README, developer guide, onboarding and preview point to it. Existing examples and documentation CI must remain green.
+- #258: the historical 60-criterion crosswalk (14 verified, 39 partial, 2 pending, 5 external) remains intact. Exact main integration and local packaging gates now have direct evidence. A scoped local Alpha acceptance is not blanket completion of all historical product clauses. New functionality (extended non-Clifford, contract quality, effect contracts, performance redesign, expanded atlas) is proposed for Beta, not verified or silently removed.
+- #35 remains the final release decision: review required-check configuration (previously unreadable), rights/notices, exact artifact, identity, external review and controlled-host gates or explicit permitted deferrals, and separate owner authorization. The internal Alpha is qualified; public distribution is not authorized.

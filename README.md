@@ -8,8 +8,7 @@ verification, not a general hardware or production correctness guarantee.
 
 ## Start here: local Alpha candidate
 
-Use Python 3.12 and a reviewed wheel. From this exact checkout, build the
-independent core with:
+Use Python 3.12 and the [canonical audited Alpha wheel](docs/qcontract/current-profile.md). For development only, build the independent core from this exact checkout with:
 
 ```sh
 python -m pip wheel --no-deps --wheel-dir dist ./packages/qcontract-core

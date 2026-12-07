@@ -13,12 +13,14 @@ dynamic measurement or arbitrary angle support. No Lean runtime dependency.
 
 ## Install locally
 
+For the reviewed Alpha wheel, follow [the canonical current profile](current-profile.md). The following source-build path is a developer rehearsal, not a substitute for the audited wheel.
+
 From the repository root, with Python 3.12:
 ```sh
 python -m pip wheel --no-deps --wheel-dir preview-wheel ./packages/qcontract-core
 ```
 In a fresh virtual environment, install the exact generated wheel by path
-using `python -m pip install --no-deps path/to/wheel.whl`. Do not install
+using `python -m pip install --no-index --no-deps path/to/wheel.whl`. Do not install
 an unverified package of the same name from a public index. Wheel artifacts
 and qualification reports are attached to the preview CI.
 
