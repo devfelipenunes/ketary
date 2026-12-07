@@ -6,6 +6,7 @@ from pathlib import Path
 OWNER_ID = 81275678
 REPOSITORY = "devfelipenunes/ketary"
 DISCOVER = "[QPU] DISCOVER"
+USAGE = "[QPU] USAGE FIRST BELL"
 PHYSICAL = {f"[QPU] BELL {name} QUOTA-ACK": name for name in
             ("ibm_fez", "ibm_kingston", "ibm_marrakesh")}
 
@@ -19,6 +20,8 @@ def admit(event, *, actor_id, repository, ref, attempt):
             event.get("sender", {}).get("id") != OWNER_ID):
         return ("none", "")
     title = issue.get("title")
+    if title == USAGE:
+        return ("usage", "")
     if title == DISCOVER:
         return ("discover", "")
     if isinstance(title, str) and title in PHYSICAL:
