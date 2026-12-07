@@ -1,0 +1,11 @@
+# External execution gate register
+
+This register is a handoff after #858 and #859. No external job or publication is authorized by committing this file.
+
+- **Dedicated benchmark (#844/#852):** authorized exclusive Linux host, Python 3.12, independently obtained audited wheel hash, pinned Qiskit 2.6.2 and Stim 1.15.0, idle host and recorded affinity. Execute three sessions of review_benchmark_matrix.py using its dedicated mode. Shared CI may only validate smoke. Three circuit families (GHZ, fanout and line graph state) have independently specified Pauli images; identity padding changes gate count without changing logical action. Report setup and replay costs separately and RSS limitations.
+- **IBM (#845):** offline #853 complete. Before any physical submission, require explicit approval of a bounded campaign, confirmation that previously exposed credentials were replaced, fresh read-only quota, operational backend and calibration snapshot. Proposed first phase: three Bell jobs, each four matched PUBs of 128 shots; no automatic retry, stop if receipt or usage cannot be reconciled. GHZ and BV require separate progression decisions. The last read-only snapshot was 598 seconds available; not a current guarantee.
+- **Independent developer evaluation (#855):** five consenting participants, separate exact wheel hashes and clean environments; record completion/time/errors only with consent. Review-first-use-handoff.md and #859 provide the protocol and automated local recovery evidence, not participant data.
+- **Independent scientific review (#854/#846):** supply manuscript-review-v2.md, evidence index, artifact availability manifest and review checklist to a qualified external reviewer. Do not claim independent findings based on internal CI. No IBM credentials required.
+- **Public distribution (#35/R14):** local recovery passed on three platforms. Public name ownership/version, license/provenance, public-shaped metadata and native/interop gates, protected publisher and explicit publication approval remain required. Do not reserve names, upload packages or create public releases as part of rehearsal.
+
+Owner decisions required: authorized host, IBM credential rotation and physical budget, external participants/reviewer, public package identity and license/publisher approval. Do not store credentials or participant personal data here.
