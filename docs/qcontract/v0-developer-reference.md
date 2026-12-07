@@ -2,7 +2,7 @@
 
 This is the local experimental preview, not a released compatibility
 promise. Python 3.12 only in the tested OS matrix. See [install and
-profile guide](v0-preview.md).
+profile guide](v0-preview.md). See the [installed root and member signatures](quality-api-signatures.md) for exact Python 3.12 defaults.
 
 | API | Contract |
 |---|---|
