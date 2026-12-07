@@ -1,5 +1,6 @@
 """Installed core architecture and supported API inventory; no runtime edits."""
-import ast, importlib.metadata as md, inspect, json, sys, time, subprocess, statistics
+import ast, importlib.metadata as md, inspect, json, sys, time, subprocess, statistics, re
+from urllib.parse import urlsplit, unquote
 from pathlib import Path
 import qcontract as qc
 
@@ -17,6 +18,52 @@ def reach(g,k):
 def cycles(g):
     r={k:reach(g,k) for k in g}
     return sorted({tuple(sorted({x for x in r[k] if k in r[x]}|{k})) for k in g if k in r[k]})
+
+ACTIVE_DOCS=("README.md","docs/qcontract/current-profile.md",
+    "docs/qcontract/quality-public-api.md","docs/qcontract/quality-api-signatures.md",
+    "docs/qcontract/quality-optional-profiles.md","docs/qcontract/v0-developer-reference.md",
+    "docs/qcontract/alpha-performance-first-use.md","docs/qcontract/v0-preview.md",
+    "docs/qcontract/v0-alpha-onboarding.md","docs/qcontract/alpha-developer-guide.md",
+    "docs/qcontract/v0-local-release-identity.md")
+def markdown_lines(path):
+    fenced=False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("```"):
+            fenced=not fenced
+            continue
+        if not fenced:yield line
+
+def heading_ids(path):
+    # ATX Markdown headings used by the active guides, GitHub-style slugs.
+    # Not a general Markdown renderer; HTML anchors and external URLs excluded.
+    used=set()
+    for line in markdown_lines(path):
+        match=re.match(r"^#{1,6}\s+(.+?)\s*#*\s*$",line)
+        if not match:continue
+        title=match.group(1).lower()
+        slug=re.sub(r"[^\w\- ]","",title).replace(" ","-")
+        anchor=slug;i=1
+        while anchor in used:anchor=f"{slug}-{i}";i+=1
+        used.add(anchor)
+    return used
+
+def navigation():
+    links=anchors=0
+    for name in ACTIVE_DOCS:
+        path=ROOT/name
+        for line in markdown_lines(path):
+            for raw in re.findall(r"\[[^\]]+\]\(([^)\s]+)\)",line):
+                link=urlsplit(raw)
+                if link.scheme or link.netloc:continue
+                target=(path.parent/unquote(link.path)).resolve() if link.path else path
+                assert target.is_relative_to(ROOT) and target.exists(),(name,raw)
+                links+=1
+                if link.fragment:
+                    assert target.suffix==".md" and unquote(link.fragment) in heading_ids(target),(name,raw)
+                    anchors+=1
+    assert links>=30 and anchors>=4,(links,anchors)
+    return {"documents":len(ACTIVE_DOCS),"local_destinations":links,"heading_anchors":anchors,
+            "scope":"inline local Markdown links and ATX headings; external links excluded"}
 
 def main():
     d=md.distribution("qcontract-p02-core-local")
@@ -82,8 +129,8 @@ def main():
         samples[key]={"samples_ns":a,"median_ns":statistics.median(a)}
     result={"modules":len(modules),"eager_edges":sum(map(len,eager.values())),"all_edges":sum(map(len,full.values())),
             "eager_cycles":cycles(eager),"all_cycles":cycles(full),"optional_imports":{k:sorted(v) for k,v in external.items() if v},
-            "exports":inventory,"documented_exports":len(EXPORTS),"documented_cli_commands":7,"documented_public_members":len(members),"members":members,"startup":samples,
+            "exports":inventory,"documented_exports":len(EXPORTS),"documented_cli_commands":7,"documented_public_members":len(members),"members":members,"navigation":navigation(),"startup":samples,
             "scope":"AST and installed import boundaries; source metrics not proof of all dynamic imports or architecture perfection"}
     Path("quality-architecture-docs.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
-    print(json.dumps({k:result[k] for k in ("modules","eager_edges","all_edges","eager_cycles","all_cycles","documented_exports","documented_cli_commands","documented_public_members")}))
+    print(json.dumps({k:result[k] for k in ("modules","eager_edges","all_edges","eager_cycles","all_cycles","documented_exports","documented_cli_commands","documented_public_members","navigation")}))
 if __name__=="__main__":main()
