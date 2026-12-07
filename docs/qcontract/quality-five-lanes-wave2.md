@@ -1,0 +1,10 @@
+# Quality wave 2 — targeted evidence, no runtime promotion
+
+#868 integrated at 51d28d0ce3ed057a4b50ad0c63241dfb6855503e. #869 exact original head 2ceaf730e0368a4849f747c5ac9da1d5b7cf7613, artifact 16099706104 from run 47907938027: archive SHA-256 verified, Python 3.12.16, 31 matched samples per arm/cell, signed/checkpoint controls passed. Sparse 1024/64 median 9.047353→4.110656 ms (54.6% reduction); dense 37.850116→38.594304 ms (1.97% regression). Private routine, shared runner only.
+
+- #863: public bind.verify and replay timings on six width/checkpoint cells with exact evidence bytes, signed verdicts, tamper, input identity and quota controls. Detached candidate only; retain negative results.
+- #864: reuse existing Beta.2 factory relocation in a staged core-only candidate, no experimental Beta module. Three OS baseline/candidate separate wheels, compare compatibility ledger, root signatures and removal of two contract→authoring imports. No canonical runtime edit or independent architecture sign-off.
+- #867/#866: document 28 declared public methods/properties in addition to 12 root exports and 7 CLI commands; executable first-use and negative examples, installed signature capture, canonical profile links. Dataclass fields, complete submodule reference and independent reader evaluation still separate.
+- #865: durable per-file and archive hashes for original and fresh offline evidence, verified directly from downloaded ZIPs. Three fresh offline JSON files (state contracts, structured-T and application) match original bytes; timing report differs. Run `python research/qpu_ibm/quality_verify_archives.py /path/to/downloaded-zips` with archive filenames in manifest, then extract trusted verified offline original JSONs and run existing quality_science_recompute.py. No credential required for offline verification; archive acquisition may require authorized GitHub access. External review and physical replication remain pending.
+
+Exact-head CI pending for new scripts. This is not 10/10, no claim of end-to-end improvement until public-path results, no new physical jobs.
