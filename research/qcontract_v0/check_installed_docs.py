@@ -32,7 +32,7 @@ def audit_active_docs():
     assert count>=30,count
     md=importlib.metadata.metadata("qcontract-p02-core-local")
     assert md["Version"]=="0.1.0a0"
-    assert md["Requires-Python"]==">=3.12,<3.13"
+    assert set(md["Requires-Python"].split(","))=={">=3.12","<3.13"}
     profile=(ROOT/"docs/qcontract/current-profile.md").read_text(encoding="utf-8")
     assert "qcontract_p02_core_local-0.1.0a0-py3-none-any.whl" in profile
     assert "1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb" in profile
