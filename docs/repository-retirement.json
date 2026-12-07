@@ -1492,6 +1492,7 @@
     ".github/workflows/qcontract-paired-performance.yml",
     ".github/workflows/qcontract-qcec-pilot.yml",
     ".github/workflows/qcontract-quality-five-lanes.yml",
+    ".github/workflows/qcontract-quality-installed-candidates.yml",
     ".github/workflows/qcontract-sdk-application-validation.yml",
     ".github/workflows/qcontract-sdk-o10-parser-profile.yml",
     ".github/workflows/qcontract-stim-pilot.yml",

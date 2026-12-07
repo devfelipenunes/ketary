@@ -1,0 +1,53 @@
+{
+  "schema": "qcontract.quality-science-archive/v1",
+  "runtime": "006e87629329bcc8b3608a7445e5ffb230ca1e9e",
+  "wheel_sha256": "1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb",
+  "archives": [
+    {
+      "id": 15989477633,
+      "run": 47654001109,
+      "sha256": "b972eef1bf2ef1682ef3a7a30ab1cceef713838f7e255101cdb46dc3562b4573",
+      "files": {
+        "qpu-defect-performance.json": "3870d824e3c46b7c1270582c69f05ddb21dd447060203918abc0d26022cbeb84",
+        "qpu-state-contracts.json": "d6ed0a1de36af6e8706a9606eed7043ba8882485d4cf33ef03af126ebf3c56cb"
+      }
+    },
+    {
+      "id": 16072100624,
+      "run": 47845019601,
+      "sha256": "45f2e3889f93bfe3d5fe47d273908b534479cf6d5094616e2c21f952e72b277d",
+      "files": {
+        "qpu-nonclifford-review.json": "fda2ae9f6a3e37097262529aee337602df003a127725b11140d0f804745685f0"
+      }
+    },
+    {
+      "id": 16072507711,
+      "run": 47850432255,
+      "sha256": "52c448e9ee3dfbac5784dca12a27ab3e0bdcf75ad44297653318a7d9dce003f2",
+      "files": {
+        "qpu-application-review.json": "169bac328a227d1952ba12258a9fcd3427c591755678dbefe2ebea4b04770a0e"
+      }
+    },
+    {
+      "id": 15897930221,
+      "run": 47439751648,
+      "sha256": "71d09e2dd9c3dd679074d29bcc12d7d6ddd1cd79bd69816e5b4127bf310cb762",
+      "files": {
+        "qpu-evidence.json": "80ccc6af5e93e264da3960648cdc9730a7249a71f9777b7c8eff0d85b01f1bbd"
+      }
+    },
+    {
+      "id": 16099566950,
+      "run": 47907296294,
+      "sha256": "1512bc6d145986ac4025a08cbc58ce208372b8e113caf006d4cc60954382d69a",
+      "files": {
+        "quality-science.json": "dacaa9c12879139f4f060b1d486d3fab151111716cd18a4c5e94cad45abc16b8",
+        "qpu-defect-performance.json": "3913dbfb86c9bf1f955d5d04614e665fb536c595c3d9cdea2b24939edad785ea",
+        "qpu-state-contracts.json": "d6ed0a1de36af6e8706a9606eed7043ba8882485d4cf33ef03af126ebf3c56cb",
+        "qpu-nonclifford-review.json": "fda2ae9f6a3e37097262529aee337602df003a127725b11140d0f804745685f0",
+        "qpu-application-review.json": "169bac328a227d1952ba12258a9fcd3427c591755678dbefe2ebea4b04770a0e"
+      }
+    }
+  ],
+  "scope": "Computed archive and file SHA-256, ZIP CRC verified locally; fresh #868 state, structured and portfolio payload bytes equal originals; defect/timing file differs. No independent human review or publication."
+}

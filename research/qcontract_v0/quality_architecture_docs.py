@@ -20,7 +20,9 @@ def cycles(g):
 
 def main():
     d=md.distribution("qcontract-p02-core-local")
-    assert d.version=="0.1.0a0"
+    unified=sys.argv[1:]==["--unified"]
+    assert unified or not sys.argv[1:],sys.argv[1:]
+    assert d.version==("0.1.0a0+quality.unified.1" if unified else "0.1.0a0")
     root=Path(qc.__file__).resolve().parent
     assert root.is_relative_to(Path(sys.prefix).resolve())
     modules={p.stem:p for p in root.glob("*.py")}
@@ -48,7 +50,7 @@ def main():
     for k,p in modules.items():walk(ast.parse(p.read_text(encoding="utf-8")),k)
     assert not cycles(eager)
     full={k:eager[k]|lazy[k] for k in modules}
-    assert cycles(full)==[("authoring_pilot","contracts")],cycles(full)
+    assert cycles(full)==([] if unified else [("authoring_pilot","contracts")]),cycles(full)
     assert tuple(qc.__all__)==EXPORTS
     assert not any(x in sys.modules for x in ("qiskit","numpy","_qcontract_native_api","ketary"))
     ref=(ROOT/"docs/qcontract/quality-public-api.md").read_text(encoding="utf-8")
@@ -56,6 +58,22 @@ def main():
     for name in EXPORTS:assert f"| `{name}` |" in ref,name
     for cmd in ("describe","init","check","verify","explain","export","run"):
         assert f"| `{cmd}` |" in ref,cmd
+    members={}
+    for name in EXPORTS:
+        cls=getattr(qc,name)
+        if not inspect.isclass(cls):continue
+        for member,value in vars(cls).items():
+            if member.startswith('_'):continue
+            if isinstance(value,property):signature='property'
+            elif isinstance(value,(classmethod,staticmethod)):signature=str(inspect.signature(getattr(cls,member)))
+            elif inspect.isfunction(value):signature=str(inspect.signature(value))
+            else:continue
+            key=f'{name}.{member}';assert f'| `'+key+'` |' in ref,key
+            members[key]=signature
+    assert len(members)==28,members
+    blocks=ref.split('```python\n')[1:]
+    assert blocks
+    for block in blocks:exec(compile(block.split('```',1)[0],'<quality-docs>','exec'),{})
     samples={}
     for key,code in (("startup","pass"),("import","import qcontract")):
         a=[]
@@ -64,8 +82,8 @@ def main():
         samples[key]={"samples_ns":a,"median_ns":statistics.median(a)}
     result={"modules":len(modules),"eager_edges":sum(map(len,eager.values())),"all_edges":sum(map(len,full.values())),
             "eager_cycles":cycles(eager),"all_cycles":cycles(full),"optional_imports":{k:sorted(v) for k,v in external.items() if v},
-            "exports":inventory,"documented_exports":len(EXPORTS),"documented_cli_commands":7,"startup":samples,
+            "exports":inventory,"documented_exports":len(EXPORTS),"documented_cli_commands":7,"documented_public_members":len(members),"members":members,"startup":samples,
             "scope":"AST and installed import boundaries; source metrics not proof of all dynamic imports or architecture perfection"}
     Path("quality-architecture-docs.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
-    print(json.dumps({k:result[k] for k in ("modules","eager_edges","all_edges","eager_cycles","all_cycles","documented_exports","documented_cli_commands")}))
+    print(json.dumps({k:result[k] for k in ("modules","eager_edges","all_edges","eager_cycles","all_cycles","documented_exports","documented_cli_commands","documented_public_members")}))
 if __name__=="__main__":main()
