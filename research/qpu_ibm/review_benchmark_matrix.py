@@ -1,4 +1,4 @@
-"""Extended benchmark: identity-padded GHZ, multiple independent claims.
+"""Extended benchmark: GHZ, fanout and graph-state circuit families.
 Shared smoke never represents controlled-host measurements."""
 import argparse, hashlib, json, os, random, statistics, subprocess, sys, time
 from pathlib import Path
@@ -15,15 +15,31 @@ def label(n,wires,axis):
     s=["I"]*n
     for w in wires:s[n-1-w]=axis
     return "".join(s)
-def prepare(n,pairs,count,seed):
+def prepare(n,pairs,count,seed,family='ghz'):
     rng=random.Random(seed)
     padding=[]
     for _ in range(pairs):
         w=rng.randrange(n);g=rng.choice(("h","x","z"))
         padding.extend([Operation(g,(w,))]*2)
-    ops=tuple(padding)+(Operation("h",(0,)),)+tuple(Operation("cx",(0,i)) for i in range(1,n))
+    if family=="ghz":
+        body=[Operation("h",(0,))]+[Operation("cx",(0,i)) for i in range(1,n)]
+        labels=[(label(n,(0,),"Z"),"X"*n)]+[(label(n,(i,),"Z"),label(n,(0,i),"Z")) for i in range(1,count)]
+    elif family=="fanout":
+        body=[Operation("cx",(0,i)) for i in range(1,n)]
+        labels=[(label(n,(0,),"X"),"X"*n)]+[(label(n,(i,),"Z"),label(n,(0,i),"Z")) for i in range(1,count)]
+    elif family=="graph_line":
+        body=[Operation("h",(i,)) for i in range(n)]
+        for i in range(n-1):
+            body.extend((Operation("h",(i+1,)),Operation("cx",(i,i+1)),Operation("h",(i+1,))))
+        labels=[]
+        for i in range(count):
+            # Graph-state generators X_i Z_neighbors, derived from CZ H^n.
+            out=list(label(n,tuple(j for j in (i-1,i+1) if 0<=j<n),"Z"))
+            out[n-1-i]="X"
+            labels.append((label(n,(i,),"Z"),"".join(out)))
+    else:raise ValueError("Unknown workload family")
+    ops=tuple(padding)+tuple(body)
     p=ProgramIR(n,ops)
-    labels=[(label(n,(0,),"Z"),"X"*n)]+[(label(n,(i,),"Z"),label(n,(0,i),"Z")) for i in range(1,count)]
     intent=ContractIR(n,tuple(transition(f"claim-{i}",before=a,after=b) for i,(a,b) in enumerate(labels)))
     flow=bind(intent)
     qc=to_qiskit(p);sc=stim.Circuit()
@@ -43,7 +59,7 @@ def prepare(n,pairs,count,seed):
     tasks={"qiskit":lambda:qcheck(qc),"stim_prepared":lambda:scheck(tab),
            "stim_cold":lambda:scheck(sc.to_tableau()),
            "portable":lambda:flow.verify(p),"replay":lambda:flow.replay(p,report.evidence)}
-    return tasks,{"width":n,"gates":len(ops),"padding_pairs":pairs,"claims":count,
+    return tasks,{"family":family,"width":n,"gates":len(ops),"padding_pairs":pairs,"claims":count,
                   "program":p.digest,"contract":intent.digest,"evidence_bytes":len(report.evidence)}
 def peak():
     import resource
@@ -54,7 +70,7 @@ def worker(config,arm):
     before=peak();tasks[arm]();after=peak()
     print(json.dumps({"arm":arm,"setup_peak_bytes":before,"whole_process_peak_bytes":after}))
 def cell(config,repeats):
-    tasks,meta=prepare(*config);rng=random.Random(config[-1])
+    tasks,meta=prepare(*config);rng=random.Random(config[3])
     for f in tasks.values():f()
     raw={k:[] for k in ARMS}
     for _ in range(repeats):
@@ -86,9 +102,9 @@ def main():
         digest=hashlib.sha256(a.wheel.read_bytes()).hexdigest()
         if digest!=a.expected_wheel_sha256:p.error("Wheel hash mismatch")
     else:digest=None
-    cfg=[(2,0,1,42),(8,4,4,42)] if a.smoke else [(n,p,c,42+a.session) for n in (2,8,32,64,128,256,512,1024) for p in (0,32,256) for c in sorted({1,min(8,n),min(32,n)})]
+    cfg=[(n,p,c,42,f) for f in ("ghz","fanout","graph_line") for n,p,c in ((2,0,1),(8,4,4))] if a.smoke else [(n,p,c,42+a.session,f) for f in ("ghz","fanout","graph_line") for n in (2,8,32,64,128,256,512,1024) for p in (0,32,256) for c in sorted({1,min(8,n),min(32,n)})]
     data={"mode":"shared_smoke" if a.smoke else "operator_attested_dedicated_host","session":a.session,
           "wheel_sha256":digest,"environment_before":environment(),"rows":[cell(x,3 if a.smoke else 30) for x in cfg],
-          "environment_after":environment(),"limitations":"Identity-padded GHZ only; claims independent, padding not representative of arbitrary circuits. RSS includes common competitor imports and setup; peak is not incremental allocation. Portable and prepared query are different work. Wheel file hash does not alone attest the installed environment."}
+          "environment_after":environment(),"limitations":"Three analytically specified Clifford circuit families; identity padding varies gate count but is not representative of arbitrary circuits. RSS includes common competitor imports and setup; peak is not incremental allocation. Portable and prepared query are different work. Wheel file hash does not alone attest the installed environment."}
     a.output.write_text(json.dumps(data,indent=2));print({"mode":data["mode"],"cells":len(cfg),"controls":"PASS"})
 if __name__=="__main__":main()
