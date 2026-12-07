@@ -38,8 +38,9 @@ assert verify(mutant, intent)[0].status == "FAIL"
 The example verifies an ideal zero-input property, not arbitrary-input
 equivalence or physical hardware behavior.
 
-- [Performance candidate: clean core first use](docs/qcontract/alpha-performance-first-use.md)
-- [Current Alpha developer guide](docs/qcontract/alpha-developer-guide.md)
+- [Start here: canonical Alpha installation and profile matrix](docs/qcontract/current-profile.md)
+- [Optional performance features](docs/qcontract/alpha-performance-first-use.md)
+- [Developer guide and historical evidence](docs/qcontract/alpha-developer-guide.md)
 - [Local release identity](docs/qcontract/v0-local-release-identity.md)
 - [Five-minute first exercise](docs/qcontract/first-contract.md)
 - [Installation and capabilities](docs/qcontract/v0-alpha-onboarding.md)
