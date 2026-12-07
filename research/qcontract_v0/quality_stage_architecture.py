@@ -6,7 +6,7 @@ def run(args,*,cwd=ROOT):
 def main():
     with tempfile.TemporaryDirectory(prefix="qc-architecture-") as td:
         tmp=pathlib.Path(td)
-        stage=tmp/"candidate"
+        stage=tmp/"candidate-source"
         run([sys.executable,ROOT/"research/qcontract_v0/beta_stage_candidate.py",stage,"--variant","simplified"])
         (stage/"src/qcontract/experimental_beta.py").unlink()
         meta=stage/"pyproject.toml";s=meta.read_text(encoding="utf-8")
