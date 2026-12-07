@@ -98,15 +98,20 @@ def main():
     a=p.parse_args()
     if a.worker:return worker(a.worker,a.profile,a.session)
     assert sys.version_info[:2]==(3,12)
-    profiles=("baseline","replay","serialize","combined") if sys.platform=="linux" else ("baseline","combined")
+    profiles=("baseline","replay","serialize","combined","unified") if sys.platform=="linux" else ("baseline","combined","unified")
     with tempfile.TemporaryDirectory(prefix="qc-installed-candidates-") as td:
         tmp=Path(td);envs={};wheels={}
         for profile in profiles:
             work=tmp/profile;work.mkdir();src=work/"source"
-            shutil.copytree(ROOT/"packages/qcontract-core",src)
+            if profile=="unified":
+                run([sys.executable,ROOT/"research/qcontract_v0/beta_stage_candidate.py",src,"--variant","simplified"],work)
+                (src/"src/qcontract/experimental_beta.py").unlink()
+                once(src/"pyproject.toml",'version = "0.1.0a0+beta.2"','version = "0.1.0a0"')
+            else:
+                shutil.copytree(ROOT/"packages/qcontract-core",src)
             pkg=src/"src/qcontract"
-            if profile in ("replay","combined"):once(pkg/"portable_clifford.py",REPLAY_OLD,REPLAY_NEW)
-            if profile in ("serialize","combined"):once(pkg/"models.py",JSON_OLD,JSON_NEW)
+            if profile in ("replay","combined","unified"):once(pkg/"portable_clifford.py",REPLAY_OLD,REPLAY_NEW)
+            if profile in ("serialize","combined","unified"):once(pkg/"models.py",JSON_OLD,JSON_NEW)
             if profile!="baseline":once(src/"pyproject.toml",'version = "0.1.0a0"',f'version = "0.1.0a0+quality.{profile}.1"')
             dest=work/"wheel";dest.mkdir()
             run([sys.executable,"-m","pip","wheel","--no-build-isolation","--no-index","--no-deps","-w",dest,src],work)
@@ -130,12 +135,27 @@ def main():
         assert all(r["ledger"]==baseline for v in results.values() for r in v)
         # Existing installed preview suite, not a substitute for complete
         # cross-platform release qualification. Keep test dependency outside core.
-        for profile in ("baseline","combined"):
+        architecture={}
+        for profile in ("baseline","unified"):
+            exe=envs[profile]
+            work=tmp/profile
+            args=[exe,"-I",ROOT/"research/qcontract_v0/quality_architecture_docs.py"]
+            if profile=="unified":args.append("--unified")
+            run(args,work)
+            arch=json.loads((work/"quality-architecture-docs.json").read_text(encoding="utf-8"))
+            ledger=json.loads(run([exe,"-I",ROOT/"research/qcontract_v0/beta_qualify_architecture.py"],work,capture=True))
+            run([exe,"-I",ROOT/"research/qcontract_v0/quality_signature_gate.py"],work)
+            architecture[profile]={"graph":arch,"factory_ledger":ledger}
+        assert architecture["baseline"]["factory_ledger"]==architecture["unified"]["factory_ledger"]
+        assert architecture["baseline"]["graph"]["exports"]==architecture["unified"]["graph"]["exports"]
+        assert architecture["baseline"]["graph"]["members"]==architecture["unified"]["graph"]["members"]
+        assert architecture["unified"]["graph"]["all_cycles"]==[]
+        for profile in ("baseline","combined","unified"):
             exe=envs[profile]
             run([exe,"-m","pip","install","pytest==8.3.5"],tmp/profile)
             run([exe,"-I","-m","pytest","--import-mode=importlib","-q",ROOT/"docs/qcontract/preview_examples",
                 "--junitxml="+str(ROOT/f"quality-candidate-{profile}.xml")],tmp/profile)
         (ROOT/"quality-installed-candidates.json").write_text(json.dumps({"profiles":profiles,"wheels":wheels,
-             "sessions":results,"ledger_equal":True,"ledger_rows":len(baseline),"scope":"actual separate installed wheels, shared runner; no runtime promotion, unsupported-input policy and full release qualification separate"},indent=2),encoding="utf-8")
+             "sessions":results,"architecture":architecture,"ledger_equal":True,"ledger_rows":len(baseline),"scope":"actual separate installed wheels, shared runner; no runtime promotion, unsupported-input policy and full release qualification separate"},indent=2),encoding="utf-8")
         print(json.dumps({"profiles":profiles,"ledger_rows":len(baseline),"sessions":3,"installed_suite":"PASS"}))
 if __name__=="__main__":main()

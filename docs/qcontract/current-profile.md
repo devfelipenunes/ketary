@@ -21,3 +21,5 @@ If pip rejects the Python version, create a fresh Python 3.12 environment. If th
 Version policy: the frozen local core is 0.1.0a0, experimental and not a stable API promise. Beta wheels are separate. Do not claim public registry availability, a coordinated public version or support for other Python versions until the release decision is recorded.
 
 For the supported root exports, methods, CLI and executable examples, see [public API inventory](quality-public-api.md).
+
+See [optional and experimental profiles](quality-optional-profiles.md) for prerequisites, routing and failure boundaries. The separate quality candidate is not the recommended frozen wheel.
