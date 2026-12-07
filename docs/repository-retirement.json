@@ -1472,6 +1472,7 @@
     ".github/workflows/native-dependency-audit.yml",
     ".github/workflows/qcontract-acceptance-traceability.yml",
     ".github/workflows/qcontract-alpha.yml",
+    ".github/workflows/qcontract-beta-research.yml",
     ".github/workflows/qcontract-canonical-core.yml",
     ".github/workflows/qcontract-comparative-b1.yml",
     ".github/workflows/qcontract-comparative-pilots.yml",
@@ -1480,6 +1481,7 @@
     ".github/workflows/qcontract-dx-calibration.yml",
     ".github/workflows/qcontract-external-corpus.yml",
     ".github/workflows/qcontract-four-fronts-science.yml",
+    ".github/workflows/qcontract-frq-audit.yml",
     ".github/workflows/qcontract-integrated-evidence.yml",
     ".github/workflows/qcontract-lean-pilot.yml",
     ".github/workflows/qcontract-local-identity.yml",
@@ -1489,6 +1491,7 @@
     ".github/workflows/qcontract-next-session.yml",
     ".github/workflows/qcontract-paired-performance.yml",
     ".github/workflows/qcontract-qcec-pilot.yml",
+    ".github/workflows/qcontract-quality-five-lanes.yml",
     ".github/workflows/qcontract-sdk-application-validation.yml",
     ".github/workflows/qcontract-sdk-o10-parser-profile.yml",
     ".github/workflows/qcontract-stim-pilot.yml",
@@ -1498,8 +1501,6 @@
     ".github/workflows/qcontract-v0-preview.yml",
     ".github/workflows/qcontract-v0-qasm.yml",
     ".github/workflows/qcontract-variational-natural-flow.yml",
-    ".github/workflows/qcontract-frq-audit.yml",
-    ".github/workflows/qcontract-beta-research.yml",
     ".github/workflows/qpu-ibm-research.yml"
   ],
   "scope": "Candidate only; current QContract package sources unchanged. No namespace replacement, remote branch deletion, merge, release or history rewrite. Required-check configuration not readable."
