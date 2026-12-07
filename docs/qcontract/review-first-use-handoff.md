@@ -15,3 +15,5 @@ Record installation success, time to first valid contract, errors, API discovery
 
 ## Distribution controls
 Use Python 3.12; unsupported Python should fail metadata admission. Check wheel RECORD and hash; no untrusted same-name index packages. Keep staged Beta and frozen Alpha isolated. For rollback, discard venv and recreate from exact retained wheel. Review R14 distribution gates before any registry action; separate owner authorization is required.
+
+Automated profile rehearsal: see [local distribution and recovery](review-local-distribution-rehearsal.md). It is not a human participant result.
