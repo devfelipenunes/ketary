@@ -1,11 +1,46 @@
 """Execute the independent documentation in its own installed environment."""
 import importlib.util
+import importlib.metadata
+import re
+from urllib.parse import urlsplit, unquote
 from pathlib import Path
 import sys
 import subprocess
 import qcontract as qc
 
 ROOT=Path(__file__).resolve().parents[2]
+
+ACTIVE_DOCS=("README.md","docs/qcontract/current-profile.md",
+    "docs/qcontract/alpha-developer-guide.md","docs/qcontract/alpha-performance-first-use.md",
+    "docs/qcontract/v0-preview.md","docs/qcontract/v0-alpha-onboarding.md",
+    "docs/qcontract/v0-local-release-identity.md","docs/qcontract/alpha-closure-handoff.md")
+
+def audit_active_docs():
+    count=0
+    for name in ACTIVE_DOCS:
+        path=ROOT/name
+        text=path.read_text(encoding="utf-8")
+        # Local Markdown destinations only; external links and anchor semantics
+        # are outside this offline check.
+        for raw in re.findall(r"\[[^\]]+\]\(([^)\s]+)\)",text):
+            link=urlsplit(raw)
+            if link.scheme or link.netloc or not link.path:continue
+            target=(path.parent/unquote(link.path)).resolve()
+            assert target.is_relative_to(ROOT), (name,raw)
+            assert target.exists(), (name,raw)
+            count+=1
+    assert count>=30,count
+    md=importlib.metadata.metadata("qcontract-p02-core-local")
+    assert md["Version"]=="0.1.0a0"
+    assert set(md["Requires-Python"].split(","))=={">=3.12","<3.13"}
+    profile=(ROOT/"docs/qcontract/current-profile.md").read_text(encoding="utf-8")
+    assert "qcontract_p02_core_local-0.1.0a0-py3-none-any.whl" in profile
+    assert "1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb" in profile
+    for name in ("README.md","docs/qcontract/v0-alpha-onboarding.md",
+                 "docs/qcontract/v0-preview.md","docs/qcontract/alpha-developer-guide.md",
+                 "docs/qcontract/alpha-performance-first-use.md"):
+        assert "current-profile.md" in (ROOT/name).read_text(encoding="utf-8"),name
+    print(f"Active documentation: {count} local link destinations; installed identity matched")
 
 def main():
     assert sys.flags.isolated
@@ -19,6 +54,7 @@ def main():
         ns={}
         for block in blocks:
             exec(compile(block.split("```",1)[0],name,"exec"),ns)
+    audit_active_docs()
     help_text=subprocess.check_output([sys.executable,"-I","-m","qcontract.preview_cli","--help"],text=True)
     assert help_text.startswith("usage: qcontract "),help_text
     assert "qcontract-preview" not in help_text
