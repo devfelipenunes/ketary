@@ -3,7 +3,7 @@
 Use Python 3.12. This is an internal review candidate, not a published
 release. The independent core distribution is
 qcontract-p02-core-local 0.1.0a0, imported as qcontract. Native and Lean
-profiles are separate and not required. Use the trusted exact wheel from
+profiles are separate and not required. Use the [canonical current profile](current-profile.md) to select the trusted exact wheel. The original qualification is
 [qualification 47209906746](https://github.com/devfelipenunes/ketary/actions/runs/47209906746)
 (source 006e87629329bcc8b3608a7445e5ffb230ca1e9e). Verify SHA-256
 1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb.

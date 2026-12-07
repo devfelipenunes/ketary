@@ -13,3 +13,9 @@ Status: internal qualification, no public release. The #820 runtime candidate (0
 Default verification is not a general non-Clifford verifier. Unsupported and inconclusive are never acceptance. Evidence integrity is not publisher authenticity. Numerical execution is not proof.
 
 For installation use only the `qcontract_p02_core_local-0.1.0a0-py3-none-any.whl` file inside the candidate bundle. Do not install the other two wheels for the independent core. Python 3.13 is rejected by package metadata; use Python 3.12. Historical guides are retained as evidence; installation identity is governed by this page and exact qualification artifacts. Public package identity and release still require approval. External first-use study remains open.
+
+## Troubleshooting
+
+If pip rejects the Python version, create a fresh Python 3.12 environment. If the wheel SHA-256 differs, stop and obtain the audited artifact rather than bypassing the check. If import or CLI resolution points at a retired/native profile, recreate the independent environment and install the exact core wheel only. If a mathematical check returns FAIL, UNSUPPORTED or INCONCLUSIVE, do not execute on the strength of that report; inspect the admitted scope and budget in the developer guide. Never treat evidence identity as publisher authenticity.
+
+Version policy: the frozen local core is 0.1.0a0, experimental and not a stable API promise. Beta wheels are separate. Do not claim public registry availability, a coordinated public version or support for other Python versions until the release decision is recorded.

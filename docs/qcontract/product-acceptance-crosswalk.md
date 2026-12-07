@@ -85,3 +85,15 @@ This is a conservative engineering desk review, not independent sign-off. All 60
 | W12.01, W12.02, W12.05 | Local identities, three-platform wheel closure and scoped OSV now qualified; governance, legal/provenance, owner limits and registry decisions remain. |
 
 Counts: {"partial":39,"verified":14,"external":5,"pending":2}. No new approval, no scope change, no external evaluation. Review retirement manifest and required checks separately before promotion.
+
+## Final local Alpha scope disposition — owner review requested
+
+This is a proposed scope reconciliation for #258/#35, not a change to the preceding 60 historical dispositions or independent sign-off. All 60 IDs occur once in the following routing. The reviewed local core remains the bounded 0.1.0a0 wheel; optional native, Beta and research profiles are separate. Main after #861 passed 7/7, exact candidate 13/13; #786/#787/#855 internal gates closed. #842 final automated documentation check is pending qualification. The 14 verified historical clauses stay verified; partial clauses below may have qualified **local** evidence, but their full original acceptance remains unchanged.
+
+- **Existing verified scope (14):** W01.02, W02.01, W03.02, W04.01, W04.03, W05.05, W06.02, W07.01, W07.04, W08.01, W08.04, W09.01, W09.02, W10.03. Preserve direct tests and exact evidence.
+- **Bounded core engineering evidence and final scope review (20):** W01.01, W01.03, W01.04, W02.02, W02.03, W02.04, W03.05, W04.02, W04.04, W04.05, W05.02, W05.03, W06.01, W06.04, W06.05, W08.02, W09.03, W09.04, W11.01, W11.04. Reference frozen installed matrix, admission/replay tests, documentation and local recovery. No implication of stable API, native-wide evidence or complete migration.
+- **Proposed research/optional-profile deferral (15):** W02.05, W03.01, W03.03, W03.04, W05.01, W05.04, W06.03, W07.02, W07.03, W07.05, W08.03, W08.05, W10.02, W10.05, W01.05. Remaining clauses span formal embedding, general composition, cost selection, native/target execution, broad comparison and independent onboarding; retain existing relevant issue acceptance, including #100/#165 when applicable. Do not label as done.
+- **Controlled performance / external evaluation (6):** W10.01, W09.05, W10.04, W11.02, W11.03, W11.05. Matched shared-runner evidence is not dedicated-host evidence, independent reviewer or human/agent trial results. Owner-approved deferral only where existing policy permits; #788 cannot be called independent sign-off without a human reviewer.
+- **Release governance (5):** W12.01, W12.02, W12.03, W12.04, W12.05. Exact local wheel and rollback qualified. Remaining rights/notices, protected checks, scope approval, release identity/provenance and explicit publication decision in #35. No tag, registry action or distribution authorization.
+
+The routing is an engineering proposal, not owner approval. No historical requirement is silently removed. Stop feature development; finish the existing acceptance decision and external requirements or explicitly record permissible deferrals. No new product front.
