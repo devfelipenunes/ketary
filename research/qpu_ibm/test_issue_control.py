@@ -1,6 +1,15 @@
 import unittest
 from issue_control import admit, OWNER_ID, REPOSITORY, DISCOVER, PHYSICAL, USAGE
 
+from read_usage import filtered_usage
+
+class UsageTest(unittest.TestCase):
+    def test_minimized(self):
+        self.assertEqual(filtered_usage({"instance_id":"private","token":"private","usage_remaining_seconds":12,"usage_consumed_ru":0.2,"usage_limit_reached":False}),{"usage_remaining_seconds":12,"usage_consumed_ru":0.2,"usage_limit_reached":False})
+    def test_invalid(self):
+        self.assertEqual(filtered_usage({"usage_remaining_seconds":float("nan"),"usage_consumed_seconds":-1,"usage_limit_seconds":True}),{})
+        with self.assertRaises(ValueError):filtered_usage([])
+
 class GateTest(unittest.TestCase):
     def call(self, title=DISCOVER, author=OWNER_ID, sender=OWNER_ID, action="opened",
              actor_id=OWNER_ID, repository=REPOSITORY, ref="refs/heads/main",
