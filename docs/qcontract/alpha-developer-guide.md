@@ -6,23 +6,7 @@ QContract is a Python Contract-First SDK for defining mathematical properties, i
 
 ## 1. Install offline
 
-Python 3.12 (Linux, Windows, macOS). Obtain the core wheel from the reviewed [Alpha CI run](https://github.com/devfelipenunes/ketary/actions/runs/47109709145). Core-only distribution, no mandatory Qiskit, NumPy or native engine. Do not install a similarly named package from an index.
-
-Filename: `qcontract_p02_core_local-0.1.0a0-py3-none-any.whl`
-
-SHA-256: `d1a439909285da53cc5906c558e45f711847b1eff04eba5b0cd548f5ab33c1ab`
-
-Use a trusted independent copy of this hash. Confirm with `sha256sum` on Linux, `shasum -a 256` on macOS or `Get-FileHash -Algorithm SHA256` in PowerShell. Create a fresh environment:
-
-```sh
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install --no-index --no-deps ./qcontract_p02_core_local-0.1.0a0-py3-none-any.whl
-python -m pip check
-qcontract describe
-```
-
-On Windows use `py -3.12 -m venv .venv` and `.venv\Scripts\Activate.ps1`, or the venv Python directly. Python 3.13 is not supported by package metadata.
+Follow the [canonical Alpha installation and profile matrix](current-profile.md). The wheel from run 47109709145 and hash d1a439909285da53cc5906c558e45f711847b1eff04eba5b0cd548f5ab33c1ab are historical #805 evidence, not the recommended current wheel. Do not mix hashes or packages. The remaining benchmark references are historical snapshots.
 
 ## 2. Contract-first workflow
 
