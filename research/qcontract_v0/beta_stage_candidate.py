@@ -26,7 +26,7 @@ if args.variant=="simplified":
     a=once(a,"def _observable(value:Observable|str)->Observable:\n    return Observable.from_label(value) if type(value) is str else value\n\n","")
     a=once(a,'return Claim(name,"transition",_observable(after),_observable(before))','return _transition_claim(name,before=before,after=after)')
     a=once(a,'return Claim(name,"state-eigen",_observable(observable))','return _state_eigen_claim(name,observable=observable)')
-    contracts.write_text(c,encoding="utf-8");author.write_text(a,encoding="utf-8")
+    contracts.write_text(c,encoding="utf-8",newline="\n");author.write_text(a,encoding="utf-8",newline="\n")
 p=target/"pyproject.toml"
 version="0.1.0a0+beta.2" if args.variant=="simplified" else "0.1.0a0+beta.1"
-p.write_text(once(p.read_text(encoding="utf-8"),'version = "0.1.0a0"',f'version = "{version}"'),encoding="utf-8")
+p.write_text(once(p.read_text(encoding="utf-8"),'version = "0.1.0a0"',f'version = "{version}"'),encoding="utf-8",newline="\n")
