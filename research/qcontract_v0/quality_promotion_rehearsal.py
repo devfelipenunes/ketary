@@ -70,6 +70,8 @@ def main():
         run([exe,"-I",ROOT/"research/qcontract_v0/quality_signature_gate.py"],work)
         run([exe,"-I",ROOT/"research/qcontract_v0/quality_architecture_docs.py","--unified"],work)
         run([exe,"-I",ROOT/"research/qcontract_v0/quality_dx.py"],work)
+        run([exe,"-I",ROOT/"research/qcontract_v0/check_installed_docs.py"],work)
+        assert records["unified"]["sha256"]=="0804fe690587a3bbd13c506bc251202a8ce4677ca2f90e6ed7e81df8f6f05a26"
         uninstall()
         restored=install("baseline",BASE)
         backward=exchange(RECEIVE,updated)

@@ -6,6 +6,9 @@ on:
       - 'research/qcontract_v0/quality_signature_gate.py'
       - 'research/qcontract_v0/quality_promotion_rehearsal.py'
       - 'research/qcontract_v0/quality_compare_promotion.py'
+      - 'research/qcontract_v0/quality_build_local.py'
+      - 'research/qcontract_v0/check_installed_docs.py'
+      - 'docs/qcontract/current-profile.md'
       - 'research/qcontract_v0/beta_stage_candidate.py'
       - 'docs/qcontract/quality-api-signatures.md'
       - 'packages/qcontract-core/**'
@@ -73,6 +76,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install setuptools==80.9.0 wheel==0.45.1 packaging==25.0
       - run: python research/qcontract_v0/quality_promotion_rehearsal.py
+      - run: python research/qcontract_v0/quality_build_local.py local-quality-wheel
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: quality-promotion-rehearsal-${{ matrix.os }}
