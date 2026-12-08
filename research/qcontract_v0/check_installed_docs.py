@@ -36,8 +36,12 @@ def audit_active_docs():
     profile=(ROOT/"docs/qcontract/current-profile.md").read_text(encoding="utf-8")
     assert "qcontract_p02_core_local-0.1.0a0-py3-none-any.whl" in profile
     assert "1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb" in profile
-    assert "qcontract_p02_core_local-0.1.0a0+quality.unified.1-py3-none-any.whl" in profile
-    assert "0804fe690587a3bbd13c506bc251202a8ce4677ca2f90e6ed7e81df8f6f05a26" in profile
+    recommendation=profile.split("\n\n",2)[1]
+    assert "qcontract_p02_core_local-0.1.0a0+quality.unified.1-py3-none-any.whl" in recommendation
+    assert "0804fe690587a3bbd13c506bc251202a8ce4677ca2f90e6ed7e81df8f6f05a26" in recommendation
+    assert "recommended independent local wheel" in recommendation
+    assert "recommended frozen core" not in recommendation
+    assert "## Rollback and native baseline" in profile
     first_use=(ROOT/"docs/qcontract/alpha-performance-first-use.md").read_text(encoding="utf-8")
     assert "qcontract_p02_core_local-0.1.0a0+quality.unified.1-py3-none-any.whl" in first_use and "0804fe690587a3bbd13c506bc251202a8ce4677ca2f90e6ed7e81df8f6f05a26" in first_use
     assert "qcontract_p02_core_local-0.1.0a0-py3-none-any.whl" not in first_use
