@@ -1,19 +1,20 @@
 # QContract core Alpha — first use and performance options
 
-Use Python 3.12. This is an internal review candidate, not a published
-release. The independent core distribution is
-qcontract-p02-core-local 0.1.0a0, imported as qcontract. Native and Lean
-profiles are separate and not required. Use the [canonical current profile](current-profile.md) to select the trusted exact wheel. The original qualification is
-[qualification 47209906746](https://github.com/devfelipenunes/ketary/actions/runs/47209906746)
-(source 006e87629329bcc8b3608a7445e5ffb230ca1e9e). Verify SHA-256
-1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb.
-Do not substitute an older native wheel or download an unverified package.
+Use Python 3.12. This is an internally qualified local Alpha, not a published release. Use the [canonical current profile](current-profile.md) for the exact optimized wheel and its hash. Native and Lean profiles remain separate. The original baseline remains available for rollback.
+
+To reproduce the optimized wheel locally from the pinned reviewed checkout, use a dedicated build environment with Python 3.12 and setuptools==80.9.0, wheel==0.45.1, packaging==25.0. Run:
+
+```sh
+python research/qcontract_v0/quality_build_local.py dist
+````
+
+This uses the reviewed deterministic staging process, without changing the frozen source tree. It rejects unexpected output bytes and never publishes. Install only the resulting wheel with SHA-256 0804fe690587a3bbd13c506bc251202a8ce4677ca2f90e6ed7e81df8f6f05a26. Use a separate runtime venv (the build tools are not runtime dependencies).
 
 Linux/macOS (from the extracted wheel directory):
 
 ```sh
 python3.12 -m venv .venv
-.venv/bin/python -m pip install --no-index --no-deps qcontract_p02_core_local-0.1.0a0-py3-none-any.whl
+.venv/bin/python -m pip install --no-index --no-deps qcontract_p02_core_local-0.1.0a0+quality.unified.1-py3-none-any.whl
 .venv/bin/python -m pip check
 .venv/bin/qcontract --help
 ```
@@ -22,7 +23,7 @@ Windows PowerShell:
 
 ```powershell
 py -3.12 -m venv .venv
-.venv\Scripts\python.exe -m pip install --no-index --no-deps qcontract_p02_core_local-0.1.0a0-py3-none-any.whl
+.venv\Scripts\python.exe -m pip install --no-index --no-deps qcontract_p02_core_local-0.1.0a0+quality.unified.1-py3-none-any.whl
 .venv\Scripts\python.exe -m pip check
 .venv\Scripts\qcontract.exe --help
 ```

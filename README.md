@@ -8,13 +8,13 @@ verification, not a general hardware or production correctness guarantee.
 
 ## Start here: local Alpha candidate
 
-Use Python 3.12 and the [canonical audited Alpha wheel](docs/qcontract/current-profile.md). For development only, build the independent core from this exact checkout with:
+Use Python 3.12 and the [canonical audited Alpha wheel](docs/qcontract/current-profile.md). For development of the frozen rollback baseline only, build the independent core from this checkout with:
 
 ```sh
 python -m pip wheel --no-deps --wheel-dir dist ./packages/qcontract-core
 ```
 
-Create a fresh virtual environment and install the exact reviewed wheel
+For the optimized local recommendation follow the deterministic build and hash verification instructions on the canonical profile page. Create a fresh virtual environment and install the exact reviewed wheel
 by path with `python -m pip install --no-index --no-deps <wheel-path>`.
 No Qiskit, NumPy or Rust is required for this first exercise.
 

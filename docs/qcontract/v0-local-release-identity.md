@@ -8,7 +8,8 @@ decision; those require owner approval and availability/license checks.
 
 | Profile | Local distribution | Version | Import |
 |---|---|---|---|
-| Independent Python core | qcontract-p02-core-local | 0.1.0a0 | qcontract |
+| Independent Python core (optimized local) | qcontract-p02-core-local | 0.1.0a0+quality.unified.1 | qcontract |
+| Frozen rollback and native-bundle core | qcontract-p02-core-local | 0.1.0a0 | qcontract |
 | Optional native verifier | qcontract-p02-native-local | 0.1.0a3 | _qcontract_native_api |
 | Private extension | qcontract-native-alpha-local | 0.1.0 | qcontract_native_alpha |
 
@@ -39,3 +40,5 @@ explicit owner-approved deferral where the existing roadmap permits it.
 The local packaging dry-run does not waive external gates. Do not tag,
 publish, reserve a package name, upload a wheel or announce a release
 without separate owner authorization.
+
+The optimized local recommendation is hash-pinned in [current profile](current-profile.md). The original source and wheel remain unchanged. This decision does not replace the qualified native bundle or approve a public release.

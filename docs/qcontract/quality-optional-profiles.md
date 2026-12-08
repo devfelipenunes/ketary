@@ -1,6 +1,6 @@
 # Optional and experimental profiles
 
-Start with the [frozen local core](current-profile.md), [root API](quality-public-api.md), and [exact signatures](quality-api-signatures.md). Python 3.12; no mandatory external dependencies in the independent core. Optional profiles are not alternate public package names.
+Start with the [qualified local core](current-profile.md), [root API](quality-public-api.md), and [exact signatures](quality-api-signatures.md). Python 3.12; no mandatory external dependencies in the independent core. Optional profiles are not alternate public package names.
 
 | Profile | Entry and prerequisites | Guarantees and boundary |
 |---|---|---|

@@ -1,6 +1,6 @@
-# Frozen local Alpha — supported public export and CLI inventory
+# Local Alpha — supported public export and CLI inventory
 
-Use the [canonical installed profile](current-profile.md). Experimental local 0.1.0a0, Python 3.12, no stable public registry or ABI promise. The root exports below are the explicit `qcontract.__all__` surface. The reference describes additional methods and opt-in modules in [developer reference](v0-developer-reference.md); not every experimental module is a supported root export.
+Use the [canonical installed profile](current-profile.md). Experimental local 0.1.0a0 and 0.1.0a0+quality.unified.1, Python 3.12, no stable public registry or ABI promise. The root exports below are the explicit `qcontract.__all__` surface. The reference describes additional methods and opt-in modules in [developer reference](v0-developer-reference.md); not every experimental module is a supported root export.
 
 | Root symbol | Purpose and constraints |
 |---|---|

@@ -1,6 +1,6 @@
-# Installed core API signatures — 0.1.0a0
+# Installed core API signatures — frozen and optimized local Alpha
 
-Canonical [public root inventory](quality-public-api.md) and [developer reference](v0-developer-reference.md). Exact signatures from installed qualification artifact 16100595346 (run 47909604335), 12 root exports and 28 declared class methods/properties. This is not a stable API promise. Names, annotations and defaults below reflect Python 3.12 inspection rather than new overloads. Optional experimental modules have separate contracts.
+Canonical [public root inventory](quality-public-api.md) and [developer reference](v0-developer-reference.md). Exact signatures from installed qualification artifact 16100595346 (run 47909604335), 12 root exports and 28 declared class methods/properties. This is not a stable API promise. Names, annotations and defaults below reflect Python 3.12 inspection rather than new overloads. The optimized local wheel preserves all signatures exactly, as checked in #872 and #875. Optional experimental modules have separate contracts.
 
 ## Signature ledger
 
