@@ -26,7 +26,7 @@ JSON_NEW='''    def to_json(self):
 def once(path,old,new):
     s=path.read_text(encoding="utf-8")
     if s.count(old)!=1:raise RuntimeError(f"unexpected source {path.name}")
-    path.write_text(s.replace(old,new,1),encoding="utf-8")
+    path.write_text(s.replace(old,new,1),encoding="utf-8",newline="\n")
 def run(args,cwd,*,capture=False):
     p=subprocess.run([str(x) for x in args],cwd=cwd,text=True,check=True,timeout=480,
                      stdout=subprocess.PIPE if capture else None)

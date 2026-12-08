@@ -25,6 +25,9 @@ def main():
         once(stage/"pyproject.toml",'version = "0.1.0a0+beta.2"',f'version = "{NEW}"')
         once(stage/"src/qcontract/portable_clifford.py",REPLAY_OLD,REPLAY_NEW)
         once(stage/"src/qcontract/models.py",JSON_OLD,JSON_NEW)
+        for name in CHANGES:
+            assert b"\r\n" not in (stage/"src"/name).read_bytes(),name
+        assert b"\r\n" not in (stage/"pyproject.toml").read_bytes()
         wheels={}
         records={}
         for label,src,version in (("baseline",ROOT/"packages/qcontract-core",BASE),("unified",stage,NEW)):
@@ -71,7 +74,10 @@ def main():
         restored=install("baseline",BASE)
         backward=exchange(RECEIVE,updated)
         assert restored==baseline
-        result={"baseline":records["baseline"],"candidate":records["unified"],"changed_runtime_files":sorted(changed),
+        # Member hashes diagnose any cross-platform difference; never rewrite executable bytes in ZIP normalization.
+        with zipfile.ZipFile(wheels["unified"]) as z:
+            member_hashes={n:hashlib.sha256(z.read(n)).hexdigest() for n in sorted(z.namelist())}
+        result={"candidate_members":member_hashes,"baseline":records["baseline"],"candidate":records["unified"],"changed_runtime_files":sorted(changed),
                 "forward":forward["rows"],"backward":backward["rows"],"identical_exchange_files":files(original),
                 "candidate_smoke":candidate,"rollback_smoke":restored,"corrupt_record_rejected":True,"rollback":"PASS",
                 "scope":"local promotion rehearsal only, exact normalized rollback wheel; no recommendation switch or public publication"}
