@@ -5,6 +5,7 @@ on:
       - '.github/workflows/qcontract-lean-supported-profile.yml'
       - 'docs/qcontract/lean-supported-profile.md'
       - 'research/qcontract_lean/**'
+      - 'research/qcontract_v0/build_lean_source.sh'
       - 'packages/qcontract-core/**'
       - 'research/qcontract_v0/lean_acceptance_cli.py'
       - 'research/qcontract_v0/qualify_lean_acceptance_cli.py'
@@ -20,6 +21,7 @@ on:
       - 'research/qcontract_v0/lean_acceptance_cli.py'
       - 'research/qcontract_v0/qualify_lean_package.py'
       - 'research/qcontract_lean/**'
+      - 'research/qcontract_v0/build_lean_source.sh'
       - 'packages/qcontract-core/**'
   workflow_dispatch:
 permissions:
@@ -92,13 +94,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH=.
-          mkdir -p native-build
-          lean --version | tee native-build/toolchain.txt
-          for mod in LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary TraceBoundary JsonTrace PackedRefinement PackedCertificate VerdictBoundary VerifyCli; do
-            lean -o "$mod.olean" "$mod.lean" 2>&1 | tee "native-build/$mod.audit"
-            lean -c "native-build/$mod.c" "$mod.lean"
-            leanc -O2 -c "native-build/$mod.c" -o "native-build/$mod.o"
-          done
+          bash "$GITHUB_WORKSPACE/research/qcontract_v0/build_lean_source.sh" --staged "$PWD"
           grep -q 'boundedReplay_pass' native-build/VerifyCli.audit
           grep -q 'boundedReplay_fail' native-build/VerifyCli.audit
           python - <<'PY'
@@ -144,7 +140,6 @@ jobs:
           find "$(lean --print-prefix)" -maxdepth 4 -type f \( -iname '*license*' -o -iname '*notice*' -o -iname '*copying*' \) -print | sort | tee native-build/toolchain-notice-paths.txt
           while IFS= read -r notice; do sha256sum "$notice"; done < native-build/toolchain-notice-paths.txt > native-build/toolchain-notice-hashes.txt
           leanc --print-ldflags | tee native-build/compiler-link-flags.txt
-          leanc -O2 -Wl,-Map,native-build/checker-link.map -o native-build/qcontract-verify native-build/*.o
           test -s native-build/checker-link.map
           readelf -d native-build/qcontract-verify | tee native-build/elf-dynamic.txt
           readelf --version-info native-build/qcontract-verify > native-build/elf-versions.txt
@@ -167,7 +162,6 @@ jobs:
           (cd native-build/license-evidence; find . -type f -print0 | sort -z | xargs -0 sha256sum) > native-build/license-evidence.sha256
           (cd native-build/license-evidence; sha256sum -c ../license-evidence.sha256)
           printf '%s\n' 'Evidence only: linked static components and LGPL obligations require review; no redistribution clearance.' > native-build/redistribution-status.txt
-          strip --strip-all native-build/qcontract-verify
           sha256sum native-build/qcontract-verify | tee native-build/binary.sha256
           ldd native-build/qcontract-verify | tee native-build/linked-libraries.txt
           echo "QCONTRACT_LEAN_BINARY=$PWD/native-build/qcontract-verify" >> "$GITHUB_ENV"
