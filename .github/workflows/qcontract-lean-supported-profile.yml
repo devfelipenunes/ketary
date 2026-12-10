@@ -1,0 +1,113 @@
+name: QContract independent Lean verifier requalification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/qcontract-lean-supported-profile.yml'
+      - 'docs/qcontract/lean-supported-profile.md'
+      - 'packages/qcontract-core/**'
+      - 'research/qcontract_v0/quality_build_local.py'
+      - 'research/qcontract_v0/quality_promotion_rehearsal.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-current-alpha:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      RESEARCH_SHA: 230b892b4ea757086b27a3769e4bcd1a39d1a466
+      CORE_SHA256: 0804fe690587a3bbd13c506bc251202a8ce4677ca2f90e6ed7e81df8f6f05a26
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 230b892b4ea757086b27a3769e4bcd1a39d1a466
+          path: lean-reference
+          persist-credentials: false
+      - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
+        with:
+          lake-package-directory: lean-reference/research/qcontract_lean
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: false
+          test: false
+          lint: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify source and build current audited wheel
+        run: |
+          set -euo pipefail
+          test "$(git -C lean-reference rev-parse HEAD)" = "$RESEARCH_SHA"
+          python -m pip install setuptools==80.9.0 wheel==0.45.1 packaging==25.0
+          python research/qcontract_v0/quality_build_local.py "$RUNNER_TEMP/lean-core"
+          wheel=$(find "$RUNNER_TEMP/lean-core" -name '*.whl' -type f)
+          echo "$CORE_SHA256  $wheel" | sha256sum -c -
+          python -m venv "$RUNNER_TEMP/lean-venv"
+          "$RUNNER_TEMP/lean-venv/bin/python" -m pip install --no-index --no-deps "$wheel"
+          "$RUNNER_TEMP/lean-venv/bin/python" -m pip check
+      - name: Build pinned native checker and audit formal dependencies
+        working-directory: lean-reference/research/qcontract_lean
+        run: |
+          set -euo pipefail
+          export LEAN_PATH=.
+          mkdir -p native-build
+          lean --version | tee native-build/toolchain.txt
+          for mod in LocalPauli CertificateSoundness CircuitSemantics WidePauli WideCertificate MaskBoundary TraceBoundary JsonTrace PackedRefinement PackedCertificate VerdictBoundary VerifyCli; do
+            lean -o "$mod.olean" "$mod.lean" 2>&1 | tee "native-build/$mod.audit"
+            lean -c "native-build/$mod.c" "$mod.lean"
+            leanc -O2 -c "native-build/$mod.c" -o "native-build/$mod.o"
+          done
+          grep -q 'boundedReplay_pass' native-build/VerifyCli.audit
+          grep -q 'boundedReplay_fail' native-build/VerifyCli.audit
+          python - <<'PY'
+          import pathlib,re
+          s=pathlib.Path("native-build/VerifyCli.audit").read_text()
+          for name in ("boundedReplay_pass","boundedReplay_fail"):
+              lines=[l for l in s.splitlines() if "'QContractResearch."+name+"'" in l and "axiom" in l]
+              assert len(lines)==1,lines
+              ax=re.search(r"depends on axioms: \[([^\]]*)\]",lines[0])
+              assert "does not depend on any axioms" in lines[0] or ax and set(a.strip() for a in ax[1].split(",")) <= {"propext","Quot.sound","Classical.choice"},lines
+          PY
+          leanc -O2 -o native-build/qcontract-verify native-build/*.o
+          strip --strip-all native-build/qcontract-verify
+          sha256sum native-build/qcontract-verify | tee native-build/binary.sha256
+          ldd native-build/qcontract-verify | tee native-build/linked-libraries.txt
+          echo "QCONTRACT_LEAN_BINARY=$PWD/native-build/qcontract-verify" >> "$GITHUB_ENV"
+      - name: Replay current Alpha certificate corpus and isolated consumer
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/lean-venv/bin/python"
+          base=lean-reference/research/qcontract_lean/consolidation
+          "$p" "$base/qualify.py"
+          "$p" "$base/qualify_boundary.py"
+          "$p" "$base/qualify_install.py" "$QCONTRACT_LEAN_BINARY"
+          "$p" - <<'PY'
+          import json
+          ghz=json.load(open("consolidation-results.json"))
+          boundary=json.load(open("boundary-results.json"))
+          install=json.load(open("installation-results.json"))
+          assert (ghz["requests"],ghz["pass"],ghz["fail"],ghz["mutants"],ghz["exhausted"]) == (390,25,5,330,30),ghz
+          assert (boundary["requests"],boundary["pass"],boundary["fail"],boundary["invalid"]) == (144,56,56,32),boundary
+          assert install["checks"] == 2,install
+          PY
+          git rev-parse HEAD > lean-promotion-source.txt
+          git -C lean-reference rev-parse HEAD > lean-reference-source.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lean-current-alpha-linux-requalification
+          path: |
+            lean-reference/research/qcontract_lean/native-build/*.audit
+            lean-reference/research/qcontract_lean/native-build/*.txt
+            lean-reference/research/qcontract_lean/native-build/*.sha256
+            consolidation-results.json
+            boundary-results.json
+            installation-results.json
+            lean-promotion-source.txt
+            lean-reference-source.txt
+          if-no-files-found: warn
