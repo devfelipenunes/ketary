@@ -39,7 +39,24 @@ def main():
                 paths[2].write_bytes(b"x" * 8_000_001)
                 got = subprocess.run(cmd, capture_output=True, timeout=45)
                 assert got.returncode == 2 and not got.stdout, got
-    print("6 acceptance CLI controls passed")
+        # Fault-injected subprocesses are protocol tests, not proof evidence.
+        paths[2].write_bytes(raw)
+        for name, body in (
+            ("extra", "import sys; sys.stdin.buffer.read(); print('valid:PASS\\nextra')"),
+            ("multiple", "import sys; sys.stdin.buffer.read(); print('valid:PASS\\nvalid:PASS')"),
+            ("stderr", "import sys; sys.stdin.buffer.read(); print('valid:PASS'); print('error',file=sys.stderr)"),
+            ("oversized", "import sys; sys.stdin.buffer.read(); sys.stdout.write('x'*1000000)"),
+            ("timeout", "import time; time.sleep(10)"),
+            ("nonzero", "import sys; sys.stdin.buffer.read(); print('valid:PASS'); sys.exit(3)"),
+            ("empty", "import sys; sys.stdin.buffer.read()"),
+        ):
+            fixture = d / name
+            fixture.write_text("#!" + sys.executable + "\n" + body + "\n")
+            fixture.chmod(0o700)
+            got = subprocess.run([sys.executable, "-I", str(launcher), "--binary", str(fixture),
+                                  "--timeout", "1", *map(str, paths)], capture_output=True, timeout=8)
+            assert got.returncode == 2 and not got.stdout, (name, got)
+    print("6 real acceptance CLI controls and 7 synthetic protocol fault controls passed")
 
 if __name__ == "__main__":
     main()
