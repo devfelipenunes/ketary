@@ -30,7 +30,9 @@ def main():
     previous = "bc76babf1e9faa005fff0914b505747a53c217ccff9f7ec39888b13cb7e03a73"
     assert hashes["qcontract-verify"] == previous, hashes["qcontract-verify"]
     info = {"schema":"qcontract-independent-verifier-internal-v1",
-            "checker_source":"230b892b4ea757086b27a3769e4bcd1a39d1a466",
+            "checker_origin":"230b892b4ea757086b27a3769e4bcd1a39d1a466",
+            "maintained_source_manifest_sha256":digest(Path("research/qcontract_lean/maintained-source.json")),
+            "interface":"qcontract-independent-verifier/v1",
             "launcher_source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
             "lean_toolchain":"leanprover/lean4:v4.32.2",
             "platform":"linux-x86_64",

@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/qcontract-lean-supported-profile.yml'
       - 'docs/qcontract/lean-supported-profile.md'
+      - 'research/qcontract_lean/**'
       - 'packages/qcontract-core/**'
       - 'research/qcontract_v0/lean_acceptance_cli.py'
       - 'research/qcontract_v0/qualify_lean_acceptance_cli.py'
@@ -18,6 +19,7 @@ on:
       - '.github/workflows/qcontract-lean-supported-profile.yml'
       - 'research/qcontract_v0/lean_acceptance_cli.py'
       - 'research/qcontract_v0/qualify_lean_package.py'
+      - 'research/qcontract_lean/**'
       - 'packages/qcontract-core/**'
   workflow_dispatch:
 permissions:
@@ -34,11 +36,24 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: 230b892b4ea757086b27a3769e4bcd1a39d1a466
-          path: lean-reference
-          persist-credentials: false
+      - name: Stage maintained source from current checkout, verify exact origin blobs
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,pathlib,subprocess,shutil
+          src=pathlib.Path("research/qcontract_lean")
+          dest=pathlib.Path("lean-reference/research/qcontract_lean")
+          m=json.loads((src/"maintained-source.json").read_text())
+          assert m["origin_commit"]=="230b892b4ea757086b27a3769e4bcd1a39d1a466"
+          assert len(m["files"])==27
+          for name,sha in m["files"].items():
+              p=src/name
+              assert subprocess.check_output(["git","hash-object",str(p)],text=True).strip()==sha,name
+              target=dest/name
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(p,target)
+          print("27 maintained source blobs matched pinned origin; no historical checker checkout")
+          PY
       - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
         with:
           lake-package-directory: lean-reference/research/qcontract_lean
@@ -54,7 +69,7 @@ jobs:
       - name: Verify source and build current audited wheel
         run: |
           set -euo pipefail
-          test "$(git -C lean-reference rev-parse HEAD)" = "$RESEARCH_SHA"
+          test -f lean-reference/research/qcontract_lean/VerifyCli.lean
           python -m pip install setuptools==80.9.0 wheel==0.45.1 packaging==25.0
           python research/qcontract_v0/quality_build_local.py "$RUNNER_TEMP/lean-core"
           wheel=$(find "$RUNNER_TEMP/lean-core" -name '*.whl' -type f)
@@ -104,6 +119,20 @@ jobs:
                   assert "does not depend on any axioms" in rows[0] or ax and set(a.strip() for a in ax[1].split(",")) <= {"propext","Quot.sound","Classical.choice"},rows
           print("21 named composed/mask/single-wire theorem reports audited")
           PY
+          python - <<'PY'
+          import pathlib,re
+          names=[]
+          for mod in ("VerifyCli","EndToEnd","BoundedMasks","SingleWireSemantics"):
+              for line in pathlib.Path("native-build",mod+".audit").read_text().splitlines():
+                  match=re.search(r"'(QContractResearch\.[^']+)' (?:depends|does not depend)",line)
+                  if match and match[1] not in names:names.append(match[1])
+          assert len(names)>=23,names
+          pathlib.Path("ReviewStatements.lean").write_text("import BoundedMasks\nimport SingleWireSemantics\n"+"\n".join("#check "+n for n in names)+"\n")
+          PY
+          lean ReviewStatements.lean | tee native-build/theorem-statements.txt
+          lean --print-prefix | tee native-build/toolchain-prefix.txt
+          find "$(lean --print-prefix)" -maxdepth 4 -type f \( -iname '*license*' -o -iname '*notice*' -o -iname '*copying*' \) -print | sort | tee native-build/toolchain-notice-paths.txt
+          while IFS= read -r notice; do sha256sum "$notice"; done < native-build/toolchain-notice-paths.txt > native-build/toolchain-notice-hashes.txt
           leanc -O2 -o native-build/qcontract-verify native-build/*.o
           strip --strip-all native-build/qcontract-verify
           sha256sum native-build/qcontract-verify | tee native-build/binary.sha256
@@ -147,7 +176,8 @@ jobs:
           (cd "$RUNNER_TEMP/lean-package"; sha256sum qcontract-verify lean_acceptance_cli.py LICENSE-project README.md > SHA256SUMS; sha256sum -c SHA256SUMS)
           "$p" research/qcontract_v0/qualify_lean_package.py "$RUNNER_TEMP/lean-package" lean-package-manifest.json qcontract-verifier-internal-linux.tar.gz
           git rev-parse HEAD > lean-promotion-source.txt
-          git -C lean-reference rev-parse HEAD > lean-reference-source.txt
+          printf "%s\n" "$RESEARCH_SHA" > lean-reference-source.txt
+          cp research/qcontract_lean/maintained-source.json lean-maintained-source.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -165,6 +195,7 @@ jobs:
             lean-package-manifest.json
             qcontract-verifier-internal-linux.tar.gz
             lean-reference-source.txt
+            lean-maintained-source.json
           if-no-files-found: warn
 
   current-alpha-math-and-comparison:
