@@ -25,6 +25,7 @@ def checked_exchange(binary, row, timeout):
     deadline = time.monotonic() + timeout
     with subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, start_new_session=True, bufsize=0) as child:
+        completed = False
         try:
             with selectors.DefaultSelector() as sel:
                 pending = memoryview(row)
@@ -68,11 +69,12 @@ def checked_exchange(binary, row, timeout):
                 code = child.wait(timeout=max(0, deadline - time.monotonic()))
                 if code != 0 or pending or bytes(out) not in VERDICTS:
                     raise RuntimeError("unexpected checker protocol")
+                completed = True
                 return bytes(out)
         finally:
             # Kill the process group on every incomplete exchange, including a
             # child that exited while a descendant kept its pipes open.
-            if child.poll() is None or time.monotonic() >= deadline:
+            if not completed:
                 import signal
                 try:
                     os.killpg(child.pid, signal.SIGKILL)
