@@ -1,10 +1,25 @@
-# QContract — Quantum Contract-First
+# QContract — Quantum Software Verification Infrastructure
+
+**Specify. Build. Verify. Trust.**
+
+QContract is experimental, contract-first verification infrastructure for quantum
+software. It provides a Python SDK to specify mathematical properties, build or
+admit quantum programs, verify bounded properties, and retain replayable evidence.
 
 Write the mathematical property first. Build the quantum program second.
 Verify the stated property before accepting the implementation.
 
-QContract is an experimental Python SDK for bounded ideal quantum
-verification, not a general hardware or production correctness guarantee.
+The verifier is the central capability; the independent SDK is the primary authoring
+interface, not a replacement for general-purpose quantum SDKs. Optional adapters
+support bounded interoperability. Independent formal replay in Lean is a research
+track, not a guarantee that the entire SDK is formally verified.
+
+Verification is limited to admitted ideal semantics and explicit resource budgets.
+It is not a general hardware or production correctness guarantee. PASS establishes
+only the declared property in scope; FAIL, UNSUPPORTED and INCONCLUSIVE do not
+constitute acceptance.
+
+See the [product positioning and verification strategy](docs/qcontract/verification-first-positioning.md).
 
 ## Start here: local Alpha candidate
 
