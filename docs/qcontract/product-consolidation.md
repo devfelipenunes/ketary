@@ -3,6 +3,12 @@
 Owner direction: prioritize one coherent QContract experience, external
 evaluation and scientific communication, not new features.
 
+Product category: quantum software verification infrastructure. The verifier and
+replayable evidence are central; the independent Python SDK is the authoring
+interface and optional adapters support bounded interoperability. See the
+[verification-first strategy](verification-first-positioning.md). This changes
+positioning and priority, not the frozen functional scope or release gates.
+
 ## Candidate integration
 
 The three-way tree reconciliation combines the frozen architecture and
