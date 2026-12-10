@@ -42,3 +42,7 @@ Suggested invitation (draft, not sent):
 ## Final sign-off (unfilled)
 
 Reviewer, conflict declaration, exact candidate SHA and artifact, independently reproduced results, findings and remediation: pending. License/distribution decision with obligations and evidence: pending. Owner approval of specific profile, version and distribution route: pending. No automatic publication.
+
+## Source-build route preparation — 2026-12-10
+
+#882 merged at e9a13dcd22e788a21c9f56f8f9c50d2de105daa0 after 3/3 workflows passed. Original artifact 16431392172 verified and link map inspected (see #788); GMP static archive member references confirmed. Route B is the recommended initial support decision, subject to independent review, source-license clearance and owner approval. [Local source-build procedure](lean-source-build.md) is submitted for CI; no public binary is authorized. The QFormal official [contact page](https://qform.al/contact.html) lists the Lean Zulip Quantum Information channel and @QFormalInit; its email field was blank when checked, so do not invent a recipient. The outreach draft above is prepared, not sent.
