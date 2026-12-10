@@ -44,9 +44,14 @@ def run():
             start=time.perf_counter_ns();subprocess.run([sys.executable,"-I","-c",cmd],check=True);samples.append(time.perf_counter_ns()-start)
         checks[key]={"samples_ns":samples,"median_ns":statistics.median(samples)}
     docs=ROOT/"docs/qcontract"
-    expected="1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb"
-    for name in ("current-profile.md","alpha-performance-first-use.md"):
-        if expected not in (docs/name).read_text():raise RuntimeError("Canonical wheel identity mismatch")
+    rollback="1295b9465324816e3130cc95ec43dbbc24b893eccad6a34cb8fbdfa157f15dcb"
+    recommended="0804fe690587a3bbd13c506bc251202a8ce4677ca2f90e6ed7e81df8f6f05a26"
+    profile=(docs/"current-profile.md").read_text(encoding="utf-8")
+    first_use=(docs/"alpha-performance-first-use.md").read_text(encoding="utf-8")
+    if not all(h in profile for h in (rollback,recommended)):
+        raise RuntimeError("Canonical recommendation/rollback identity mismatch")
+    if recommended not in first_use or rollback in first_use:
+        raise RuntimeError("First-use guide must identify only the recommended wheel")
     if "current-profile.md" not in (ROOT/"README.md").read_text() or "current-profile.md" not in (docs/"alpha-developer-guide.md").read_text():raise RuntimeError("Canonical guide not linked")
     # Clean first use: use installed package; no Qiskit or NumPy.
     smoke="""import importlib.util
