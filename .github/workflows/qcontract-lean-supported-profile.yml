@@ -45,14 +45,14 @@ jobs:
           dest=pathlib.Path("lean-reference/research/qcontract_lean")
           m=json.loads((src/"maintained-source.json").read_text())
           assert m["origin_commit"]=="230b892b4ea757086b27a3769e4bcd1a39d1a466"
-          assert len(m["files"])==26
+          assert len(m["files"])==27
           for name,sha in m["files"].items():
               p=src/name
               assert subprocess.check_output(["git","hash-object",str(p)],text=True).strip()==sha,name
               target=dest/name
               target.parent.mkdir(parents=True,exist_ok=True)
               shutil.copy2(p,target)
-          print("26 maintained source blobs matched pinned origin; no historical checker checkout")
+          print("27 maintained source blobs matched pinned origin; no historical checker checkout")
           PY
       - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
         with:
