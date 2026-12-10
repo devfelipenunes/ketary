@@ -8,6 +8,7 @@ on:
       - 'research/qcontract_v0/quality_compare_promotion.py'
       - 'research/qcontract_v0/quality_build_local.py'
       - 'research/qcontract_v0/check_installed_docs.py'
+      - 'research/qcontract_v0/quality_architecture_docs.py'
       - 'docs/qcontract/current-profile.md'
       - 'research/qcontract_v0/beta_stage_candidate.py'
       - 'docs/qcontract/quality-api-signatures.md'

@@ -18,3 +18,9 @@ Scope: internal local Alpha and bounded Linux checker, not publication or expand
 - Report remaining benchmark, DX and QPU obligations individually; do not substitute shared CI or invented results. No automatic waiver of #35 acceptance.
 
 Original criteria remain in existing canonical issues: #863 #864 #867 #840 #785 #507 #788 #844 #845 #165 #258 #35. No new issue created; use this ledger for review, not to mark incomplete obligations complete.
+
+## Integrated package checkpoint — 2026-12-10
+
+#879 passed eight exact-head workflows and merged at 4d74cc801004b2b13e9213334e9ecfdc865529d5. #878 main push 48568338100 passed. #879 math and checker run 48568818759 passed: 12 semantic intents/24 cases and 3 boundary controls, previous 864 structured-T cases and 288 signed-witness cases; repeated evidence, not new independent samples. Internal package artifact 16416379805, ZIP SHA-256 14c3f9e2c1011c348cfcf3755bc54af5be090ed34574f5456d595194505472ff; deterministic tar.gz SHA-256 08a393fc5f9627a848202c62c2dc86240e053945a01939361349b7b676ca48ed. Two same-input archives identical, four member checks passed, native binary matches previous pin. No independent distribution clearance. #785 closed as completed research; external API promotion gates retained in #788/#165.
+
+Final internal architecture/docs gate: expand active guide link and heading checks to verifier and closure docs; run a clean-process guarded core lifecycle with optional and retired imports actively denied on the exact optimized and rollback installations. Keep static graph limitations explicit. The independent checker is a separate Linux candidate; its external review is not part of the internal architecture rubric. Exact-head tests required before any closure of #864/#867.

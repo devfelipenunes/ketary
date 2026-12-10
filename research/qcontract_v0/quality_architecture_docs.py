@@ -24,7 +24,9 @@ ACTIVE_DOCS=("README.md","docs/qcontract/current-profile.md",
     "docs/qcontract/quality-optional-profiles.md","docs/qcontract/v0-developer-reference.md",
     "docs/qcontract/alpha-performance-first-use.md","docs/qcontract/v0-preview.md",
     "docs/qcontract/v0-alpha-onboarding.md","docs/qcontract/alpha-developer-guide.md",
-    "docs/qcontract/v0-local-release-identity.md")
+    "docs/qcontract/v0-local-release-identity.md",
+    "docs/qcontract/lean-supported-profile.md","docs/qcontract/verification-first-positioning.md",
+    "docs/qcontract/verification-first-final-closure.md")
 def markdown_lines(path):
     fenced=False
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -121,6 +123,32 @@ def main():
     blocks=ref.split('```python\n')[1:]
     assert blocks
     for block in blocks:exec(compile(block.split('```',1)[0],'<quality-docs>','exec'),{})
+    # Test actual imports and public lifecycle in a fresh process with optional
+    # and retired dependencies actively denied, not just absent in the venv.
+    guard = """import sys, importlib.abc
+forbidden = {'numpy','qiskit','stim','_qcontract_native_api','ketary','research'}
+attempts = []
+class Guard(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.split('.')[0] in forbidden:
+            attempts.append(fullname)
+            raise ImportError('Forbidden optional dependency: '+fullname)
+sys.meta_path.insert(0,Guard())
+from qcontract import Circuit, ContractIR, verify
+from qcontract.sdk_workflow import bind, SDKPolicy
+p=Circuit(2).h(0).cx(0,1).snapshot()
+intent=ContractIR.states(2,xx='XX',zz='ZZ')
+flow=bind(intent)
+r=flow.verify(p).require(portable=True)
+assert flow.replay(p,r.evidence).established
+m=Circuit.from_program(p).z(0).snapshot()
+assert [v.status for v in verify(m,intent)]==['FAIL','PASS']
+assert not flow.replay(m,r.evidence).established
+assert not bind(intent,policy=SDKPolicy(max_work=1)).verify(p).accepted
+assert not attempts,attempts
+assert not forbidden.intersection(sys.modules)
+"""
+    subprocess.run([sys.executable,"-I","-c",guard],check=True)
     samples={}
     for key,code in (("startup","pass"),("import","import qcontract")):
         a=[]
@@ -129,7 +157,7 @@ def main():
         samples[key]={"samples_ns":a,"median_ns":statistics.median(a)}
     result={"modules":len(modules),"eager_edges":sum(map(len,eager.values())),"all_edges":sum(map(len,full.values())),
             "eager_cycles":cycles(eager),"all_cycles":cycles(full),"optional_imports":{k:sorted(v) for k,v in external.items() if v},
-            "exports":inventory,"documented_exports":len(EXPORTS),"documented_cli_commands":7,"documented_public_members":len(members),"members":members,"navigation":navigation(),"startup":samples,
+            "exports":inventory,"documented_exports":len(EXPORTS),"documented_cli_commands":7,"documented_public_members":len(members),"members":members,"navigation":navigation(),"startup":samples,"dynamic_core_lifecycle_import_guard":"PASS",
             "scope":"AST and installed import boundaries; source metrics not proof of all dynamic imports or architecture perfection"}
     Path("quality-architecture-docs.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
     print(json.dumps({k:result[k] for k in ("modules","eager_edges","all_edges","eager_cycles","all_cycles","documented_exports","documented_cli_commands","documented_public_members","navigation")}))
