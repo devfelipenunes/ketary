@@ -1,6 +1,6 @@
 # Independent Lean verifier — supported-profile promotion gate
 
-Status: internally qualified Linux candidate (#878/#879); maintained-source and versioned-interface qualification submitted. Independent review and public distribution clearance remain pending (2026-12-10).
+Status: maintained, internally qualified Linux v1 candidate (#881 merged and main CI passed); independent review and public distribution clearance remain pending (2026-12-10).
 
 ## Target contract and scope
 
@@ -22,12 +22,12 @@ Use the explicitly selected, trusted and digest-verified native binary with `pyt
 
 | Gate | Acceptance | Status |
 | --- | --- | --- |
-| L1 Compatibility | Rebuild pinned checker and current exact wheel; all prior GHZ, singleton, malformed, mutation and budget cases; isolated consumer | Passed on integrated PR #878 candidate |
+| L1 Compatibility | Rebuild pinned checker and current exact wheel; all prior GHZ, singleton, malformed, mutation and budget cases; isolated consumer | Passed on integrated #881 and main |
 | L2 Mathematical boundary | Exact theorem inventory and allowed axioms; audit composed matrix semantics, masks, singleton, PASS/FAIL; specify TCB including parser, SHA-256, compiler and caller | 23 named reports audited (2 verdict and 21 composed/mask/single-wire); independent statement review pending |
-| L3 Stable interface | Versioned input and report format, strict exit codes (0 only valid PASS; 1 valid FAIL; 2 invalid/exhausted/unavailable), strict cardinality, resource bounds, timeout/cleanup, no implicit fallback | 6 real and 7 synthetic protocol controls passed; independent review and compatibility policy pending |
-| L4 Distribution | Reproducible isolated Linux artifact, manifest and binary/source hashes, documented prerequisites and rollback, licensing and security checks | Isolated install, four package hashes, deterministic archive passed (#879); maintained-source package and redistribution review pending |
+| L3 Stable interface | Versioned input and report format, strict exit codes (0 only valid PASS; 1 valid FAIL; 2 invalid/exhausted/unavailable), strict cardinality, resource bounds, timeout/cleanup, no implicit fallback | 8 interface/acceptance and 7 synthetic protocol controls passed; v1 compatibility policy defined |
+| L4 Distribution | Reproducible isolated Linux artifact, manifest and binary/source hashes, documented prerequisites and rollback, licensing and security checks | Maintained-source package and deterministic archive passed (#881); exact linked-component redistribution review pending |
 | L5 Independent qualification | Named independent reviewer (#788), held-out cases, review findings and retest; no critical/high unresolved findings | External blocker |
-| L6 Support decision | Exact-head and integrated CI, maintained support matrix and docs, explicit owner acceptance of bounded scope; no registry release by implication | #878/#879 integrated and main push passed; maintained-source candidate and owner/reviewer gates remain |
+| L6 Support decision | Exact-head and integrated CI, maintained support matrix and docs, explicit owner acceptance of bounded scope; no registry release by implication | #881 integrated and main push passed; owner/reviewer gates remain |
 
 Windows/macOS and general-domain support are separate extensions, not required for the first narrow Linux profile. Keep #35 and #258 governance. Do not close #788 by self-review, or declare production correctness. The first workflow is an engineering step; it does not itself satisfy L2–L6.
 
@@ -53,3 +53,9 @@ The maintained candidate restores only the 20-module proof and executable closur
 Interface `qcontract-independent-verifier/v1`: `--version` prints this exact identifier. Required trusted binary SHA-256 is checked before acceptance; use an immutable trusted installation path (digest check is not a sandbox or protection against concurrent executable replacement). Inputs are canonical `qcontract.program/v1`, canonical Transition claim, and `qcontract.clifford-transition-evidence/v1`; stdout protocol v1 is exactly one LF-terminated record: valid:PASS, valid:FAIL, invalid, exhausted, or empty on launcher error. Exit codes 0/1/2 are unchanged. No alternate framed/fast/profile transport is supported. Breaking schema/exit semantics require a new major interface identifier, documented migration, paired corpus and rollback. Compatible fixes require exact-head tests and an updated source/binary manifest. Do not treat a successful version query as mathematical acceptance.
 
 See [review and redistribution packet](lean-review-packet.md) for the exact scope, reproduction, notices and independent gates. No stable release or package publication is authorized by this candidate.
+
+## Integrated maintained v1 qualification
+
+PR #881 exact head be624be896f5a7479e757e6045a89a2d0d9073d9 passed all eight workflows, merged at 75bbdb1854078b09b2a8f18978e504f17c5e9164. Main Lean [48591771254](https://github.com/devfelipenunes/ketary/actions/runs/48591771254) and Alpha [48591771180](https://github.com/devfelipenunes/ketary/actions/runs/48591771180) passed. Exact-head [48585339824](https://github.com/devfelipenunes/ketary/actions/runs/48585339824): 27 source blobs verified, 23 named theorem reports, 534 corpus cases, 2 isolated consumer controls, 8 interface/acceptance controls and 7 synthetic faults. Native digest unchanged; deterministic tar.gz SHA-256 6ebbe8ead947d48ac0a81a1362f608072f7eded06ec0f0bb05bbd29199f77dec. Artifact 16423748311, ZIP SHA-256 23d6e39240113ed3071c22adb4c063959f2612c6c4f9313012bf31f60895d455. No independent approval implied.
+
+See [promotion decision record](lean-promotion-decision.md). Until independent review and redistribution clearance, maintain this as a qualified candidate, not a public stable release. A possible source-build-only support policy is an explicit owner/reviewer decision, not an automatic waiver of legal or review gates.
