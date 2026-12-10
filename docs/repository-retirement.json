@@ -1484,6 +1484,7 @@
     ".github/workflows/qcontract-frq-audit.yml",
     ".github/workflows/qcontract-integrated-evidence.yml",
     ".github/workflows/qcontract-lean-pilot.yml",
+    ".github/workflows/qcontract-lean-supported-profile.yml",
     ".github/workflows/qcontract-local-identity.yml",
     ".github/workflows/qcontract-local-release-rehearsal.yml",
     ".github/workflows/qcontract-local-rollback.yml",
