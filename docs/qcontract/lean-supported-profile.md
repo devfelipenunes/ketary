@@ -14,13 +14,17 @@ The producer, trusted expected program and claim, and independent checker must r
 - Current independent optimized local Alpha: 0.1.0a0+quality.unified.1, SHA-256 0804fe690587a3bbd13c506bc251202a8ce4677ca2f90e6ed7e81df8f6f05a26.
 - New requalification workflow builds the pinned historical checker and current exact wheel, runs 390 GHZ and 144 boundary requests plus isolated install. These are repeat controls, not new independent research. CI must pass before claiming current compatibility.
 
+## Candidate acceptance interface
+
+Use the explicitly selected, trusted and digest-verified native binary with `python -I research/qcontract_v0/lean_acceptance_cli.py --binary /path/to/checker program.json claim.json certificate.json`. The candidate accepts only exact protocol records; no fallback. It is not a sandbox for an untrusted executable and its subprocess capture is not a hardened output quota. The previous launcher returns zero for non-acceptance and must not be used as a CI acceptance gate. Six current-wheel acceptance controls are submitted; broader timeout/protocol/adversarial coverage remains required.
+
 ## Exit gates
 
 | Gate | Acceptance | Status |
 | --- | --- | --- |
 | L1 Compatibility | Rebuild pinned checker and current exact wheel; all prior GHZ, singleton, malformed, mutation and budget cases; isolated consumer | CI submitted |
 | L2 Mathematical boundary | Exact theorem inventory and allowed axioms; audit composed matrix semantics, masks, singleton, PASS/FAIL; specify TCB including parser, SHA-256, compiler and caller | Historical evidence, current statement audit and independent review pending |
-| L3 Stable interface | Versioned input and report format, strict exit codes (0 only valid PASS; 1 valid FAIL; 2 invalid/exhausted/unavailable), strict cardinality, resource bounds, timeout/cleanup, no implicit fallback | Pending; archived launcher returns zero for non-acceptance and must not be used as a CI acceptance gate |
+| L3 Stable interface | Versioned input and report format, strict exit codes (0 only valid PASS; 1 valid FAIL; 2 invalid/exhausted/unavailable), strict cardinality, resource bounds, timeout/cleanup, no implicit fallback | Candidate CLI implements strict exit mapping and input limits; six real controls submitted to CI; format, timeout and adversarial review still pending |
 | L4 Distribution | Reproducible isolated Linux artifact, manifest and binary/source hashes, documented prerequisites and rollback, licensing and security checks | Pending; historical install only |
 | L5 Independent qualification | Named independent reviewer (#788), held-out cases, review findings and retest; no critical/high unresolved findings | External blocker |
 | L6 Support decision | Exact-head and integrated CI, maintained support matrix and docs, explicit owner acceptance of bounded scope; no registry release by implication | Pending |
