@@ -5,6 +5,8 @@ on:
       - '.github/workflows/qcontract-lean-supported-profile.yml'
       - 'docs/qcontract/lean-supported-profile.md'
       - 'packages/qcontract-core/**'
+      - 'research/qcontract_v0/lean_acceptance_cli.py'
+      - 'research/qcontract_v0/qualify_lean_acceptance_cli.py'
       - 'research/qcontract_v0/quality_build_local.py'
       - 'research/qcontract_v0/quality_promotion_rehearsal.py'
   workflow_dispatch:
@@ -86,6 +88,7 @@ jobs:
           "$p" "$base/qualify.py"
           "$p" "$base/qualify_boundary.py"
           "$p" "$base/qualify_install.py" "$QCONTRACT_LEAN_BINARY"
+          "$p" research/qcontract_v0/qualify_lean_acceptance_cli.py | tee lean-acceptance-cli.txt
           "$p" - <<'PY'
           import json
           ghz=json.load(open("consolidation-results.json"))
@@ -108,6 +111,7 @@ jobs:
             consolidation-results.json
             boundary-results.json
             installation-results.json
+            lean-acceptance-cli.txt
             lean-promotion-source.txt
             lean-reference-source.txt
           if-no-files-found: warn
