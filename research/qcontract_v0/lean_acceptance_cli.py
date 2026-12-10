@@ -9,6 +9,7 @@ import os
 import selectors
 import time
 
+INTERFACE = "qcontract-independent-verifier/v1"
 MAX_BYTES = 8_000_000
 MAX_OUTPUT = 64
 VERDICTS = {b"valid:PASS\n": 0, b"valid:FAIL\n": 1, b"invalid\n": 2, b"exhausted\n": 2}
@@ -84,7 +85,9 @@ def checked_exchange(binary, row, timeout):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=INTERFACE)
     parser.add_argument("--binary", required=True, type=Path)
+    parser.add_argument("--expected-binary-sha256", required=True)
     parser.add_argument("--budget", type=int, default=2_000_000)
     parser.add_argument("--timeout", type=int, default=30)
     parser.add_argument("program", type=Path)
@@ -97,6 +100,13 @@ def main(argv=None):
         if not 1 <= args.budget <= 2_000_000 or not 1 <= args.timeout <= 180:
             raise ValueError("budget or timeout outside supported limits")
         binary = args.binary.resolve(strict=True)
+        expected = args.expected_binary_sha256
+        if len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected):
+            raise ValueError("invalid expected checker digest")
+        with binary.open("rb") as stream:
+            actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        if actual != expected:
+            raise ValueError("checker digest mismatch")
         program, claim, evidence = (bounded(p) for p in (args.program, args.claim, args.certificate))
         row = json.dumps({"program": program.decode("ascii"), "claim": claim.decode("ascii"),
                           "certificate": evidence.decode("ascii"),
