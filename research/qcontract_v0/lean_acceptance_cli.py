@@ -5,8 +5,12 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import os
+import selectors
+import time
 
 MAX_BYTES = 8_000_000
+MAX_OUTPUT = 64
 VERDICTS = {b"valid:PASS\n": 0, b"valid:FAIL\n": 1, b"invalid\n": 2, b"exhausted\n": 2}
 
 def bounded(path):
@@ -15,6 +19,66 @@ def bounded(path):
     if len(data) > MAX_BYTES:
         raise ValueError("input byte limit")
     return data
+
+def checked_exchange(binary, row, timeout):
+    """Bound both output streams, write and read concurrently; Linux pipes only."""
+    deadline = time.monotonic() + timeout
+    with subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, start_new_session=True, bufsize=0) as child:
+        try:
+            with selectors.DefaultSelector() as sel:
+                pending = memoryview(row)
+                out = bytearray()
+                for stream, event, name in ((child.stdin, selectors.EVENT_WRITE, "in"),
+                                            (child.stdout, selectors.EVENT_READ, "out"),
+                                            (child.stderr, selectors.EVENT_READ, "err")):
+                    os.set_blocking(stream.fileno(), False)
+                    sel.register(stream, event, name)
+                while sel.get_map():
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError("checker timeout")
+                    events = sel.select(remaining)
+                    if not events:
+                        raise TimeoutError("checker timeout")
+                    for key, _ in events:
+                        stream, name = key.fileobj, key.data
+                        try:
+                            if name == "in":
+                                n = os.write(stream.fileno(), pending[:65536])
+                                if not n:
+                                    raise RuntimeError("checker input closed")
+                                pending = pending[n:]
+                                if not pending:
+                                    sel.unregister(stream)
+                                    stream.close()
+                            else:
+                                chunk = os.read(stream.fileno(), MAX_OUTPUT + 1)
+                                if not chunk:
+                                    sel.unregister(stream)
+                                    stream.close()
+                                elif name == "err":
+                                    raise RuntimeError("unexpected checker stderr")
+                                else:
+                                    out.extend(chunk)
+                                    if len(out) > MAX_OUTPUT:
+                                        raise RuntimeError("checker output cap")
+                        except BlockingIOError:
+                            continue
+                code = child.wait(timeout=max(0, deadline - time.monotonic()))
+                if code != 0 or pending or bytes(out) not in VERDICTS:
+                    raise RuntimeError("unexpected checker protocol")
+                return bytes(out)
+        finally:
+            # Kill the process group on every incomplete exchange, including a
+            # child that exited while a descendant kept its pipes open.
+            if child.poll() is None or time.monotonic() >= deadline:
+                import signal
+                try:
+                    os.killpg(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            child.wait()
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -26,6 +90,8 @@ def main(argv=None):
     parser.add_argument("certificate", type=Path)
     args = parser.parse_args(argv)
     try:
+        if sys.platform != "linux":
+            raise ValueError("Linux verifier profile only")
         if not 1 <= args.budget <= 2_000_000 or not 1 <= args.timeout <= 180:
             raise ValueError("budget or timeout outside supported limits")
         binary = args.binary.resolve(strict=True)
@@ -34,12 +100,9 @@ def main(argv=None):
                           "certificate": evidence.decode("ascii"),
                           "digest": hashlib.sha256(program).hexdigest(), "budget": args.budget},
                          ensure_ascii=True, separators=(",", ":")).encode("ascii") + b"\n"
-        result = subprocess.run([str(binary)], input=row, capture_output=True,
-                                timeout=args.timeout, check=True)
-        if result.stdout not in VERDICTS or result.stderr:
-            raise RuntimeError("unexpected checker protocol")
-        sys.stdout.write(result.stdout.decode("ascii"))
-        return VERDICTS[result.stdout]
+        result = checked_exchange(binary, row, args.timeout)
+        sys.stdout.write(result.decode("ascii"))
+        return VERDICTS[result]
     except (OSError, ValueError, UnicodeError, RuntimeError, subprocess.SubprocessError) as exc:
         print(f"verification unavailable: {type(exc).__name__}", file=sys.stderr)
         return 2
