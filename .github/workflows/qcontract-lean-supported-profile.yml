@@ -9,8 +9,16 @@ on:
       - 'research/qcontract_v0/qualify_lean_acceptance_cli.py'
       - 'research/qpu_ibm/review_dedicated_benchmark.py'
       - 'research/qpu_ibm/review_nonclifford.py'
+      - 'research/qcontract_v0/qualify_lean_package.py'
       - 'research/qcontract_v0/quality_build_local.py'
       - 'research/qcontract_v0/quality_promotion_rehearsal.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/qcontract-lean-supported-profile.yml'
+      - 'research/qcontract_v0/lean_acceptance_cli.py'
+      - 'research/qcontract_v0/qualify_lean_package.py'
+      - 'packages/qcontract-core/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -137,6 +145,7 @@ jobs:
           cp LICENSE "$RUNNER_TEMP/lean-package/LICENSE-project"
           cp docs/qcontract/lean-supported-profile.md "$RUNNER_TEMP/lean-package/README.md"
           (cd "$RUNNER_TEMP/lean-package"; sha256sum qcontract-verify lean_acceptance_cli.py LICENSE-project README.md > SHA256SUMS; sha256sum -c SHA256SUMS)
+          "$p" research/qcontract_v0/qualify_lean_package.py "$RUNNER_TEMP/lean-package" lean-package-manifest.json qcontract-verifier-internal-linux.tar.gz
           git rev-parse HEAD > lean-promotion-source.txt
           git -C lean-reference rev-parse HEAD > lean-reference-source.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -153,6 +162,8 @@ jobs:
             installation-results.json
             lean-acceptance-cli.txt
             lean-promotion-source.txt
+            lean-package-manifest.json
+            qcontract-verifier-internal-linux.tar.gz
             lean-reference-source.txt
           if-no-files-found: warn
 
@@ -191,6 +202,7 @@ jobs:
           set -euo pipefail
           p="$RUNNER_TEMP/math-venv/bin/python"
           "$p" research/qpu_ibm/review_nonclifford.py
+          "$p" research/qpu_ibm/review_application_portfolio.py
           "$p" witness-reference/experiments/sdk_contract_quality_witnesses.py signed-witnesses.json
           "$p" research/qpu_ibm/review_dedicated_benchmark.py --smoke --output matched-current-alpha.json
           "$p" - <<'PY'
@@ -199,6 +211,8 @@ jobs:
           assert s["cases"]==288 and s["permutations"]==288 and s["max_width"]==1024,s
           r=json.load(open("qpu-nonclifford-review.json"))
           assert r["cases"]==864 and r["boundary_controls"]==4,r
+          a=json.load(open("qpu-application-review.json"))
+          assert (a["semantic_tasks"],a["cases"],a["pass"],a["fail"],a["scope_controls"])==(12,24,12,12,3),a
           b=json.load(open("matched-current-alpha.json"))
           assert b["mode"]=="shared_smoke" and len(b["rows"])==8,b
           PY
@@ -209,6 +223,7 @@ jobs:
           path: |
             signed-witnesses.json
             qpu-nonclifford-review.json
+            qpu-application-review.json
             matched-current-alpha.json
             math-environment.txt
           if-no-files-found: warn

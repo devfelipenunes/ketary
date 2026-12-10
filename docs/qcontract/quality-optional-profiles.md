@@ -10,6 +10,7 @@ Start with the [qualified local core](current-profile.md), [root API](quality-pu
 | Numerical execution | `ExecutionPolicy`, default sparse; optional explicit dense-vector backend uses NumPy | Logical work and support limits. Numerical samples are not mathematical or hardware proofs. |
 | Qiskit/OpenQASM | optional trusted static conversion; reviewed compatible dependencies | Limited static gate subset; rejects unsupported forms; not a sandbox or universal import. |
 | Beta | separately versioned experimental staged wheels | No Alpha compatibility promise beyond measured parity; not installed by default. |
+| Independent Lean checker | [Linux internal qualified candidate](lean-supported-profile.md), separate executable and standard-library launcher | Ideal signed-Pauli Clifford Transition, 1–1024 wires, at most 4096 gates. No default fallback, general non-Clifford or public distribution promise; external review pending. |
 | IBM QPU | offline research and separately authorized physical pilot | Ideal contracts do not prove physical correctness. No additional job without separate bounded approval. |
 
 ## Choose a workflow
