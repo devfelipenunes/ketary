@@ -36,6 +36,16 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover/lean4
+          ref: f3b06c705e6c85f5314019d5d3baab0fec5b580c
+          path: lean-upstream-notices
+          sparse-checkout: |
+            LICENSE
+            LICENSES
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Stage maintained source from current checkout, verify exact origin blobs
         run: |
           set -euo pipefail
@@ -133,7 +143,30 @@ jobs:
           lean --print-prefix | tee native-build/toolchain-prefix.txt
           find "$(lean --print-prefix)" -maxdepth 4 -type f \( -iname '*license*' -o -iname '*notice*' -o -iname '*copying*' \) -print | sort | tee native-build/toolchain-notice-paths.txt
           while IFS= read -r notice; do sha256sum "$notice"; done < native-build/toolchain-notice-paths.txt > native-build/toolchain-notice-hashes.txt
-          leanc -O2 -o native-build/qcontract-verify native-build/*.o
+          leanc --print-ldflags | tee native-build/compiler-link-flags.txt
+          leanc -O2 -Wl,-Map,native-build/checker-link.map -o native-build/qcontract-verify native-build/*.o
+          test -s native-build/checker-link.map
+          readelf -d native-build/qcontract-verify | tee native-build/elf-dynamic.txt
+          readelf --version-info native-build/qcontract-verify > native-build/elf-versions.txt
+          prefix="$(lean --print-prefix)"
+          find "$prefix/lib" -type f -name '*.a' -print0 | sort -z | xargs -0 -r sha256sum > native-build/toolchain-static-archives.sha256
+          test -s native-build/toolchain-static-archives.sha256
+          upstream="$GITHUB_WORKSPACE/lean-upstream-notices"
+          test "$(git -C "$upstream" rev-parse HEAD)" = f3b06c705e6c85f5314019d5d3baab0fec5b580c
+          test "$(git -C "$upstream" hash-object LICENSE)" = 813da297567374691eaae7a88739dbbefd2afdfd
+          test "$(git -C "$upstream" hash-object LICENSES)" = 37427171b06efa9b2d05065de853f2bf93d63df0
+          mkdir -p native-build/license-evidence
+          cp "$upstream/LICENSE" native-build/license-evidence/Lean-LICENSE.txt
+          cp "$upstream/LICENSES" native-build/license-evidence/Lean-LICENSES.txt
+          while IFS= read -r notice; do
+            rel="${notice#"$prefix"/}"
+            target="native-build/license-evidence/toolchain/$rel"
+            mkdir -p "$(dirname "$target")"
+            cp "$notice" "$target"
+          done < native-build/toolchain-notice-paths.txt
+          (cd native-build/license-evidence; find . -type f -print0 | sort -z | xargs -0 sha256sum) > native-build/license-evidence.sha256
+          (cd native-build/license-evidence; sha256sum -c ../license-evidence.sha256)
+          printf '%s\n' 'Evidence only: linked static components and LGPL obligations require review; no redistribution clearance.' > native-build/redistribution-status.txt
           strip --strip-all native-build/qcontract-verify
           sha256sum native-build/qcontract-verify | tee native-build/binary.sha256
           ldd native-build/qcontract-verify | tee native-build/linked-libraries.txt
@@ -187,6 +220,8 @@ jobs:
             lean-reference/research/qcontract_lean/native-build/*.audit
             lean-reference/research/qcontract_lean/native-build/*.txt
             lean-reference/research/qcontract_lean/native-build/*.sha256
+            lean-reference/research/qcontract_lean/native-build/checker-link.map
+            lean-reference/research/qcontract_lean/native-build/license-evidence/
             consolidation-results.json
             boundary-results.json
             installation-results.json
