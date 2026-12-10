@@ -27,6 +27,7 @@
     "consolidation/qualify.py": "f2d0e9703f6af359d085ed2baaa73ef0aa51d0ea",
     "consolidation/qualify_boundary.py": "3576e75feaa98f9320f06b3097319550e997c8d1",
     "consolidation/qualify_install.py": "3adf7ff7abf26dcf5686662fbf9bc8a0bcc41440",
-    "consolidation/verify.py": "407a546e6cc5bc18603e8ed3c30d16d61f5326b0"
+    "consolidation/verify.py": "407a546e6cc5bc18603e8ed3c30d16d61f5326b0",
+    "lake-manifest.json": "b5f97dd3245d3237a7923315a868c9e29f9760ac"
   }
 }
