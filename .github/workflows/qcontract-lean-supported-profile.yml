@@ -77,6 +77,25 @@ jobs:
               ax=re.search(r"depends on axioms: \[([^\]]*)\]",lines[0])
               assert "does not depend on any axioms" in lines[0] or ax and set(a.strip() for a in ax[1].split(",")) <= {"propext","Quot.sound","Classical.choice"},lines
           PY
+          for mod in SpectatorSemantics GlobalPauli WideMatrixCertificate DirectGate ScalarRefinement EndToEnd BoundedMasks SingleWireSemantics; do
+            lean -o "$mod.olean" "$mod.lean" 2>&1 | tee "native-build/$mod.audit"
+          done
+          python - <<'PY'
+          import pathlib,re
+          inventory={
+            "EndToEnd":("admittedReplay_matrix","scalarWalk_eq","admittedReplay_scalar"),
+            "BoundedMasks":("boundedNat_bits_injective","boundedUnpack_injective","boundedToggle","boundedWrite","boundedPair","boundedPackedStep","boundedPackedWalk","admittedReplay_fail_wide"),
+            "SingleWireSemantics":("finOne_unique","finOne_function","finOne_setBit","singletonPauli_repr","globalPauli_one_eval","stepSingle_one_eval","singleWire_intertwine","directStep_one_intertwine","directCircuit_one_intertwine","admittedReplay_one_matrix"),
+          }
+          for mod,names in inventory.items():
+              lines=pathlib.Path("native-build",mod+".audit").read_text().splitlines()
+              for name in names:
+                  rows=[l for l in lines if "'QContractResearch."+name+"'" in l and "axiom" in l]
+                  assert len(rows)==1,(mod,name,rows)
+                  ax=re.search(r"depends on axioms: \[([^\]]*)\]",rows[0])
+                  assert "does not depend on any axioms" in rows[0] or ax and set(a.strip() for a in ax[1].split(",")) <= {"propext","Quot.sound","Classical.choice"},rows
+          print("21 named composed/mask/single-wire theorem reports audited")
+          PY
           leanc -O2 -o native-build/qcontract-verify native-build/*.o
           strip --strip-all native-build/qcontract-verify
           sha256sum native-build/qcontract-verify | tee native-build/binary.sha256
@@ -91,6 +110,18 @@ jobs:
           "$p" "$base/qualify_boundary.py"
           "$p" "$base/qualify_install.py" "$QCONTRACT_LEAN_BINARY"
           "$p" research/qcontract_v0/qualify_lean_acceptance_cli.py | tee lean-acceptance-cli.txt
+          "$p" - <<'PY'
+          import ast,pathlib,re
+          path=pathlib.Path("research/qcontract_v0/lean_acceptance_cli.py")
+          tree=ast.parse(path.read_text())
+          imports={a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n,ast.Import) for a in n.names}
+          imports|={n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n,ast.ImportFrom) and n.module}
+          assert imports <= {"argparse","hashlib","json","pathlib","subprocess","sys","os","selectors","time","signal"},imports
+          doc=pathlib.Path("docs/qcontract/lean-supported-profile.md")
+          for link in re.findall(r"\[[^\]]+\]\(([^)\s]+)\)",doc.read_text()):
+              if "://" not in link: assert (doc.parent/link.split("#")[0]).exists(),link
+          print("Checker launcher import boundary and local guide links passed")
+          PY
           "$p" - <<'PY'
           import json
           ghz=json.load(open("consolidation-results.json"))
