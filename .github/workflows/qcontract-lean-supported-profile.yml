@@ -7,6 +7,8 @@ on:
       - 'packages/qcontract-core/**'
       - 'research/qcontract_v0/lean_acceptance_cli.py'
       - 'research/qcontract_v0/qualify_lean_acceptance_cli.py'
+      - 'research/qpu_ibm/review_dedicated_benchmark.py'
+      - 'research/qpu_ibm/review_nonclifford.py'
       - 'research/qcontract_v0/quality_build_local.py'
       - 'research/qcontract_v0/quality_promotion_rehearsal.py'
   workflow_dispatch:
@@ -98,6 +100,12 @@ jobs:
           assert (boundary["requests"],boundary["pass"],boundary["fail"],boundary["invalid"]) == (144,56,56,32),boundary
           assert install["checks"] == 2,install
           PY
+          mkdir -p "$RUNNER_TEMP/lean-package"
+          cp "$QCONTRACT_LEAN_BINARY" "$RUNNER_TEMP/lean-package/qcontract-verify"
+          cp research/qcontract_v0/lean_acceptance_cli.py "$RUNNER_TEMP/lean-package/"
+          cp LICENSE "$RUNNER_TEMP/lean-package/LICENSE-project"
+          cp docs/qcontract/lean-supported-profile.md "$RUNNER_TEMP/lean-package/README.md"
+          (cd "$RUNNER_TEMP/lean-package"; sha256sum qcontract-verify lean_acceptance_cli.py LICENSE-project README.md > SHA256SUMS; sha256sum -c SHA256SUMS)
           git rev-parse HEAD > lean-promotion-source.txt
           git -C lean-reference rev-parse HEAD > lean-reference-source.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -105,6 +113,7 @@ jobs:
         with:
           name: lean-current-alpha-linux-requalification
           path: |
+            ${{ runner.temp }}/lean-package/
             lean-reference/research/qcontract_lean/native-build/*.audit
             lean-reference/research/qcontract_lean/native-build/*.txt
             lean-reference/research/qcontract_lean/native-build/*.sha256
@@ -114,4 +123,61 @@ jobs:
             lean-acceptance-cli.txt
             lean-promotion-source.txt
             lean-reference-source.txt
+          if-no-files-found: warn
+
+  current-alpha-math-and-comparison:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: e5175a7e8de3751146f8b9a07a4567504d52e79e
+          path: witness-reference
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Build exact current wheel and pinned comparator environment
+        run: |
+          set -euo pipefail
+          test "$(git -C witness-reference rev-parse HEAD)" = e5175a7e8de3751146f8b9a07a4567504d52e79e
+          python -m pip install setuptools==80.9.0 wheel==0.45.1 packaging==25.0
+          python research/qcontract_v0/quality_build_local.py "$RUNNER_TEMP/math-core"
+          wheel=$(find "$RUNNER_TEMP/math-core" -name '*.whl' -type f)
+          echo "0804fe690587a3bbd13c506bc251202a8ce4677ca2f90e6ed7e81df8f6f05a26  $wheel" | sha256sum -c -
+          python -m venv "$RUNNER_TEMP/math-venv"
+          p="$RUNNER_TEMP/math-venv/bin/python"
+          "$p" -m pip install --no-deps "$wheel"
+          "$p" -m pip install qiskit==2.6.2 stim==1.15.0
+          "$p" -m pip check
+          "$p" -m pip freeze > math-environment.txt
+      - name: Recheck mathematical and comparative evidence
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/math-venv/bin/python"
+          "$p" research/qpu_ibm/review_nonclifford.py
+          "$p" witness-reference/experiments/sdk_contract_quality_witnesses.py signed-witnesses.json
+          "$p" research/qpu_ibm/review_dedicated_benchmark.py --smoke --output matched-current-alpha.json
+          "$p" - <<'PY'
+          import json
+          s=json.load(open("signed-witnesses.json"))["summary"]
+          assert s["cases"]==288 and s["permutations"]==288 and s["max_width"]==1024,s
+          r=json.load(open("qpu-nonclifford-review.json"))
+          assert r["cases"]==864 and r["boundary_controls"]==4,r
+          b=json.load(open("matched-current-alpha.json"))
+          assert b["mode"]=="shared_smoke" and len(b["rows"])==8,b
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: current-alpha-math-and-comparison
+          path: |
+            signed-witnesses.json
+            qpu-nonclifford-review.json
+            matched-current-alpha.json
+            math-environment.txt
           if-no-files-found: warn
